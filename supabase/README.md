@@ -1,0 +1,94 @@
+# GospelArrow Supabase setup
+
+This folder contains additive SQL migrations for GospelArrow. Read [MIGRATION_GUIDE.md](./MIGRATION_GUIDE.md) before running anything against an existing project.
+
+Run these files in the Supabase SQL Editor in this order only when setting up a new project. The files are additive migrations; keep the order. On an existing project, do not paste the entire list again—run only the first missing migration identified by `verify.sql`. Policy-bearing migrations use `drop policy if exists` before recreating policies, but rerunning every file is still unnecessary and can make troubleshooting harder.
+
+1. `schema.sql`
+2. `access.sql`
+3. `reactions.sql`
+4. `profile-growth.sql`
+5. `profile-images.sql`
+6. `storage.sql`
+7. `comment-moderation.sql`
+8. `report-moderation.sql`
+9. `interaction-fixes.sql`
+10. `anti-spam.sql`
+11. `site-settings.sql`
+12. `notifications.sql`
+13. `safety.sql`
+14. `appeals.sql`
+15. `audit.sql`
+16. `quality-hardening.sql`
+17. `site-settings-enforcement.sql`
+18. `profile-privacy.sql`
+19. `account-status-enforcement.sql`
+20. `image-upload-hardening.sql`
+21. `notifications-realtime.sql`
+22. `reversible-moderation.sql`
+23. `url-validation.sql`
+24. `spam-monitoring.sql`
+25. `performance.sql` (safe indexes for larger datasets)
+26. `error-monitoring.sql` (optional saved client-error history; requires a server-only secret key)
+27. `browsing-reliability.sql` (global post search and atomic appeal review)
+28. `community-chat.sql` (native Fellowship Chat, reports, rate limits, and Realtime)
+29. `post-revision-workflow.sql` (pending-post feedback, author resubmission, and server-side content quality checks)
+30. `learn-content.sql` (admin-managed Learn drafts, publishing, ordering, and archiving)
+31. `staff-permissions.sql` (per-moderator submission-review and Learn-management permissions)
+32. `verify.sql` (read-only deployment check; run this after the migrations)
+
+## September 20 reliability update — existing projects
+
+If the previous setup is already complete, run only **the contents** of
+`browsing-reliability.sql` in a new Supabase SQL Editor query. Do not paste
+TypeScript files, a filename, or the full setup list. This transaction adds
+functions and an index; it does not delete posts, profiles, or interactions.
+It depends on the existing `performance.sql`, `appeals.sql`, and
+`account-status-enforcement.sql` setup. Back up production before migrations.
+
+Default browsing and the Home fix remain available before this update, but
+global filters/search and appeal review require it. Run
+`browsing-reliability-verify.sql` afterwards for a read-only deployment check.
+Active administrators can approve and restore accounts; moderators can deny
+appeals but cannot restore accounts under the existing profile permissions.
+
+## Native Fellowship Chat — existing projects
+
+After the prior migrations are complete, back up the project and run only the
+contents of `community-chat.sql`. This additive migration creates two new tables,
+their row-level security policies, rate-limit trigger, Realtime publication, and
+audit triggers. It does not alter or copy Discord messages. Run `verify.sql`
+afterwards and confirm the two community-chat tables and rate-limit function are
+present.
+
+## Pending-post revision workflow — existing projects
+
+After the prior migrations are complete, back up the project and run only the
+contents of `post-revision-workflow.sql`. It adds revision metadata to pending
+posts, two permission-checked functions, author notifications, and matching
+server-side title and description limits. It does not alter, hide, or reject
+approved posts. Run `verify.sql` afterwards.
+
+## Editable Learn library — existing projects
+
+After the prior migrations are complete, back up the project and run only the
+contents of `learn-content.sql`. It creates an admin-only editing table and a
+public read function for published Biblical figures, Kingdom messengers, and
+Good News lessons. Draft edits remain private and do not replace the most recent
+published version. Archiving is reversible and does not delete the built-in
+fallback content. Run `verify.sql` afterwards.
+
+## Moderator work assignments — existing projects
+
+After `learn-content.sql`, run only the contents of `staff-permissions.sql`.
+This creates individual moderator permissions for reviewing pending submissions
+and managing Learn content. Administrators always retain both permissions. New
+moderator assignments start disabled and must be granted from **Admin → Member
+roles**. Database checks prevent an unassigned moderator from bypassing the
+interface. Run `verify.sql` afterwards.
+
+After running migrations, use Supabase **Database → Backups** before making large schema changes. Keep the publishable key in `.env.local`; never add a service-role key to the browser or commit secrets.
+
+The built-in Featured examples are presentation content. Submitted and approved community posts are the records that use persistent reactions, comments, reports, moderation, and notifications.
+
+If `verify.sql` reports missing columns, functions, buckets, or settings, do not delete existing tables or policies. Run the first missing migration from the list, then run the verification check again. Keep a Supabase backup before changing an already-used production project.
