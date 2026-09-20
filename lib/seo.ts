@@ -1,6 +1,25 @@
 import type { Metadata } from "next";
 
-export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+function validOrigin(value: string | undefined) {
+  const raw = value?.trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw.includes("://") ? raw : `https://${raw}`);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveSiteUrl(env: NodeJS.ProcessEnv = process.env) {
+  return validOrigin(env.NEXT_PUBLIC_SITE_URL)
+    ?? validOrigin(env.VERCEL_PROJECT_PRODUCTION_URL)
+    ?? validOrigin(env.VERCEL_URL)
+    ?? "http://localhost:3000";
+}
+
+export const siteUrl = resolveSiteUrl();
 
 export function absoluteUrl(path: string) {
   return new URL(path, siteUrl).toString();
