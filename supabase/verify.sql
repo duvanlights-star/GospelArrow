@@ -26,7 +26,12 @@ with required_columns(table_name, column_name) as (
     ('learn_content', 'published_content'),
     ('learn_content', 'status'),
     ('moderator_permissions', 'review_submissions'),
-    ('moderator_permissions', 'manage_learn')
+    ('moderator_permissions', 'manage_learn'),
+    ('moderator_permissions', 'manage_news'),
+    ('news_sources', 'feed_url'),
+    ('news_sources', 'enabled'),
+    ('news_stories', 'status'),
+    ('news_stories', 'featured')
 )
 select required_columns.table_name, required_columns.column_name,
   exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = required_columns.table_name and column_name = required_columns.column_name) as present
@@ -51,7 +56,9 @@ select to_regclass('public.profiles') as profiles_table,
   to_regclass('public.community_messages') as community_messages_table,
   to_regclass('public.community_message_reports') as community_message_reports_table,
   to_regclass('public.learn_content') as learn_content_table,
-  to_regclass('public.moderator_permissions') as moderator_permissions_table;
+  to_regclass('public.moderator_permissions') as moderator_permissions_table,
+  to_regclass('public.news_sources') as news_sources_table,
+  to_regclass('public.news_stories') as news_stories_table;
 
 select id as bucket_id, public as is_public
 from storage.buckets

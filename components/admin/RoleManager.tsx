@@ -8,7 +8,7 @@ type Role = "member" | "moderator" | "admin";
 type AccountStatus = "active" | "muted" | "suspended" | "disabled";
 type RoleFilter = Role | "all";
 type ProfileRow = { id: string; display_name: string | null; username: string | null; role: Role; account_status: AccountStatus; suspended_until: string | null };
-type ModeratorPermissions = { review_submissions: boolean; manage_learn: boolean };
+type ModeratorPermissions = { review_submissions: boolean; manage_learn: boolean; manage_news: boolean };
 
 const statusLabels: Record<AccountStatus, string> = { active: "Active", muted: "Muted", suspended: "Suspended", disabled: "Disabled permanently" };
 const roleOrder: Record<Role, number> = { admin: 0, moderator: 1, member: 2 };
@@ -30,12 +30,12 @@ export function RoleManager({ isAdmin, currentUserId }: { isAdmin: boolean; curr
       const supabase = createClient();
       await supabase.rpc("release_expired_suspensions");
       async function loadPermissions() {
-        const result = await supabase.from("moderator_permissions").select("profile_id,review_submissions,manage_learn");
+        const result = await supabase.from("moderator_permissions").select("profile_id,review_submissions,manage_learn,manage_news");
         if (result.error) {
           if (!result.error.message.toLowerCase().includes("moderator_permissions")) setMessage(result.error.message);
           return;
         }
-        setPermissions(Object.fromEntries((result.data ?? []).map((item) => [item.profile_id, { review_submissions: item.review_submissions, manage_learn: item.manage_learn }])));
+        setPermissions(Object.fromEntries((result.data ?? []).map((item) => [item.profile_id, { review_submissions: item.review_submissions, manage_learn: item.manage_learn, manage_news: item.manage_news }])));
       }
       const result = await supabase.from("profiles").select("id,display_name,username,role,account_status,suspended_until").limit(500);
       if (!result.error) {
@@ -104,10 +104,10 @@ export function RoleManager({ isAdmin, currentUserId }: { isAdmin: boolean; curr
   async function changePermission(id: string, permission: keyof ModeratorPermissions, enabled: boolean) {
     setSavingId(id);
     setMessage("");
-    const current = permissions[id] ?? { review_submissions: false, manage_learn: false };
+    const current = permissions[id] ?? { review_submissions: false, manage_learn: false, manage_news: false };
     const next = { ...current, [permission]: enabled };
     try {
-      const { data, error } = await createClient().from("moderator_permissions").upsert({ profile_id: id, ...next, updated_by: currentUserId }, { onConflict: "profile_id" }).select("review_submissions,manage_learn").single();
+      const { data, error } = await createClient().from("moderator_permissions").upsert({ profile_id: id, ...next, updated_by: currentUserId }, { onConflict: "profile_id" }).select("review_submissions,manage_learn,manage_news").single();
       if (error) throw new Error(error.message);
       setPermissions((values) => ({ ...values, [id]: data as ModeratorPermissions }));
     } catch (error) {
@@ -127,14 +127,14 @@ export function RoleManager({ isAdmin, currentUserId }: { isAdmin: boolean; curr
     <p className="mt-3 text-xs text-[var(--text-muted)]">Showing {visibleProfiles.length} of {filteredProfiles.length} matching profiles · Page {safePage} of {pageCount}</p>
     {visibleProfiles.length === 0 ? <div className="mt-4 rounded-xl border border-dashed border-white/15 p-8 text-center text-sm text-[var(--text-secondary)]">No profiles match your search.</div> : <div className="mt-4 divide-y divide-white/10">
       {visibleProfiles.map((profile) => {
-        const assigned = permissions[profile.id] ?? { review_submissions: false, manage_learn: false };
+        const assigned = permissions[profile.id] ?? { review_submissions: false, manage_learn: false, manage_news: false };
         const profileName = profile.display_name || profile.username || "GospelArrow member";
         return <div key={profile.id} className="py-4 first:pt-0 last:pb-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div><p className="font-semibold">{profileName}</p>{profile.username && <p className="text-xs text-[var(--text-muted)]">@{profile.username}</p>}<span className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${profile.account_status === "disabled" ? "bg-red-400/10 text-red-300" : profile.account_status === "suspended" ? "bg-orange-400/10 text-orange-300" : profile.account_status === "muted" ? "bg-amber-400/10 text-amber-300" : "bg-emerald-400/10 text-emerald-300"}`}>{statusLabels[profile.account_status]}</span>{profile.account_status === "suspended" && profile.suspended_until && <p className="mt-1 text-xs text-[var(--text-muted)]">Until {new Date(profile.suspended_until).toLocaleString()}</p>}</div>
             <div className="flex flex-wrap items-center justify-end gap-2"><select value={profile.role} onChange={(event) => changeRole(profile.id, event.target.value as Role)} disabled={savingId !== null || profile.id === currentUserId} aria-label={`Role for ${profileName}`} title={profile.id === currentUserId ? "Your Admin role cannot be changed here" : undefined} className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-3 py-2 text-sm text-white disabled:opacity-60"><option value="member">Member</option><option value="moderator">Moderator</option><option value="admin">Admin</option></select><select value={profile.account_status} onChange={(event) => { const next = event.target.value as AccountStatus; if (next === "suspended") { const value = window.prompt("Suspend for how many days? Enter 1, 7, or 30.", "7"); const days = Number(value); if ([1, 7, 30].includes(days)) changeStatus(profile.id, next, days); } else changeStatus(profile.id, next); }} disabled={savingId !== null || profile.id === currentUserId} aria-label={`Account status for ${profileName}`} title={profile.id === currentUserId ? "Your account status cannot be changed here" : undefined} className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-3 py-2 text-sm text-white disabled:opacity-60"><option value="active">Active</option><option value="muted">Muted</option><option value="suspended">Temporary suspension</option><option value="disabled">Disable permanently</option></select>{savingId === profile.id && <Spinner label="Saving account access" />}</div>
           </div>
-          {profile.role === "moderator" && <fieldset className="mt-3 rounded-xl border border-white/[0.07] bg-black/10 p-3"><legend className="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">Assigned work</legend><div className="flex flex-wrap gap-x-6 gap-y-3"><label className="flex items-start gap-2 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={assigned.review_submissions} onChange={(event) => void changePermission(profile.id, "review_submissions", event.target.checked)} disabled={savingId !== null} className="mt-1 accent-[var(--accent)]" /><span><strong className="block text-white">Review submissions</strong><span className="text-xs text-[var(--text-muted)]">Approve, reject, or request changes.</span></span></label><label className="flex items-start gap-2 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={assigned.manage_learn} onChange={(event) => void changePermission(profile.id, "manage_learn", event.target.checked)} disabled={savingId !== null} className="mt-1 accent-[var(--accent)]" /><span><strong className="block text-white">Manage Learn</strong><span className="text-xs text-[var(--text-muted)]">Draft, edit, publish, order, or archive lessons and people.</span></span></label></div></fieldset>}
+          {profile.role === "moderator" && <fieldset className="mt-3 rounded-xl border border-white/[0.07] bg-black/10 p-3"><legend className="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)]">Assigned work</legend><div className="flex flex-wrap gap-x-6 gap-y-3"><label className="flex items-start gap-2 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={assigned.review_submissions} onChange={(event) => void changePermission(profile.id, "review_submissions", event.target.checked)} disabled={savingId !== null} className="mt-1 accent-[var(--accent)]" /><span><strong className="block text-white">Review submissions</strong><span className="text-xs text-[var(--text-muted)]">Approve, reject, or request changes.</span></span></label><label className="flex items-start gap-2 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={assigned.manage_learn} onChange={(event) => void changePermission(profile.id, "manage_learn", event.target.checked)} disabled={savingId !== null} className="mt-1 accent-[var(--accent)]" /><span><strong className="block text-white">Manage Learn</strong><span className="text-xs text-[var(--text-muted)]">Draft, edit, publish, order, or archive lessons and people.</span></span></label><label className="flex items-start gap-2 text-sm text-[var(--text-secondary)]"><input type="checkbox" checked={assigned.manage_news} onChange={(event) => void changePermission(profile.id, "manage_news", event.target.checked)} disabled={savingId !== null} className="mt-1 accent-[var(--accent)]" /><span><strong className="block text-white">Manage News</strong><span className="text-xs text-[var(--text-muted)]">Draft, edit, publish, feature, or archive story briefings.</span></span></label></div></fieldset>}
         </div>;
       })}
     </div>}

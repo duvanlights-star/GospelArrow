@@ -18,7 +18,7 @@ const platformLinks = [
   ["talents", "Talents", "/talents"],
   ["testimonies", "Testimonies", "/testimonies"],
   ["community", "Community Forum", "/community"],
-  ["news", "Christian News", "/news"],
+  ["news", "Christian News Feed", "/news"],
 ] as const;
 
 function NavigationIcon({ name }: { name: (typeof platformLinks)[number][0] }) {

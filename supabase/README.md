@@ -35,7 +35,8 @@ Run these files in the Supabase SQL Editor in this order only when setting up a 
 29. `post-revision-workflow.sql` (pending-post feedback, author resubmission, and server-side content quality checks)
 30. `learn-content.sql` (admin-managed Learn drafts, publishing, ordering, and archiving)
 31. `staff-permissions.sql` (per-moderator submission-review and Learn-management permissions)
-32. `verify.sql` (read-only deployment check; run this after the migrations)
+32. `news-feed-management.sql` (editable feed sources, manual stories, and News-management permission)
+33. `verify.sql` (read-only deployment check; run this after the migrations)
 
 ## September 20 reliability update — existing projects
 
@@ -86,6 +87,16 @@ and managing Learn content. Administrators always retain both permissions. New
 moderator assignments start disabled and must be granted from **Admin → Member
 roles**. Database checks prevent an unassigned moderator from bypassing the
 interface. Run `verify.sql` afterwards.
+
+## Christian News Feed management — existing projects
+
+After `staff-permissions.sql`, run only the contents of
+`news-feed-management.sql`. This additive migration creates editable RSS/Atom
+sources and manual story briefings, then adds a separate **Manage News**
+assignment for moderators. Administrators manage sources; assigned moderators
+can draft, edit, publish, feature, and archive manual briefings. Existing
+environment-variable feeds remain available as a compatibility fallback until
+this migration is applied. Run `verify.sql` afterwards.
 
 After running migrations, use Supabase **Database → Backups** before making large schema changes. Keep the publishable key in `.env.local`; never add a service-role key to the browser or commit secrets.
 

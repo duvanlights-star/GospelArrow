@@ -47,12 +47,14 @@ export default async function AdminPage() {
     );
   }
 
-  const [reviewPermissionResult, learnPermissionResult] = await Promise.all([
+  const [reviewPermissionResult, learnPermissionResult, newsPermissionResult] = await Promise.all([
     supabase.rpc("has_staff_permission", { requested_permission: "review_submissions" }),
     supabase.rpc("has_staff_permission", { requested_permission: "manage_learn" }),
+    supabase.rpc("has_staff_permission", { requested_permission: "manage_news" }),
   ]);
   const canReviewSubmissions = profile.role === "admin" || (!reviewPermissionResult.error && reviewPermissionResult.data === true);
   const canManageLearn = profile.role === "admin" || (!learnPermissionResult.error && learnPermissionResult.data === true);
+  const canManageNews = profile.role === "admin" || (!newsPermissionResult.error && newsPermissionResult.data === true);
 
   const [pendingResult, reportedResult, approvedResult, commentsResult, reactionsResult, openReportsResult, chatMessagesResult, chatReportsResult] = await Promise.all([
     canReviewSubmissions ? supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "pending").neq("revision_state", "requested") : Promise.resolve({ count: 0, error: null }),
@@ -83,7 +85,7 @@ export default async function AdminPage() {
         <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wide text-emerald-300">{profile.role} access</span>
       </div>
 
-      <AdminWorkspace stats={stats} isAdmin={profile.role === "admin"} currentUserId={user.id} canReviewSubmissions={canReviewSubmissions} canManageLearn={canManageLearn} />
+      <AdminWorkspace stats={stats} isAdmin={profile.role === "admin"} currentUserId={user.id} canReviewSubmissions={canReviewSubmissions} canManageLearn={canManageLearn} canManageNews={canManageNews} />
     </AppShell>
   );
 }

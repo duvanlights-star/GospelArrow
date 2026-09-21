@@ -12,15 +12,17 @@ import { SpamAttempts } from "@/components/admin/SpamAttempts";
 import { ErrorMonitor } from "@/components/admin/ErrorMonitor";
 import { CommunityChatModeration } from "@/components/admin/CommunityChatModeration";
 import { LearnContentManager } from "@/components/admin/LearnContentManager";
+import { NewsFeedManager } from "@/components/admin/NewsFeedManager";
 
-type AdminTab = "overview" | "learn" | "settings" | "submissions";
+type AdminTab = "overview" | "learn" | "news" | "settings" | "submissions";
 type Stat = { label: string; value: number; tone: string; detail: string };
 
-export function AdminWorkspace({ stats, isAdmin, currentUserId, canReviewSubmissions, canManageLearn }: { stats: Stat[]; isAdmin: boolean; currentUserId: string; canReviewSubmissions: boolean; canManageLearn: boolean }) {
+export function AdminWorkspace({ stats, isAdmin, currentUserId, canReviewSubmissions, canManageLearn, canManageNews }: { stats: Stat[]; isAdmin: boolean; currentUserId: string; canReviewSubmissions: boolean; canManageLearn: boolean; canManageNews: boolean }) {
   const [tab, setTab] = useState<AdminTab>("overview");
   const tabs: { id: AdminTab; label: string }[] = [
     { id: "overview", label: "Overview & moderation" },
     ...(canManageLearn ? [{ id: "learn" as const, label: "Learn content" }] : []),
+    ...(canManageNews ? [{ id: "news" as const, label: "News Feed" }] : []),
     ...(isAdmin ? [{ id: "settings" as const, label: "Site settings" }] : []),
     { id: "submissions", label: "My submissions" },
   ];
@@ -38,6 +40,8 @@ export function AdminWorkspace({ stats, isAdmin, currentUserId, canReviewSubmiss
     </>}
 
     {tab === "learn" && <section><div className="mb-5"><p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Teaching library</p><h2 className="mt-1 text-2xl font-bold">Learn content</h2><p className="mt-2 text-[var(--text-secondary)]">Create, preview, save, publish, and archive Biblical figures, Kingdom messengers, and Good News lessons.</p></div><LearnContentManager /></section>}
+
+    {tab === "news" && <section><div className="mb-5"><p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Editorial controls</p><h2 className="mt-1 text-2xl font-bold">Christian News Feed</h2><p className="mt-2 text-[var(--text-secondary)]">Manage trusted automatic sources and publish short, attributed manual briefings.</p></div><NewsFeedManager isAdmin={isAdmin} currentUserId={currentUserId} /></section>}
 
     {tab === "settings" && <section><div className="mb-5"><p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Configuration</p><h2 className="mt-1 text-2xl font-bold">Site settings</h2><p className="mt-2 text-[var(--text-secondary)]">Control comments, reactions, uploads, news, and announcements without leaving the dashboard.</p></div><AdminSettingsForm /></section>}
 

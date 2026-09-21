@@ -1,8 +1,12 @@
+import "server-only";
 import { XMLParser } from "fast-xml-parser";
 import type { NewsItem } from "@/types/news";
+import { createClient } from "@/lib/supabase/server";
 
 type FeedResult = { items: NewsItem[]; configured: boolean; error?: string; warning?: string };
 type ParsedNewsItem = NewsItem & { publishedTimestamp: number | null };
+type DatabaseSource = { id: string; name: string; feed_url: string };
+type DatabaseStory = { id: string; title: string; summary: string; source: string; url: string; category: string; image_url: string | null; featured: boolean; published_at: string };
 type XmlValue = string | number | boolean | Record<string, unknown> | XmlValue[] | null | undefined;
 
 const xmlParser = new XMLParser({
@@ -96,6 +100,19 @@ function parseDate(value: string) {
   return Number.isNaN(timestamp) ? null : { iso: new Date(timestamp).toISOString(), timestamp };
 }
 
+function safeHttpsUrl(value: string) {
+  try {
+    const url = new URL(value);
+    const hostname = url.hostname.toLowerCase();
+    if (url.protocol !== "https:" || url.username || url.password) return null;
+    if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local")) return null;
+    if (/^\[?[0-9a-f:.]+\]?$/i.test(hostname)) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
+
 function formatDate(iso: string | null) {
   return iso ? new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso)) : "Recently published";
 }
@@ -131,8 +148,9 @@ function parseFeed(xml: string, feedUrl: string, source: string, offset: number)
       publishedAtIso: date?.iso ?? null,
       publishedTimestamp: date?.timestamp ?? null,
       url,
-      category: "Christian News",
+      category: "Christian News Feed",
       imageUrl: imageField(entry, rawSummary),
+      featured: false,
     } satisfies ParsedNewsItem;
   }).filter((item) => /^https?:\/\//i.test(item.url));
 }
@@ -148,19 +166,50 @@ function publicItem(item: ParsedNewsItem): NewsItem {
     url: item.url,
     category: item.category,
     imageUrl: item.imageUrl,
+    featured: item.featured,
   };
 }
 
 export async function loadNews(): Promise<FeedResult> {
-  const urls = (process.env.GOSPEL_NEWS_FEED_URLS ?? "").split(",").map((url) => url.trim()).filter(Boolean).slice(0, 5);
-  if (urls.length === 0) return { items: [], configured: false };
+  const supabase = await createClient();
+  const [sourceResult, storyResult] = await Promise.all([
+    supabase.from("news_sources").select("id,name,feed_url").eq("enabled", true).order("name").limit(10),
+    supabase.from("news_stories").select("id,title,summary,source,url,category,image_url,featured,published_at").eq("status", "published").order("featured", { ascending: false }).order("published_at", { ascending: false }).limit(40),
+  ]);
 
-  const results = await Promise.allSettled(urls.map(async (url) => {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:") throw new Error("News feed URLs must use HTTPS.");
+  const databaseSourcesAvailable = !sourceResult.error;
+  const databaseSources = ((sourceResult.data as DatabaseSource[] | null) ?? []).map((item) => ({ url: item.feed_url, source: item.name }));
+  const environmentSources = (process.env.GOSPEL_NEWS_FEED_URLS ?? "").split(",").map((value) => value.trim()).filter(Boolean).slice(0, 5).map((url) => ({ url, source: "" }));
+  const sources = databaseSourcesAvailable ? databaseSources : environmentSources;
+  const manualItems: ParsedNewsItem[] = ((storyResult.data as DatabaseStory[] | null) ?? []).map((item) => {
+    const date = parseDate(item.published_at);
+    return {
+      id: `manual-${item.id}`,
+      title: item.title,
+      summary: item.summary,
+      source: item.source,
+      publishedAt: formatDate(date?.iso ?? null),
+      publishedAtIso: date?.iso ?? null,
+      publishedTimestamp: date?.timestamp ?? null,
+      url: item.url,
+      category: item.category,
+      imageUrl: item.image_url,
+      featured: item.featured,
+    };
+  });
+  const configured = sources.length > 0 || manualItems.length > 0;
+  if (sources.length === 0 && manualItems.length === 0) return { items: [], configured };
+
+  const results = await Promise.allSettled(sources.map(async ({ url, source }) => {
+    const parsed = safeHttpsUrl(url);
+    if (!parsed) throw new Error("News feed URLs must use a public HTTPS address.");
     const response = await fetch(parsed, { next: { revalidate: 900 }, signal: AbortSignal.timeout(5000), headers: { accept: "application/rss+xml, application/atom+xml, application/xml, text/xml", "user-agent": "GospelArrow News Reader/1.0" } });
     if (!response.ok) throw new Error(`Feed returned ${response.status}.`);
-    return { xml: await response.text(), source: parsed.hostname.replace(/^www\./, ""), url };
+    const declaredSize = Number(response.headers.get("content-length") ?? 0);
+    if (declaredSize > 2_000_000) throw new Error("Feed is too large.");
+    const content = await response.arrayBuffer();
+    if (content.byteLength > 2_000_000) throw new Error("Feed is too large.");
+    return { xml: new TextDecoder().decode(content), source: source || parsed.hostname.replace(/^www\./, ""), url };
   }));
 
   const parsedResults = results.map((result, index) => {
@@ -171,16 +220,16 @@ export async function loadNews(): Promise<FeedResult> {
       return { items: [] as ParsedNewsItem[], failed: true };
     }
   });
-  const items = parsedResults.flatMap((result) => result.items);
-  const uniqueItems = [...new Map(items.map((item) => [`${item.url}|${item.title.toLowerCase()}`, item])).values()]
-    .sort((left, right) => (right.publishedTimestamp ?? 0) - (left.publishedTimestamp ?? 0))
+  const items = [...parsedResults.flatMap((result) => result.items), ...manualItems];
+  const uniqueItems = [...new Map(items.map((item) => [item.url.toLowerCase(), item])).values()]
+    .sort((left, right) => Number(Boolean(right.featured)) - Number(Boolean(left.featured)) || (right.publishedTimestamp ?? 0) - (left.publishedTimestamp ?? 0))
     .slice(0, 40);
   const failedFeeds = parsedResults.filter((result) => result.failed).length;
 
   return {
     items: uniqueItems.map(publicItem),
-    configured: true,
-    error: uniqueItems.length === 0 ? "The configured feeds did not return any readable stories." : undefined,
+    configured,
+    error: uniqueItems.length === 0 ? "The configured sources did not return any readable stories." : undefined,
     warning: failedFeeds > 0 && uniqueItems.length > 0 ? `${failedFeeds} news source${failedFeeds === 1 ? "" : "s"} could not be loaded. Showing the sources that are available.` : undefined,
   };
 }

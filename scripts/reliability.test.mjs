@@ -17,8 +17,10 @@ const chatPreference = await loadModule('../lib/discord/chat-preference.ts');
 const revisionSql = await readFile(new URL('../supabase/post-revision-workflow.sql', import.meta.url), 'utf8');
 const learnSql = await readFile(new URL('../supabase/learn-content.sql', import.meta.url), 'utf8');
 const staffPermissionsSql = await readFile(new URL('../supabase/staff-permissions.sql', import.meta.url), 'utf8');
+const newsManagementSql = await readFile(new URL('../supabase/news-feed-management.sql', import.meta.url), 'utf8');
 const communityChatSource = await readFile(new URL('../components/community/CommunityChat.tsx', import.meta.url), 'utf8');
 const learnManagerSource = await readFile(new URL('../components/admin/LearnContentManager.tsx', import.meta.url), 'utf8');
+const newsManagerSource = await readFile(new URL('../components/admin/NewsFeedManager.tsx', import.meta.url), 'utf8');
 const learnContent = await loadModule('../lib/learn/content.ts');
 const now = Date.parse('2026-09-20T12:00:00Z');
 
@@ -227,4 +229,18 @@ test('moderator work assignments are enforced by the database', () => {
   assert.match(staffPermissionsSql, /has_staff_permission\('manage_learn'\)/);
   assert.match(staffPermissionsSql, /before update on public\.posts/);
   assert.match(staffPermissionsSql, /Permitted staff can update Learn content/);
+});
+
+test('News Feed management separates admin sources from assigned editorial work', () => {
+  assert.match(newsManagementSql, /manage_news boolean not null default false/);
+  assert.match(newsManagementSql, /Admins can create news sources/);
+  assert.match(newsManagementSql, /public\.has_staff_permission\('manage_news'\)/);
+  assert.match(newsManagementSql, /Published news stories are readable/);
+  assert.match(newsManagementSql, /feed_url text not null unique check \(feed_url ~ '\^https:\/\//);
+});
+
+test('News Feed source removal uses an inline confirmation', () => {
+  assert.doesNotMatch(newsManagerSource, /window\.confirm/);
+  assert.match(newsManagerSource, /role="alertdialog"/);
+  assert.match(newsManagerSource, /Confirm removal/);
 });
