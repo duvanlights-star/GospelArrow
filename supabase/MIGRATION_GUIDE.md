@@ -35,5 +35,7 @@ Some files overlap because they were added while the application was being devel
 | Learn content | `learn-content.sql`, then `staff-permissions.sql` | Keeps working drafts separate from the last published version. Active administrators and specifically assigned moderators can edit; public visitors can read published content through a restricted function. |
 | Moderator assignments | `staff-permissions.sql` | Lets administrators separately assign pending-submission review and Learn-management work to individual moderators, with server-side enforcement. |
 | Christian News Feed | `news-feed-management.sql` | Adds database-managed feed sources, manual story briefings, and a separately assigned News-management permission. |
+| Security hardening | `security-hardening.sql` | Enforces active-admin privileges, blocks moderator self-promotion, replaces the public profile view with a safe invoker-rights projection, and reduces unnecessary database privileges. |
+| API hardening | `api-security-hardening.sql` | Adds durable service-role-only request limits and atomic one-time Discord announcement claims. |
 
 Do not rename or remove an already-applied SQL file just to make the folder look smaller. Keeping the historical files and documenting the overlap is safer than making a new project accidentally diverge from an existing one.

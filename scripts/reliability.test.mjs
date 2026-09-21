@@ -18,9 +18,13 @@ const revisionSql = await readFile(new URL('../supabase/post-revision-workflow.s
 const learnSql = await readFile(new URL('../supabase/learn-content.sql', import.meta.url), 'utf8');
 const staffPermissionsSql = await readFile(new URL('../supabase/staff-permissions.sql', import.meta.url), 'utf8');
 const newsManagementSql = await readFile(new URL('../supabase/news-feed-management.sql', import.meta.url), 'utf8');
+const securityHardeningSql = await readFile(new URL('../supabase/security-hardening.sql', import.meta.url), 'utf8');
+const apiSecurityHardeningSql = await readFile(new URL('../supabase/api-security-hardening.sql', import.meta.url), 'utf8');
 const communityChatSource = await readFile(new URL('../components/community/CommunityChat.tsx', import.meta.url), 'utf8');
 const learnManagerSource = await readFile(new URL('../components/admin/LearnContentManager.tsx', import.meta.url), 'utf8');
 const newsManagerSource = await readFile(new URL('../components/admin/NewsFeedManager.tsx', import.meta.url), 'utf8');
+const announcementSource = await readFile(new URL('../lib/discord/announcements.ts', import.meta.url), 'utf8');
+const requestSecurity = await loadModule('../lib/security/request.ts');
 const learnContent = await loadModule('../lib/learn/content.ts');
 const now = Date.parse('2026-09-20T12:00:00Z');
 
@@ -243,4 +247,48 @@ test('News Feed source removal uses an inline confirmation', () => {
   assert.doesNotMatch(newsManagerSource, /window\.confirm/);
   assert.match(newsManagerSource, /role="alertdialog"/);
   assert.match(newsManagerSource, /Confirm removal/);
+});
+
+test('role and public-profile hardening stays in the final migration', () => {
+  assert.match(securityHardeningSql, /and not public\.is_admin\(\)/);
+  assert.match(securityHardeningSql, /security_invoker = true/);
+  assert.match(securityHardeningSql, /revoke all on function %s from public, anon, authenticated/);
+});
+
+test('API rate limits and Discord announcement claims are durable and service-role-only', () => {
+  assert.match(apiSecurityHardeningSql, /create table if not exists public\.api_rate_limits/);
+  assert.match(apiSecurityHardeningSql, /on conflict \(scope, key_hash\) do update/);
+  assert.match(apiSecurityHardeningSql, /to service_role/);
+  assert.match(apiSecurityHardeningSql, /claim_discord_announcement/);
+  assert.match(apiSecurityHardeningSql, /complete_discord_announcement/);
+  assert.match(announcementSource, /claim_discord_announcement/);
+  assert.match(announcementSource, /complete_discord_announcement/);
+  assert.doesNotMatch(announcementSource, /new URL\(request\.url\)\.origin/);
+});
+
+test('request security rejects cross-site and oversized JSON reports', async () => {
+  assert.equal(requestSecurity.isSameOriginRequest(new Request('https://gospel-arrow.vercel.app/api/test', {
+    method: 'POST',
+    headers: { origin: 'https://gospel-arrow.vercel.app' },
+  })), true);
+  assert.equal(requestSecurity.isSameOriginRequest(new Request('https://gospel-arrow.vercel.app/api/test', {
+    method: 'POST',
+    headers: { origin: 'https://attacker.example' },
+  })), false);
+
+  const parsed = await requestSecurity.readLimitedJson(new Request('https://gospel-arrow.vercel.app/api/test', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ message: 'safe' }),
+  }), 100);
+  assert.deepEqual(parsed, { message: 'safe' });
+
+  await assert.rejects(
+    requestSecurity.readLimitedJson(new Request('https://gospel-arrow.vercel.app/api/test', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ message: 'x'.repeat(200) }),
+    }), 50),
+    error => error?.status === 413,
+  );
 });

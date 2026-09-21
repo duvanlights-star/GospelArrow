@@ -36,7 +36,9 @@ Run these files in the Supabase SQL Editor in this order only when setting up a 
 30. `learn-content.sql` (admin-managed Learn drafts, publishing, ordering, and archiving)
 31. `staff-permissions.sql` (per-moderator submission-review and Learn-management permissions)
 32. `news-feed-management.sql` (editable feed sources, manual stories, and News-management permission)
-33. `verify.sql` (read-only deployment check; run this after the migrations)
+33. `security-hardening.sql` (active-admin enforcement, protected roles, safe public-profile projection, and privilege cleanup)
+34. `api-security-hardening.sql` (durable API limits and one-time Discord announcement delivery)
+35. `verify.sql` (read-only deployment check; run this after the migrations)
 
 ## September 20 reliability update — existing projects
 
@@ -97,6 +99,23 @@ assignment for moderators. Administrators manage sources; assigned moderators
 can draft, edit, publish, feature, and archive manual briefings. Existing
 environment-variable feeds remain available as a compatibility fallback until
 this migration is applied. Run `verify.sql` afterwards.
+
+## Security hardening — existing projects
+
+After the prior migrations are complete, run only the contents of
+`security-hardening.sql`. It prevents moderator self-promotion, makes admin
+privileges conditional on an active account, replaces the public profile view
+with a privacy-safe security-invoker projection, and removes unnecessary direct
+execution/listing permissions. It preserves existing content, roles, moderator
+assignments, and image URLs. Run `verify.sql` afterwards.
+
+## API security hardening — existing projects
+
+After `security-hardening.sql`, run only the contents of
+`api-security-hardening.sql`. It adds a service-role-only durable rate limiter
+and an atomic claim for each Discord announcement so retries cannot send the
+same approved post repeatedly. It does not send announcements or change any
+existing post status. Run `verify.sql` afterwards.
 
 After running migrations, use Supabase **Database → Backups** before making large schema changes. Keep the publishable key in `.env.local`; never add a service-role key to the browser or commit secrets.
 

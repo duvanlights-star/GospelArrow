@@ -35,6 +35,24 @@ as $$
   select public.is_account_active(auth.uid());
 $$;
 
+-- Final admin definition: a role alone is not sufficient when the account has
+-- been muted, suspended, or disabled.
+create or replace function public.is_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.profiles p
+    where p.id = auth.uid()
+      and p.role = 'admin'
+      and public.is_account_active(p.id)
+  );
+$$;
+
 create or replace function public.is_admin_or_moderator()
 returns boolean
 language sql
@@ -190,12 +208,12 @@ as $$
 begin
   if auth.uid() is not null
      and auth.uid() = old.id
-     and not public.is_admin_or_moderator()
+     and not public.is_admin()
      and (new.role is distinct from old.role
        or new.account_status is distinct from old.account_status
        or new.suspended_until is distinct from old.suspended_until
        or new.suspension_reason is distinct from old.suspension_reason) then
-    raise exception 'ACCESS_FIELDS_PROTECTED: Only an administrator can change roles or account status.';
+    raise exception 'ACCESS_FIELDS_PROTECTED: Only an active administrator can change roles or account status.';
   end if;
   return new;
 end;
