@@ -29,6 +29,11 @@ export default async function PrivacyPage() {
         <p>When you sign in with Google, GospelArrow receives an account identifier and basic profile information. We store the profile details you provide, such as your display name, username, biography, ministry area, growth goal, profile picture and links. These can appear on your public profile.</p>
       </section>
       <section>
+        <h2 className={heading}>Saved readings and preferences</h2>
+        <p>While signed out, saved readings, completions, reading focus and text size stay in this browser. Anyone using the same browser while signed out can see them. Signing in opens a separate library stored with your account in Supabase. Guest choices are not copied to your account.</p>
+        <p className="mt-2">Your library is separate from your public profile. In <Link href="/learn?section=library" className={linkStyle}>My library</Link>, choose Clear library to remove saves, progress and preferences from the current library. Clearing the account library resets it on all your devices. Opening a discussion passes the reading link to Fellowship Chat. Only messages you send appear in the conversation.</p>
+      </section>
+      <section>
         <h2 className={heading}>Community activity and moderation</h2>
         <p>GospelArrow stores posts, images, video references, comments, chat messages and reactions to show your contributions and provide notifications. We use reports and moderation records to review concerns and prevent spam. Reports go to the moderation team.</p>
         <p className="mt-2">You can edit eligible comments, remove your reactions and delete your own chat messages. Visit <Link className={linkStyle} href="/my-submissions">My submissions</Link> to check post reviews or <Link className={linkStyle} href="/profile#account-appeal">your profile</Link> for account appeals.</p>

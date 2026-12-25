@@ -1,0 +1,84 @@
+import type { ReadingFocus } from "@/lib/learn/guidance";
+
+export type ReadingState = {
+  saved: string[];
+  completed: string[];
+  focus: ReadingFocus;
+  largeText: boolean;
+};
+
+export type ReadingAction =
+  | { kind: "saved" | "completed"; id: string; enabled: boolean }
+  | { kind: "focus"; value: ReadingFocus }
+  | { kind: "largeText"; value: boolean }
+  | { kind: "reset" };
+
+export type ReadingItem = {
+  id: string;
+  title: string;
+  passage: string;
+  href: { pathname: "/learn"; query: Record<string, string | number> };
+};
+
+export const guestLibraryKey = "gospelarrow-reading-library-v1";
+export const emptyLibrary: ReadingState = { saved: [], completed: [], focus: "explore", largeText: false };
+
+const validId = /^(lesson|devotion):[a-z0-9-]{1,80}$/;
+const limit = 256;
+
+function ids(input: unknown) {
+  if (!Array.isArray(input)) return [];
+  return [...new Set(input.filter((id): id is string => typeof id === "string" && validId.test(id)))].slice(0, limit);
+}
+
+export function normalizeLibrary(input: unknown): ReadingState {
+  if (!input || typeof input !== "object") return emptyLibrary;
+  const data = input as Partial<ReadingState>;
+  const focus = data.focus;
+  return {
+    saved: ids(data.saved),
+    completed: ids(data.completed),
+    focus: focus === "prayer" || focus === "hope" || focus === "service" ? focus : "explore",
+    largeText: data.largeText === true,
+  };
+}
+
+// A requested value can be applied to a newer snapshot without flipping another
+// tab's change back. Saving and completing a reading are independent choices.
+export function updateReading(state: ReadingState, action: ReadingAction): ReadingState {
+  switch (action.kind) {
+    case "reset": return emptyLibrary;
+    case "focus": return { ...state, focus: action.value };
+    case "largeText": return { ...state, largeText: action.value };
+    default: {
+      if (!validId.test(action.id)) throw new Error("Invalid reading");
+      const items = state[action.kind].filter(id => id !== action.id);
+      if (action.enabled && items.length >= limit) throw new RangeError("Library full");
+      return { ...state, [action.kind]: action.enabled ? [action.id, ...items] : items };
+    }
+  }
+}
+
+export function loadGuestLibrary(storage: Pick<Storage, "getItem">): ReadingState {
+  const raw = storage.getItem(guestLibraryKey);
+  if (!raw) return emptyLibrary;
+  try { return normalizeLibrary(JSON.parse(raw)); } catch { return emptyLibrary; }
+}
+
+export function changeGuestLibrary(storage: Storage, action: ReadingAction): ReadingState {
+  if (action.kind === "reset") {
+    storage.removeItem(guestLibraryKey);
+    return emptyLibrary;
+  }
+  const next = updateReading(loadGuestLibrary(storage), action);
+  storage.setItem(guestLibraryKey, JSON.stringify(next));
+  return next;
+}
+
+export function recommendations(items: ReadingItem[], suggestions: string[], completed: string[]) {
+  const catalogue = new Map(items.map(item => [item.id, item]));
+  return suggestions.flatMap(id => {
+    const item = catalogue.get(id);
+    return item && !completed.includes(id) ? [item] : [];
+  }).slice(0, 3);
+}

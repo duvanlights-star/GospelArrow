@@ -39,7 +39,12 @@ Run these files in the Supabase SQL Editor in this order only when setting up a 
 33. `security-hardening.sql` (active-admin enforcement, protected roles, safe public-profile projection, and privilege cleanup)
 34. `api-security-hardening.sql` (durable API limits and one-time Discord announcement delivery)
 35. `public-info-and-featured.sql` (public contact and retention details, plus an admin-selected approved homepage spotlight)
-36. `verify.sql` (read-only deployment check; run this after the migrations)
+36. `reading-library.sql` (private reading progress, saves, focus and text size)
+37. `verify.sql` (read-only deployment check after the migrations)
+
+## Reading library on existing projects
+
+Check for `public.reading_library` with `verify.sql`. If it is absent, apply `reading-library.sql` once. The migration tests read and write isolation inside the transaction and removes its sample data before committing. The client uses the signed-in reader’s session. Clearing an account library returns all reading fields to their defaults and advances the revision to keep old tabs from restoring cleared choices.
 
 ## September 20 reliability update — existing projects
 

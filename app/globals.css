@@ -57,6 +57,17 @@ p { text-wrap: pretty; }
   letter-spacing: -0.035em;
 }
 
+.ga-reader-large .ga-reading-copy {
+  font-size: clamp(1.3125rem, 1.15rem + 0.6vw, 1.4375rem);
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}
+
+.ga-reader-large .ga-reading-copy.font-serif {
+  font-size: clamp(1.5625rem, 1.4rem + 0.6vw, 1.75rem);
+  line-height: 1.6;
+}
+
 .ga-surface {
   border: 1px solid var(--border-subtle);
   background: linear-gradient(145deg, rgba(255,255,255,0.035), transparent 55%), var(--bg-secondary);

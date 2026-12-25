@@ -32,6 +32,11 @@ const { scriptureHref, featuredVerses } = await loadModule('../lib/learn/scriptu
 const devotionUrl = await moduleUrl('../lib/learn/devotions.ts');
 const { devotions, readingPlans } = await import(devotionUrl);
 const { dailyReading, planReading, planHref } = await loadModule('../lib/learn/reading-schedule.ts', { '@/lib/learn/devotions': devotionUrl });
+const libraryUrl = await moduleUrl('../lib/learn/library.ts');
+const { guestLibraryKey, emptyLibrary, normalizeLibrary, updateReading, loadGuestLibrary, changeGuestLibrary, recommendations } = await import(libraryUrl);
+const { initialVersion, readAccountLibrary, changeAccountLibrary } = await loadModule('../lib/learn/account-library.ts', {
+  '@/lib/learn/library': libraryUrl,
+});
 const webText = await readFile(new URL('../lib/learn/web-readings.json', import.meta.url), 'utf8');
 const { getPassage, devotionVerse } = await loadModule('../lib/learn/readings.ts', {
   '@/lib/learn/web-readings.json': 'data:text/javascript;base64,' + Buffer.from('export default ' + webText).toString('base64'),
@@ -383,6 +388,142 @@ test('both plans have stable links for every day and reject out-of-range or ambi
   }
   assert.equal(planReading('missing', '1'), null);
   assert.equal(planReading(['meet-jesus'], '1'), null);
+});
+
+test('reading libraries discard invalid entries and protect existing items when a list fills up', () => {
+  const ids = Array.from({ length: 257 }, (_, i) => 'lesson:item-' + i);
+  const library = normalizeLibrary({
+    saved: [null, 3, 'lesson:../bad', 'post:story', 'devotion:', 'lesson:' + 'a'.repeat(81), ids[0], ...ids],
+    completed: 'lesson:gospel', focus: 'unknown', largeText: 'true', owner: 'untrusted',
+  });
+  assert.deepEqual(library, { saved: ids.slice(0, 256), completed: [], focus: 'explore', largeText: false });
+  const save = id => updateReading(library, { kind: 'saved', id, enabled: true });
+  assert.deepEqual(save(ids[0]), library);
+  assert.throws(() => save(ids[256]), RangeError);
+  assert.throws(() => save('lesson:gospel?next=1'), /invalid reading/i);
+  assert.deepEqual(updateReading(library, { kind: 'completed', id: ids[256], enabled: true }).completed, [ids[256]]);
+  assert.deepEqual(library.saved, ids.slice(0, 256));
+});
+
+test('completion follows the reading across plans and suggestions skip completed or unpublished items', () => {
+  const items = devotions.map(day => ({ id: 'devotion:' + day.slug }));
+  const firstDay = plan => 'devotion:' + planReading(plan.slug, '1').devotion.slug;
+  const mark = { kind: 'completed', id: firstDay(readingPlans[0]), enabled: true };
+  const progress = updateReading(updateReading(emptyLibrary, mark), mark);
+  assert.deepEqual(progress.completed, [firstDay(readingPlans[1])]);
+  assert.deepEqual(progress.saved, []);
+  const order = ['lesson:archived', ...[3, 0, 2, 4, 1].map(i => items[i].id)];
+  assert.deepEqual(recommendations(items, order, progress.completed), [items[3], items[2], items[4]]);
+  assert.deepEqual(updateReading(progress, { ...mark, enabled: false }), emptyLibrary);
+});
+
+test('guest changes use the latest browser data and reset removes only this library', () => {
+  const values = new Map([['unrelated', 'keep'], [guestLibraryKey, 'bad JSON']]);
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key),
+  };
+  assert.deepEqual(loadGuestLibrary(storage), emptyLibrary);
+  const save = { kind: 'saved', id: 'lesson:gospel', enabled: true };
+  const first = changeGuestLibrary(storage, save);
+  // Another tab changed focus between this tab's two actions.
+  values.set(guestLibraryKey, JSON.stringify({ ...first, focus: 'prayer' }));
+  changeGuestLibrary(storage, { kind: 'largeText', value: true });
+  const both = changeGuestLibrary(storage, { ...save, kind: 'completed' });
+  assert.deepEqual(both, { saved: [save.id], completed: [save.id], focus: 'prayer', largeText: true });
+  changeGuestLibrary(storage, { ...save, enabled: false });
+  assert.deepEqual(loadGuestLibrary(storage), { saved: [], completed: [save.id], focus: 'prayer', largeText: true });
+  assert.deepEqual(loadGuestLibrary({ getItem: () => null }), emptyLibrary);
+  assert.deepEqual(changeGuestLibrary(storage, { kind: 'reset' }), emptyLibrary);
+  assert.deepEqual(values, new Map([['unrelated', 'keep']]));
+});
+
+test('blocked guest storage reports a failure instead of confirming an unsaved change or reset', () => {
+  const blocked = () => { throw new Error('Storage blocked'); };
+  assert.throws(() => loadGuestLibrary({ getItem: blocked }), /Storage blocked/);
+  const storage = { getItem: () => null, setItem: blocked, removeItem: blocked };
+  assert.throws(() => changeGuestLibrary(storage, { kind: 'focus', value: 'hope' }), /Storage blocked/);
+  assert.throws(() => changeGuestLibrary(storage, { kind: 'reset' }), /Storage blocked/);
+});
+
+// Exercise the real Supabase query builder against an in-memory table. A stale
+// write only misses the row if the request actually includes the revision filter.
+function accountClient(rows, failure) {
+  return createClient('https://example.invalid', 'test-key', {
+    auth: { persistSession: false },
+    global: {
+      fetch: async (url, { method, body }) => {
+        const { pathname, searchParams } = new URL(url);
+        if (failure) return failure();
+        if (pathname !== '/rest/v1/reading_library') throw new Error('Unexpected table');
+        const fields = body && JSON.parse(body);
+        const matches = rows.filter(row => ['user_id', 'revision'].every(key =>
+          !searchParams.has(key) || searchParams.get(key) === 'eq.' + row[key]));
+        if (method === 'POST') {
+          if (rows.some(row => row.user_id === fields.user_id)) return Response.json({ code: '23505' }, { status: 409 });
+          rows.push(fields);
+          return Response.json([{ revision: fields.revision }]);
+        } else if (method === 'PATCH') {
+          for (const row of matches) Object.assign(row, fields);
+        } else if (method !== 'GET') throw new Error('Unexpected write');
+        const columns = searchParams.get('select').split(',');
+        return Response.json(matches.map(row => Object.fromEntries(columns.map(key => [key, row[key]]))));
+      },
+    },
+  });
+}
+
+test('account reads and updates stay with their owner and preserve independent reading choices', async () => {
+  const rows = [{ user_id: 'a', saved: ['lesson:gospel', 'bad', 'lesson:gospel'], completed: [],
+    focus: 'service', large_text: true, revision: 1 }];
+  const client = accountClient(rows);
+  const original = await readAccountLibrary(client, 'a');
+  assert.deepEqual(original, { state: { saved: ['lesson:gospel'], completed: [], focus: 'service', largeText: true }, revision: 1 });
+  assert.deepEqual(await readAccountLibrary(client, 'b'), initialVersion);
+  const created = await changeAccountLibrary(client, 'b', initialVersion, { kind: 'focus', value: 'hope' });
+  assert.deepEqual(created, { state: { ...emptyLibrary, focus: 'hope' }, revision: 1 });
+  const changed = await changeAccountLibrary(client, 'a', original, { kind: 'completed', id: 'lesson:gospel', enabled: true });
+  assert.deepEqual(changed, { state: { ...original.state, completed: ['lesson:gospel'] }, revision: 2 });
+  assert.deepEqual(await readAccountLibrary(client, 'a'), changed);
+  assert.deepEqual(await readAccountLibrary(client, 'b'), created);
+});
+
+test('a concurrent first save, stale update or stale reset cannot replace newer account choices', async () => {
+  const rows = [];
+  const client = accountClient(rows);
+  const write = (version, action) => changeAccountLibrary(client, 'a', version, action);
+  const save = { kind: 'saved', id: 'lesson:gospel', enabled: true };
+  const reset = { kind: 'reset' };
+  assert.deepEqual(await write(initialVersion, reset), initialVersion);
+  assert.deepEqual(rows, []);
+  const first = await write(initialVersion, save);
+  assert.equal(await write(initialVersion, { kind: 'focus', value: 'hope' }), null);
+  const marked = await write(first, { ...save, kind: 'completed' });
+  const focused = await write(marked, { kind: 'focus', value: 'prayer' });
+  const current = await write(focused, { kind: 'largeText', value: true });
+  assert.equal(await write(first, reset), null);
+  assert.deepEqual(await readAccountLibrary(client, 'a'), current);
+  const cleared = await write(current, reset);
+  assert.deepEqual(cleared, { state: emptyLibrary, revision: current.revision + 1 });
+  assert.deepEqual(await readAccountLibrary(client, 'a'), cleared);
+  assert.equal(await write(current, save), null);
+  const next = await write(cleared, { kind: 'focus', value: 'service' });
+  assert.equal(await write(first, save), null);
+  assert.deepEqual(await readAccountLibrary(client, 'a'), next);
+});
+
+test('account outages and denied access surface errors instead of empty libraries or successful writes', async () => {
+  for (const failure of [
+    () => Response.json({ code: '42501', message: 'denied' }, { status: 403 }),
+    () => { throw new TypeError('Offline'); },
+  ]) {
+    const client = accountClient([], failure);
+    const existing = { state: { ...emptyLibrary, focus: 'hope' }, revision: 2 };
+    await assert.rejects(readAccountLibrary(client, 'a'), /Library unavailable/);
+    await assert.rejects(changeAccountLibrary(client, 'a', initialVersion, { kind: 'largeText', value: true }), /Library change failed/);
+    await assert.rejects(changeAccountLibrary(client, 'a', existing, { kind: 'reset' }), /Library .*failed/);
+  }
 });
 
 test('built-in figures and messengers each have distinct Scripture readings', () => {

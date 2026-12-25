@@ -29,6 +29,12 @@ The homepage and `/learn?section=daily` show the same reading. The date changes 
 
 The reflections, practical steps and prayers live in `lib/learn/devotions.ts`. Preserve the order so existing day links keep their meaning. Review each selection against the complete passage and choose the featured verse or range with `verse` and optional `endVerse`. Historical sources for the eight Kingdom Messengers are in `components/learn/HistoricalSource.tsx`.
 
+### Saved readings and discussion
+
+Keep each published reading’s slug stable. A devotional has one completion across the daily reading and both plans. Check that the first unfinished day opens from `/learn?section=library` and that removing a save leaves completion unchanged. Guest items stay in the current browser. Account items use a separate private library.
+
+Review each question in `lib/learn/guidance.ts` alongside the passage it names. Use open questions readers can answer without disclosing personal details. Check all four reading focuses with `npm run test:reliability`. A rewritten chapter gets a general question and drops out of curated suggestions until reviewed. An unavailable link offers the daily question. Opening Fellowship Chat leaves the draft untouched. Members can add the question to an empty draft before choosing whether to send it.
+
 ### Updating the passage collection
 
 GospelArrow includes selected passages from [World English Bible Classic](https://ebible.org/eng-web/copyright.htm), a public-domain translation. Full readings are kept separate from editorial text. To update the collection after adding references, download [the verse archive](https://ebible.org/Scriptures/eng-web_vpl.zip) and run the following command from the project directory with the path to the archive.

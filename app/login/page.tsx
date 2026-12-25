@@ -30,11 +30,17 @@ function loginIntent(next: string): LoginIntent {
         back: { href: "/talents", label: "Back to the talent showcase" },
       };
     }
+    case "/learn":
+      return {
+        title: "Sign in to your reading library",
+        description: "Save readings and continue on another device. Guest choices stay in this browser and remain separate from your account.",
+        back: { href: next as Route, label: "Back to Learn" },
+      };
     case "/community":
       return {
         title: "Sign in to join Fellowship Chat",
         description: "Return to the community to join a conversation, share a prayer request or encourage someone.",
-        back: { href: "/community", label: "Back to Community" },
+        back: { href: next as Route, label: "Back to Community" },
       };
     case "/my-submissions":
       return { title: "Sign in to view your submissions", description: "Check the status of your posts and read feedback from the moderation team." };

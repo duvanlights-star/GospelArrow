@@ -64,9 +64,14 @@ function TodayInScripture() {
         <p className="mt-3 max-w-3xl font-serif text-xl leading-relaxed text-[var(--cream)] @lg:text-2xl">{verse?.text ?? devotion.title}</p>
         <p className="mt-2 text-sm text-[var(--text-secondary)]">{verse?.verse ?? devotion.passage} · World English Bible</p>
       </div>
-      <Link href="/learn?section=daily" className="group inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-bold text-[var(--accent-hover)] hover:text-white">
-        Read today’s devotional <Arrow />
-      </Link>
+      <div className="flex flex-wrap gap-x-5 text-sm font-bold @4xl:flex-col">
+        <Link href="/learn?section=daily" className="group inline-flex min-h-11 items-center gap-2 text-[var(--accent-hover)] hover:text-white">
+          Read today’s devotional <Arrow />
+        </Link>
+        <Link href="/learn?section=library" className="group inline-flex min-h-11 items-center gap-2 text-[var(--teal)] hover:text-white">
+          My library <Arrow />
+        </Link>
+      </div>
     </section>
   );
 }

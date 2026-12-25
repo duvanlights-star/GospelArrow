@@ -11,7 +11,7 @@
     "test:smoke": "node --test scripts/smoke.mjs",
     "test:community": "node --test scripts/community-check.mjs",
     "test:journey": "node --test scripts/journey.mjs",
-    "test:reliability": "node --test scripts/reliability.test.mjs",
+    "test:reliability": "node --test scripts/reliability.test.mjs scripts/reading-guidance.test.mjs",
     "release:preflight": "node scripts/release-readiness.mjs",
     "release:check": "npm run check && npm run test:reliability && npm run release:preflight",
     "check": "npm run lint && npm run typecheck && npm run build"

@@ -30,6 +30,12 @@ with required_columns(table_name, column_name) as (
     ('community_messages', 'body'),
     ('community_messages', 'status'),
     ('community_message_reports', 'status'),
+    ('reading_library', 'user_id'),
+    ('reading_library', 'saved'),
+    ('reading_library', 'completed'),
+    ('reading_library', 'focus'),
+    ('reading_library', 'large_text'),
+    ('reading_library', 'revision'),
     ('learn_content', 'kind'),
     ('learn_content', 'content'),
     ('learn_content', 'published_content'),
@@ -68,11 +74,19 @@ select to_regclass('public.profiles') as profiles_table,
   to_regclass('public.client_error_events') as client_error_events_table,
   to_regclass('public.community_messages') as community_messages_table,
   to_regclass('public.community_message_reports') as community_message_reports_table,
+  to_regclass('public.reading_library') as reading_library_table,
   to_regclass('public.learn_content') as learn_content_table,
   to_regclass('public.moderator_permissions') as moderator_permissions_table,
   to_regclass('public.news_sources') as news_sources_table,
   to_regclass('public.news_stories') as news_stories_table,
   to_regclass('public.api_rate_limits') as api_rate_limits_table;
+
+select c.relrowsecurity as reading_library_rls,
+  not has_table_privilege('anon', c.oid, 'select') as anonymous_reads_blocked,
+  exists (select 1 from pg_catalog.pg_policy p where p.polrelid = c.oid
+    and p.polname = 'Readers manage their own library') as owner_policy_present
+from pg_catalog.pg_class c
+where c.oid = to_regclass('public.reading_library');
 
 select c.relname as view_name,
   c.reloptions @> array['security_invoker=true'] as uses_invoker_security

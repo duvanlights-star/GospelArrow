@@ -42,7 +42,9 @@ function extract(reference) {
     if (!source) throw new Error('Missing chapter for ' + reference);
     const stop = verse ? Number(end ?? verse) : Math.max(...source.keys());
     for (let n = Number(verse ?? 1); n <= stop; n++) {
-      const text = source.get(n);
+      // The VPL archive appends the next stanza heading to the preceding verse.
+      const raw = source.get(n);
+      const text = book === 'Psalm' && chapter === 119 && n === 16 ? raw?.replace(/ GIMEL$/, '') : raw;
       if (!text || text.includes('\uFFFD')) throw new Error('Missing verse ' + n + ' in ' + reference);
       verses.push({ number: last === Number(first) ? String(n) : chapter + ':' + n, text });
     }

@@ -35,7 +35,7 @@ function Passage({ reference, primary = false }: { reference: string; primary?: 
         <p className="mb-3 text-xs font-medium text-[var(--text-secondary)]">World English Bible</p>
         <div className="space-y-3 font-serif text-[1.125rem] leading-8 text-[#f6f1e4] sm:text-xl">
           {verses.map(({ number, text }) => (
-            <p key={number}><sup className="mr-1.5 font-sans text-xs font-bold text-[var(--accent-hover)]">{number}</sup>{text}</p>
+            <p key={number} className="ga-reading-copy"><sup className="mr-1.5 font-sans text-xs font-bold text-[var(--accent-hover)]">{number}</sup>{text}</p>
           ))}
         </div>
         <div className="mt-3"><PassageLink reference={reference} /></div>
@@ -54,7 +54,7 @@ export function FeaturedScripture({ reference, excerpt }: { reference: string; e
     <div className="rounded-r-xl border-l-2 border-[var(--accent)] bg-gradient-to-r from-[var(--accent)]/10 to-[var(--accent)]/[0.025] px-5 py-2 sm:px-7">
       {quote && (
         <figure className="pt-3">
-          <blockquote cite={scriptureHref(reference)} className="font-serif text-xl leading-relaxed text-[var(--cream)] sm:text-2xl">
+          <blockquote cite={scriptureHref(reference)} className="ga-reading-copy font-serif text-xl leading-relaxed text-[var(--cream)] sm:text-2xl">
             {quote.text}
           </blockquote>
           <figcaption className="mt-3 mb-2 text-sm text-[var(--text-secondary)]">

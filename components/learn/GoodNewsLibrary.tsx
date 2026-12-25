@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { ReadingCheck, ReadingCompletion, ReadingControls, ReadingProgress } from "@/components/learn/ReadingControls";
+import { ReadingDiscussion } from "@/components/learn/ReadingDiscussion";
 import { FeaturedScripture, ScriptureLinks } from "@/components/learn/Scripture";
 import type { LearnLessonContent } from "@/lib/learn/content";
 
@@ -17,11 +19,15 @@ function ChapterIndex({ lessons, current }: { lessons: LearnLessonContent[]; cur
               className="flex h-full min-h-11 items-center justify-center gap-2 rounded-lg px-1 py-2 text-center text-xs leading-5 font-semibold text-balance text-[var(--text-secondary)] transition-colors hover:bg-white/5 hover:text-white aria-[current=page]:bg-[var(--accent-glow)] aria-[current=page]:text-[var(--accent-hover)] @sm:text-sm @4xl:justify-start @4xl:gap-3 @4xl:px-3 @4xl:text-left"
             >
               <span aria-hidden="true" className="hidden text-xs font-medium tabular-nums opacity-80 @lg:inline">{String(index + 1).padStart(2, "0")}</span>
-              {lesson.label}
+              <span>{lesson.label}</span>
+              <ReadingCheck id={`lesson:${lesson.slug}`} />
             </Link>
           </li>
         ))}
       </ol>
+      <div className="mt-3 px-1">
+        <ReadingProgress ids={lessons.map(lesson => `lesson:${lesson.slug}`)} label="The Good News" unit="chapter" />
+      </div>
     </nav>
   );
 }
@@ -57,6 +63,7 @@ export function GoodNewsLibrary({ lessons, lessonSlug }: LibraryProps) {
   }
 
   const [reading, ...related] = chapter.scripture;
+  const readingId = `lesson:${chapter.slug}`;
   const previous = lessons[index - 1];
   const next = lessons[index + 1];
 
@@ -70,7 +77,8 @@ export function GoodNewsLibrary({ lessons, lessonSlug }: LibraryProps) {
           )}
           {chapter.kicker && <p className="text-xs font-bold tracking-[0.15em] text-[var(--accent)] uppercase">{chapter.kicker}</p>}
           <h1 className="ga-display mt-2 text-[2rem] leading-[1.12] text-[var(--cream)] @lg:text-[2.75rem] @5xl:text-5xl">{chapter.title}</h1>
-          <p className="mt-4 text-base leading-7 text-[var(--text-secondary)] @lg:text-lg @lg:leading-8">{chapter.introduction}</p>
+          <ReadingControls id={readingId} />
+          <p className="ga-reading-copy mt-4 text-base leading-7 text-[var(--text-secondary)] @lg:text-lg @lg:leading-8">{chapter.introduction}</p>
         </header>
 
         {reading && <div className="mt-6"><FeaturedScripture reference={reading} /></div>}
@@ -80,7 +88,7 @@ export function GoodNewsLibrary({ lessons, lessonSlug }: LibraryProps) {
             <section key={sectionIndex}>
               <h2 className="text-xl leading-snug font-bold tracking-tight @lg:text-2xl">{section.heading}</h2>
               <div className="mt-3 space-y-4 leading-7 text-[var(--text-secondary)] @lg:text-[1.0625rem] @lg:leading-8">
-                {section.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
+                {section.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex} className="ga-reading-copy">{paragraph}</p>)}
               </div>
             </section>
           ))}
@@ -88,15 +96,17 @@ export function GoodNewsLibrary({ lessons, lessonSlug }: LibraryProps) {
           {chapter.reflection && (
             <section className="border-l-2 border-[var(--accent)] pl-5">
               <h2 className="text-xs font-bold tracking-[0.15em] text-[var(--accent)] uppercase">For reflection</h2>
-              <p className="mt-2 font-serif text-xl leading-8 text-[var(--cream)] @lg:text-2xl">{chapter.reflection}</p>
+              <p className="ga-reading-copy mt-2 font-serif text-xl leading-8 text-[var(--cream)] @lg:text-2xl">{chapter.reflection}</p>
             </section>
           )}
           {chapter.prayer && (
             <section>
               <h2 className="text-xl font-bold tracking-tight">A prayer</h2>
-              <p className="mt-2 leading-7 text-[var(--text-secondary)] @lg:text-[1.0625rem] @lg:leading-8">{chapter.prayer}</p>
+              <p className="ga-reading-copy mt-2 leading-7 text-[var(--text-secondary)] @lg:text-[1.0625rem] @lg:leading-8">{chapter.prayer}</p>
             </section>
           )}
+          <ReadingCompletion id={readingId} />
+          <ReadingDiscussion id={readingId} lesson={chapter} />
           {related.length > 0 && <ScriptureLinks references={related} />}
         </div>
 

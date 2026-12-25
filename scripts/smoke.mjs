@@ -182,3 +182,33 @@ test("public pages include launch security headers", async () => {
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.match(response.headers.get("permissions-policy") ?? "", /camera=\(\)/);
 });
+
+test("library links, privacy and sign-in return paths are available before hydration", async () => {
+  const [home, library, login, privacy, help, sitemap] = await Promise.all([
+    "/", "/learn?section=library", "/login?next=%2Flearn%3Fsection%3Dlibrary", "/privacy", "/faq", "/sitemap.xml",
+  ].map(publicContent));
+  for (const page of [home, privacy, help, login]) assert.ok(page.includes('href="/learn?section=library"'));
+  assert.ok(/<h1\b[^>]*>My library<\/h1>/.test(library));
+  assert.ok(/<meta[^>]+name="robots"[^>]+noindex/.test(library));
+  assert.ok(!sitemap.includes("section=library"));
+  assert.ok(library.includes("Loading library") && !library.includes("Completed readings ("));
+  assert.ok(privacy.includes("Guest choices are not copied"));
+  assert.ok(login.includes("Sign in to your reading library"));
+});
+
+test("a devotional opens its exact discussion without publishing or exposing private choices", async () => {
+  const path = "/learn?section=plans&plan=meet-jesus&day=1";
+  const reading = await publicContent(path);
+  const target = reading.match(/href="(\/community\?discuss=devotion%3A[a-z0-9-]+)"/i)?.[1];
+  assert.ok(target, "Expected permanent reading link");
+  assert.ok(reading.includes('aria-label="Reading controls"') && reading.includes("Mark complete"));
+  assert.ok(reading.includes("Larger text") && reading.includes("Opening chat shares nothing"));
+  const [chat, fallback, login] = await Promise.all([
+    target, "/community?discuss=lesson%3Ano-such-chapter", "/login?next=" + encodeURIComponent(decodeURIComponent(target)),
+  ].map(publicContent));
+  const prompt = chat.match(/<p\b[^>]*id="discussion-question"[^>]*>([^<]+)<\/p>/)?.[1];
+  assert.ok(prompt && reading.includes(prompt), "The question should match the reading");
+  assert.ok(chat.includes("A question for Fellowship Chat") && !chat.includes("Use question"));
+  assert.ok(fallback.includes("That reading is unavailable") && fallback.includes("Today’s question"));
+  assert.ok(login.includes("Sign in to join Fellowship Chat") && login.includes(decodeURIComponent(target)));
+});

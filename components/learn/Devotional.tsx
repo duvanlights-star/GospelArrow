@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { PlanLink, ReadingCheck, ReadingCompletion, ReadingControls, ReadingProgress, ReadingStatus } from "@/components/learn/ReadingControls";
+import { ReadingDiscussion } from "@/components/learn/ReadingDiscussion";
 import { StoryArtwork } from "@/components/learn/StoryArtwork";
 import { FeaturedScripture } from "@/components/learn/Scripture";
 import { readingPlans, type Devotion } from "@/lib/learn/devotions";
@@ -10,24 +12,32 @@ const pageTitle = "ga-display mt-3 text-[2rem] leading-[1.12] text-[var(--cream)
 const linkStyle = "inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--accent-hover)] hover:underline underline-offset-4";
 const columns = "grid items-start gap-8 [overflow-wrap:anywhere] @4xl:grid-cols-[minmax(0,1fr)_17rem] @4xl:gap-10 @5xl:gap-16";
 
+function devotionId(devotion: Devotion) {
+  return `devotion:${devotion.slug}`;
+}
+
 function Reflection({ devotion }: { devotion: Devotion }) {
   const { title, passage, reflection, action, prayer } = devotion;
+  const id = devotionId(devotion);
   return (
     <>
       <h1 className={pageTitle}>{title}</h1>
+      <ReadingControls id={id} />
       <div className="mt-6"><FeaturedScripture reference={passage} excerpt={devotionVerse(devotion)} /></div>
       <section className="mt-8">
         <h2 className="text-xl font-bold">Reflection</h2>
-        <p className="mt-3 leading-7 text-[var(--text-secondary)] @lg:text-lg @lg:leading-8">{reflection}</p>
+        <p className="ga-reading-copy mt-3 leading-7 text-[var(--text-secondary)] @lg:text-lg @lg:leading-8">{reflection}</p>
       </section>
       <section className="mt-7 rounded-2xl border border-[var(--teal)]/20 bg-[var(--teal)]/[0.065] p-5">
         <h2 className="text-xs font-bold tracking-[0.13em] text-[var(--teal)] uppercase">Put it into practice</h2>
-        <p className="mt-2 leading-7">{action}</p>
+        <p className="ga-reading-copy mt-2 leading-7">{action}</p>
       </section>
       <section className="mt-8">
         <h2 className="text-xl font-bold">A prayer</h2>
-        <p className="mt-3 font-serif text-xl leading-8 text-[var(--cream)] @lg:text-2xl">{prayer}</p>
+        <p className="ga-reading-copy mt-3 font-serif text-xl leading-8 text-[var(--cream)] @lg:text-2xl">{prayer}</p>
       </section>
+      <div className="mt-8"><ReadingCompletion id={id} /></div>
+      <ReadingDiscussion id={id} />
     </>
   );
 }
@@ -47,11 +57,9 @@ export function DailyDevotional() {
         <div className="relative aspect-[2/1]"><StoryArtwork slug="peter" /></div>
         <div className="px-5 py-5">
           <h2 className="ga-display text-2xl text-[var(--cream)]" id="more-reading">Read at your pace</h2>
-          <p className="mt-2 mb-3 text-sm leading-6 text-[var(--text-secondary)]">Start a guided plan today. Each day has its own link you can bookmark or share.</p>
+          <p className="mt-2 mb-3 text-sm leading-6 text-[var(--text-secondary)]">When you mark a reading complete, it counts towards every plan that includes it.</p>
           {readingPlans.map(plan => (
-            <Link key={plan.slug} className="flex min-h-12 items-center justify-between gap-3 border-t border-white/10 text-sm font-semibold text-[var(--accent-hover)] hover:text-white" href={planHref(plan, 1)}>
-              {plan.title}<span className="text-xs text-[var(--text-secondary)]">{plan.days.length} days →</span>
-            </Link>
+            <PlanLink key={plan.slug} title={plan.title} ids={plan.days.map(devotionId)} start={planHref(plan, 1)} compact />
           ))}
         </div>
       </aside>
@@ -65,7 +73,8 @@ function PlanOverview({ invalid }: { invalid: boolean }) {
       <p className={eyebrow}>Read at your pace</p>
       <h1 className={pageTitle}>Bible reading plans</h1>
       {invalid && <p role="status" className="mt-5 text-sm text-[var(--accent-hover)]">That reading is unavailable. Choose a plan below.</p>}
-      <p className="mt-4 max-w-2xl leading-7 text-[var(--text-secondary)]">Choose a journey through Scripture. Each day includes a reading, a reflection, one practical step and a prayer. Bookmark any day to return to it later.</p>
+      <p className="mt-4 max-w-2xl leading-7 text-[var(--text-secondary)]">Each day includes a reading, a reflection, one practical step and a prayer. Mark any of the first seven days complete and it counts towards both plans.</p>
+      <ReadingStatus announce errorsOnly />
       <div className="mt-7 grid gap-6 @2xl:grid-cols-2">
         {readingPlans.map(plan => (
           <article key={plan.slug} className="ga-surface flex min-w-0 flex-col overflow-hidden rounded-2xl">
@@ -77,9 +86,7 @@ function PlanOverview({ invalid }: { invalid: boolean }) {
             <div className="flex flex-1 flex-col items-start p-5 sm:p-6">
               <h2 className="ga-display text-3xl text-[var(--cream)]">{plan.title}</h2>
               <p className="mt-3 mb-5 flex-1 leading-7 text-[var(--text-secondary)]">{plan.description}</p>
-              <Link href={planHref(plan, 1)} className="inline-flex min-h-11 items-center rounded-lg bg-[var(--accent-hover)] px-4 py-3 text-sm font-bold text-[#201e0e] hover:bg-[var(--cream)]">
-                Start {plan.title} <span aria-hidden="true" className="ml-3">→</span>
-              </Link>
+              <PlanLink title={plan.title} ids={plan.days.map(devotionId)} start={planHref(plan, 1)} />
               <DayPicker plan={plan} />
             </div>
           </article>
@@ -107,7 +114,8 @@ function DayPicker({ plan, current }: { plan: ReadingPlan; current?: number }) {
                 className="flex min-h-11 items-start gap-3 rounded-lg px-2 py-2 text-sm leading-5 text-[var(--text-secondary)] hover:bg-white/5 hover:text-white aria-[current=page]:bg-[var(--accent-glow)] aria-[current=page]:text-[var(--cream)]"
               >
                 <span className="shrink-0 font-semibold text-[var(--accent-hover)] tabular-nums"><span className="sr-only">Day </span>{String(index + 1).padStart(2, "0")}</span>
-                <span>{reading.title}<span className="mt-0.5 block text-xs text-[var(--text-secondary)]">{reading.passage}</span></span>
+                <span className="flex-1">{reading.title}<span className="mt-0.5 block text-xs text-[var(--text-secondary)]">{reading.passage}</span></span>
+                <ReadingCheck id={devotionId(reading)} />
               </Link>
             </li>
           ))}
@@ -143,6 +151,9 @@ export function ReadingPlans({ plan: slug, day }: { plan?: string | string[]; da
       <aside aria-label="Reading plan" className="ga-surface min-w-0 rounded-2xl px-5 pt-2 pb-1 @4xl:sticky @4xl:top-24 @4xl:col-start-2 @4xl:row-start-1">
         <Link className={linkStyle} href="/learn?section=plans">← All plans</Link>
         <p className="flex flex-wrap items-baseline justify-between gap-2 font-semibold">{plan.title}<span className="text-sm text-[var(--text-secondary)]">Day {number} of {plan.days.length}</span></p>
+        <div className="mt-3">
+          <ReadingProgress ids={plan.days.map(devotionId)} label={plan.title} unit="day" />
+        </div>
         <DayPicker plan={plan} current={number} />
       </aside>
       <article className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">

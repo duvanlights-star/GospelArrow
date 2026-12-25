@@ -102,6 +102,7 @@ export function AuthControls({ isStaff = false }: { isStaff?: boolean }) {
       <p className="truncate border-b border-white/10 px-3 py-3 text-xs font-semibold text-[var(--text-muted)]">{name}</p>
       <nav aria-label="Your account" className="py-1">
         <Link href={profileHref} onClick={() => setMenuOpen(false)} className={menuLinkClass}>My profile</Link>
+        <Link href="/learn?section=library" onClick={() => setMenuOpen(false)} className={menuLinkClass}>My library</Link>
         <Link href="/my-submissions" onClick={() => setMenuOpen(false)} className={menuLinkClass}>My submissions</Link>
         {isStaff && <Link href="/admin" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Admin dashboard</Link>}
       </nav>
