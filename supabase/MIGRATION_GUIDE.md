@@ -39,5 +39,6 @@ Some files overlap because they were added while the application was being devel
 | API hardening | `api-security-hardening.sql` | Adds durable service-role-only request limits and atomic one-time Discord announcement claims. |
 | Public information and homepage spotlight | `public-info-and-featured.sql` | Stores real public contact/retention details and an active-admin-selected approved post, without changing post status or visibility. |
 | Personal reading library | `reading-library.sql` | Run once on a project with Auth enabled. Creates a private table with owner-only access for each reader. The transaction verifies access using two synthetic identities and rolls back their test records before committing. Guest choices stay in the browser. |
+| Recovery and monitoring | `operations.sql` | Run once after the preceding application migrations. Captures and validates 18 tables, schedules a daily rotation and exposes only aggregate status to active admins. See [the operations guide](../docs/recovery-and-monitoring.md). |
 
 Do not rename or remove an already-applied SQL file just to make the folder look smaller. Keeping the historical files and documenting the overlap is safer than making a new project accidentally diverge from an existing one.

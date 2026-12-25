@@ -7,6 +7,7 @@ import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
 import { StoryArtwork } from "@/components/learn/StoryArtwork";
 import { CommunityPostCard } from "@/components/posts/CommunityPostCard";
+import { PostActivity } from "@/components/posts/PostCardStats";
 import { createClient } from "@/lib/supabase/server";
 import { loadHomePosts, loadHomepageFeaturedPost } from "@/lib/posts/public";
 import { BookIcon, CommunityIcon, SparkIcon } from "@/components/ui/Icons";
@@ -86,7 +87,7 @@ export default function HomePage() {
               src="/valley-at-dawn.webp"
               alt=""
               fill
-              sizes="(max-width: 767px) 100vw, (max-width: 1536px) 90vw, 1440px"
+              sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 767px) calc(100vw - 40px), (max-width: 1748px) calc(100vw - 312px), 1436px"
               loading="eager"
               fetchPriority="high"
               className="object-cover object-[86%_center] @min-[38rem]:object-[73%_center]"
@@ -159,7 +160,9 @@ async function HomePosts() {
       {loadError && <p role="status" className="mb-4 text-sm text-[var(--text-secondary)]">Some posts could not be loaded. Available posts are shown below.</p>}
       {homePosts.length > 0 ? (
         <div className="grid gap-4 @min-[42rem]:grid-cols-2">
-          {homePosts.map((post) => <CommunityPostCard key={post.id} post={post} type={post.type} featured={post.id === featuredPost?.id} compact />)}
+          <PostActivity postIds={homePosts.map(post => post.id)}>
+            {homePosts.map((post) => <CommunityPostCard key={post.id} post={post} type={post.type} featured={post.id === featuredPost?.id} compact />)}
+          </PostActivity>
         </div>
       ) : (
         <div className="ga-empty text-sm leading-7 text-[var(--text-secondary)]">

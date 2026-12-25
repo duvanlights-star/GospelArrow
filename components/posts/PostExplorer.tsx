@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CommunityPostCard } from "@/components/posts/CommunityPostCard";
+import { PostActivity } from "@/components/posts/PostCardStats";
 import { categoryLabel, talentCategories, testimonyCategories } from "@/lib/data/categories";
 import { Spinner } from "@/components/ui/Spinner";
 
@@ -29,6 +30,7 @@ export function PostExplorer({ type, communityPosts = [], hasMore = false, nextO
   const offset = searching ? 0 : requestedOffset;
   const pending = offset !== null;
   const items = searching ? [] : page.items;
+  const postIds = useMemo(() => page.items.map(post => post.id), [page.items]);
   const error = searching ? null : page.error;
 
   useEffect(() => {
@@ -115,7 +117,9 @@ export function PostExplorer({ type, communityPosts = [], hasMore = false, nextO
 
       {items.length > 0 ? (
         <div aria-busy={pending} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((post) => <CommunityPostCard key={post.id} post={post} type={type} heading="h2" />)}
+          <PostActivity postIds={postIds}>
+            {items.map((post) => <CommunityPostCard key={post.id} post={post} type={type} heading="h2" />)}
+          </PostActivity>
         </div>
       ) : !pending && !error && (
         <div className="ga-empty">

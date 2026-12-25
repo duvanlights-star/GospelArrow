@@ -40,7 +40,10 @@ Run these files in the Supabase SQL Editor in this order only when setting up a 
 34. `api-security-hardening.sql` (durable API limits and one-time Discord announcement delivery)
 35. `public-info-and-featured.sql` (public contact and retention details, plus an admin-selected approved homepage spotlight)
 36. `reading-library.sql` (private reading progress, saves, focus and text size)
-37. `verify.sql` (read-only deployment check after the migrations)
+37. `operations.sql` (once per database, pg_cron, private snapshots and admin status)
+38. `verify.sql` (read-only deployment check after the migrations)
+
+For existing projects, check for `gospelarrow_recovery.snapshots` and the job in [the operations guide](../docs/recovery-and-monitoring.md) before applying step 37. The local image backup and its verification run separately from Postgres.
 
 ## Reading library on existing projects
 

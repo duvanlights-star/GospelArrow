@@ -45,9 +45,14 @@ export default async function PrivacyPage() {
         <p className="mt-2">The separate Talent Rise preview saves activity in your browser and does not use your GospelArrow account.</p>
       </section>
       <section>
+        <h2 className={heading}>Reliability and recovery</h2>
+        <p>When a page fails, GospelArrow can send the type of error, the page pattern and a numeric error reference to our hosting logs and staff error history. Reports omit message text, account details and URL queries. The service uses a coded network address to limit repeated reports.</p>
+        <p className="mt-2">We make daily recovery copies of application records, including posts, private reading choices and account profiles. We keep up to seven daily database snapshots and seven encrypted local copies. Local copies also include uploaded images. Records you change or remove may remain in earlier recovery copies until those copies rotate out.</p>
+      </section>
+      <section>
         <h2 className={heading}>Data retention</h2>
         <p>Hiding a profile changes its visibility. Your account data stays stored. Moderation records can include information about hidden content.</p>
-        <p className="mt-2 whitespace-pre-line">{available ? info.retention_notice || "GospelArrow has not published a retention schedule for account, community or backup data." : "The retention notice could not be loaded."}</p>
+        <p className="mt-2 whitespace-pre-line">{available ? info.retention_notice || "GospelArrow has not published a general retention schedule for account or community data." : "The retention notice could not be loaded."}</p>
       </section>
       <section id="privacy-requests" className="scroll-mt-24">
         <h2 className={heading}>Privacy requests and help</h2>

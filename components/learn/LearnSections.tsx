@@ -3,16 +3,16 @@ import { Suspense } from "react";
 import { GoodNewsLibrary } from "@/components/learn/GoodNewsLibrary";
 import { DailyDevotional, ReadingPlans } from "@/components/learn/Devotional";
 import { HistoryGallery } from "@/components/learn/HistoryGallery";
+import { LearnUnavailable } from "@/components/learn/LearnUnavailable";
 import { Spinner } from "@/components/ui/Spinner";
-import { mergePublishedLearnContent, type LearnContentRow } from "@/lib/learn/content";
+import { mergePublishedLearnContent } from "@/lib/learn/content";
 import { ReadingLibrary } from "@/components/learn/ReadingLibrary";
 import { matchesOriginalLesson } from "@/components/community/readingDiscussion";
-import { getLearnLessons } from "@/lib/learn/lessons-server";
+import { getPublishedLessons, getPublishedLearnRows } from "@/lib/learn/lessons-server";
 import { readingPlans } from "@/lib/learn/devotions";
 import { planHref } from "@/lib/learn/reading-schedule";
 import type { ReadingItem } from "@/lib/learn/library";
 import { defaultLearnPeople } from "@/lib/learn/defaults";
-import { createClient } from "@/lib/supabase/server";
 
 const sections = {
   "good-news": { label: "The Good News", kind: "lesson" },
@@ -31,9 +31,18 @@ async function LearnContent({ activeSection, lessonSlug, plan, day }: LearnProps
   if (activeSection === "plans") return <ReadingPlans plan={plan} day={day} />;
 
   if (activeSection === "good-news" || activeSection === "library") {
-    const lessons = await getLearnLessons();
-    if (activeSection === "good-news") return <GoodNewsLibrary lessons={lessons} lessonSlug={lessonSlug} />;
+    const published = await getPublishedLessons();
+    if (activeSection === "good-news") {
+      if (published) return <GoodNewsLibrary lessons={published} lessonSlug={lessonSlug} />;
+      return (
+        <>
+          <LearnUnavailable message="We couldn’t load the Good News lessons. You can read today’s devotional below." />
+          <DailyDevotional />
+        </>
+      );
+    }
 
+    const lessons = published ?? [];
     const fullPlan = readingPlans.find(item => item.slug === "follow-jesus")!;
     const items: ReadingItem[] = [
       ...lessons.map((lesson): ReadingItem => ({
@@ -53,21 +62,22 @@ async function LearnContent({ activeSection, lessonSlug, plan, day }: LearnProps
       })),
     ];
     const edited = lessons.filter(item => !matchesOriginalLesson(item)).map(item => `lesson:${item.slug}`);
-    return <ReadingLibrary items={items} paths={paths} edited={edited} />;
+    return <ReadingLibrary items={items} paths={paths} edited={edited} lessonsUnavailable={published === null} />;
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.rpc("get_published_learn_content", {
-    requested_kind: sections[activeSection].kind,
-  });
-  const rows: LearnContentRow[] = error || !data ? [] : data;
-
-  const people = mergePublishedLearnContent(defaultLearnPeople(activeSection), rows);
+  const rows = await getPublishedLearnRows(sections[activeSection].kind);
   return (
     <section>
       <h1 className="ga-display text-4xl text-[var(--cream)] sm:text-5xl">{sections[activeSection].label}</h1>
       <p className="mt-3 mb-7 max-w-2xl leading-7 text-[var(--text-secondary)]">{sections[activeSection].description}</p>
-      <HistoryGallery key={activeSection} kind={activeSection} people={people} />
+      {rows ? (
+        <HistoryGallery key={activeSection} kind={activeSection} people={mergePublishedLearnContent(defaultLearnPeople(activeSection), rows)} />
+      ) : (
+        <>
+          <LearnUnavailable message="We couldn’t load these stories. You can still read today’s devotional." />
+          <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-hover)] hover:underline" href="/learn?section=daily">Read today’s devotional →</Link>
+        </>
+      )}
     </section>
   );
 }

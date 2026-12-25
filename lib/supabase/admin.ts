@@ -1,3 +1,4 @@
+import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 export function createAdminClient() {
@@ -7,5 +8,12 @@ export function createAdminClient() {
 
   return createClient(url, serverKey, {
     auth: { autoRefreshToken: false, persistSession: false },
+    global: {
+      fetch: (input, init) => {
+        // Error ingestion supplies one shorter deadline across both writes.
+        const signal = init?.signal ?? AbortSignal.timeout(5000);
+        return fetch(input, { ...init, signal, cache: "no-store" });
+      },
+    },
   });
 }

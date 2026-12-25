@@ -177,6 +177,11 @@ test("public pages include launch security headers", async () => {
   const csp = response.headers.get("content-security-policy") ?? "";
   assert.match(csp, /default-src 'self'/);
   assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /base-uri 'none'/);
+  assert.ok(!csp.includes("*.supabase.co"));
+  assert.match(csp, /connect-src 'self' https:\/\/[a-z0-9-]+\.supabase\.co wss:\/\/[a-z0-9-]+\.supabase\.co/);
+  assert.equal(response.headers.get("x-permitted-cross-domain-policies"), "none");
+  if (new URL(baseUrl).protocol === "https:") assert.match(response.headers.get("strict-transport-security") ?? "", /max-age=[1-9]/);
   assert.match(csp, /frame-ancestors 'none'/);
   assert.equal(response.headers.get("x-frame-options"), "DENY");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");

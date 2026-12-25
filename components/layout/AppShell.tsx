@@ -3,13 +3,11 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAccountStatus } from "@/lib/account/use-account-status";
-import { useCallback, useRef, useState } from "react";
-import { ViewTransition } from "react";
+import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthControls } from "@/components/auth/AuthControls";
 import { BookIcon, CommunityIcon, HomeIcon, SparkIcon } from "@/components/ui/Icons";
 import { BrandIcon } from "@/components/ui/BrandIcon";
-import { createClient } from "@/lib/supabase/client";
-import { useEffect } from "react";
+import { StaffContext, useShellAccount } from "@/components/auth/useShellAccount";
 import { useDialogFocus } from "@/lib/use-dialog-focus";
 
 const platformLinks = [
@@ -44,7 +42,8 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
   const navigationRef = useDialogFocus<HTMLElement>(menuOpen, closeMenu, menuButtonRef);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [sidebarPreferenceLoaded, setSidebarPreferenceLoaded] = useState(false);
-  const [account, setAccount] = useState<{ role: "member" | "moderator" | "admin"; accountStatus: "active" | "muted" | "suspended" | "disabled"; suspendedUntil: string | null } | null>(null);
+  const account = useShellAccount();
+  const profile = account?.profile;
 
   useEffect(() => {
     try {
@@ -76,37 +75,12 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
 
   useEffect(() => { setMenuOpen(false); }, [pathname]);
 
-  useEffect(() => {
-    const supabase = createClient();
-    async function loadAccount() {
-      const { data: { session } } = await supabase.auth.getSession();
-      const user = session?.user ?? null;
-      if (!user) {
-        setAccount(null);
-        return;
-      }
-      const { data: profile } = await supabase.from("profiles").select("role,account_status,suspended_until").eq("id", user.id).maybeSingle();
-      setAccount({
-        role: profile?.role === "admin" || profile?.role === "moderator" ? profile.role : "member",
-        accountStatus: profile?.account_status === "muted" || profile?.account_status === "suspended" || profile?.account_status === "disabled" ? profile.account_status : "active",
-        suspendedUntil: profile?.suspended_until ?? null,
-      });
-    }
-    void loadAccount();
-    const { data: listener } = supabase.auth.onAuthStateChange(() => { window.setTimeout(() => void loadAccount(), 0); });
-    window.addEventListener("gospelarrow-profile-updated", loadAccount);
-    return () => {
-      listener.subscription.unsubscribe();
-      window.removeEventListener("gospelarrow-profile-updated", loadAccount);
-    };
-  }, []);
-
-  const effectiveStatus = useAccountStatus(account?.accountStatus, account?.suspendedUntil);
-  const isStaff = effectiveStatus === "active" && (account?.role === "admin" || account?.role === "moderator");
+  const effectiveStatus = useAccountStatus(profile?.account_status, profile?.suspended_until);
+  const isStaff = effectiveStatus === "active" && (profile?.role === "admin" || profile?.role === "moderator");
   const suspensionActive = effectiveStatus === "suspended";
   useEffect(() => {
-    if (account?.accountStatus === "suspended" && effectiveStatus === "active") router.refresh();
-  }, [account?.accountStatus, effectiveStatus, router]);
+    if (profile?.account_status === "suspended" && effectiveStatus === "active") router.refresh();
+  }, [profile?.account_status, effectiveStatus, router]);
   const sectionKey = pathname.split("/")[1] ?? "";
   const sectionLabels: Record<string, string> = { "": "Home", discover: "Discover", learn: "Learn", community: "Community", talents: "Talent showcase", testimonies: "Testimonies", news: "Christian News Feed", "my-submissions": "My submissions", faq: "Help & FAQ" };
   const sectionLabel = sectionLabels[sectionKey] ?? sectionKey.replaceAll("-", " ");
@@ -135,12 +109,14 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
       <div className="min-w-0" inert={menuOpen}>
         <header className={`sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#171b17]/94 px-4 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:gap-4 sm:px-5 md:px-8 ${pageHeader ? "md:min-h-[4.75rem]" : ""}`}>
           <div className="flex min-w-0 items-center gap-3"><button ref={menuButtonRef} type="button" aria-label="Open navigation" aria-controls="primary-navigation-panel" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-2.5 py-1.5 text-lg leading-none text-[var(--text-secondary)] hover:text-white md:hidden">☰</button>{pageHeader ? <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{pageHeader.eyebrow}</p><p className="truncate text-sm font-bold md:text-base">{pageHeader.title}</p><p className="hidden max-w-2xl truncate text-xs text-[var(--text-muted)] sm:block">{pageHeader.description}</p></div> : <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-sm font-bold capitalize">{sectionLabel}</p><p className="truncate text-xs text-[var(--text-muted)]">{sectionDescriptions[sectionKey] ?? "GospelArrow"}</p></div>}</div>
-          <div className="flex shrink-0 items-center gap-2"><Link href="/submit" aria-label="Share a talent or testimony" className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black transition hover:bg-[var(--accent-hover)] sm:px-4"><span aria-hidden="true" className="mr-1">+</span>Share</Link><AuthControls isStaff={isStaff} /></div>
+          <div className="flex shrink-0 items-center gap-2"><Link href="/submit" aria-label="Share a talent or testimony" className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black transition hover:bg-[var(--accent-hover)] sm:px-4"><span aria-hidden="true" className="mr-1">+</span>Share</Link><AuthControls key={account?.user.id} account={account} isStaff={isStaff} /></div>
         </header>
         {suspensionActive && <p role="status" className="border-b border-red-400/20 bg-red-400/10 px-4 py-3 text-xs leading-6 text-red-200 md:px-8">Your account is suspended. <Link href="/profile#account-appeal" className="font-semibold underline underline-offset-4">View your restriction and appeal options</Link>.</p>}
         <main id="main-content" tabIndex={-1} className="mx-auto min-w-0 max-w-[1500px] scroll-mt-24 p-4 sm:p-5 md:p-8">
           {showDiscoverBackLink && <Link href="/discover" className="mb-5 inline-block text-xs font-semibold text-[var(--text-secondary)] hover:text-white">← Back to Discover</Link>}
-          <ViewTransition default="none" enter="page-enter" exit="page-exit"><div key={pathname}>{children}</div></ViewTransition>
+          <StaffContext.Provider value={isStaff}>
+            <ViewTransition default="none" enter="page-enter" exit="page-exit"><div key={pathname}>{children}</div></ViewTransition>
+          </StaffContext.Provider>
         </main>
         <footer className="mx-auto border-t border-white/[0.07] bg-black/10 px-4 py-7 pb-28 text-xs text-[var(--text-muted)] sm:px-5 md:px-8 md:pb-7">
           <div className="flex max-w-5xl flex-col justify-between gap-5 sm:flex-row sm:items-start">

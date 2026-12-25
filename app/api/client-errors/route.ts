@@ -1,71 +1,80 @@
+import { isIP } from "node:net";
+import { clientReport } from "@/lib/monitoring/client-report";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { consumeDurableRateLimit } from "@/lib/security/rate-limit";
-import { isSameOriginRequest, readLimitedJson, requestClientAddress, RequestBodyError } from "@/lib/security/request";
+import { isSameOriginRequest, rateLimitKey, readLimitedJson, requestClientAddress, RequestBodyError } from "@/lib/security/request";
 
-const recentReports = new Map<string, { startedAt: number; count: number }>();
-const windowMs = 60_000;
-const maxReportsPerWindow = 10;
+const windowSeconds = 60;
+const maxReports = 10;
 const maximumBodyBytes = 16 * 1024;
+const recentReports = new Map<string, number>();
+let windowStart = Date.now();
 
-function text(value: unknown, maxLength: number) {
-  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+// Bound memory and database requests even when the shared limiter is offline.
+function locallyAllowed(address: string) {
+  const now = Date.now();
+  if (now - windowStart >= windowSeconds * 1000) {
+    recentReports.clear();
+    windowStart = now;
+  }
+  const key = rateLimitKey(address) ?? address;
+  const count = recentReports.get(key) ?? 0;
+  if (count >= maxReports || (!count && recentReports.size >= 512)) return false;
+  recentReports.set(key, count + 1);
+  return true;
+}
+
+function rejectReport(error: string, status: number) {
+  const headers = new Headers({ "cache-control": "no-store" });
+  if (status === 429) headers.set("retry-after", String(windowSeconds));
+  return Response.json({ ok: false, error }, { status, headers });
 }
 
 export async function POST(request: Request) {
-  const json = (payload: Record<string, unknown>, status: number) => Response.json(payload, {
-    status,
-    headers: { "cache-control": "no-store" },
-  });
-
-  if (!isSameOriginRequest(request)) return json({ ok: false, error: "Cross-site error reports are not accepted." }, 403);
-
-  const key = requestClientAddress(request);
-  const durableLimit = await consumeDurableRateLimit("client-errors-ip", key, maxReportsPerWindow, windowMs / 1000);
-  if (durableLimit === "limited") return json({ ok: false, error: "Too many error reports." }, 429);
-
-  const now = Date.now();
-  const current = recentReports.get(key);
-  const report = current && now - current.startedAt < windowMs ? current : { startedAt: now, count: 0 };
-
-  if (report.count >= maxReportsPerWindow) {
-    return json({ ok: false, error: "Too many error reports." }, 429);
+  const site = request.headers.get("sec-fetch-site");
+  if (!isSameOriginRequest(request) || (site && site !== "same-origin")) {
+    return rejectReport("Cross-site error reports are not accepted.", 403);
+  }
+  if (request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
+    return rejectReport("Content-Type must be application/json.", 415);
   }
 
-  report.count += 1;
-  recentReports.set(key, report);
+  const address = requestClientAddress(request);
+  const key = isIP(address) ? address : "unknown-client";
+  if (!locallyAllowed(key)) return rejectReport("Too many error reports.", 429);
 
+  let parsed: unknown;
   try {
-    const parsed = await readLimitedJson(request, maximumBodyBytes);
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json({ ok: false, error: "Invalid error report." }, 400);
-    const payload = parsed as Record<string, unknown>;
-    const message = text(payload.message, 500);
-    if (!message) return json({ ok: false, error: "An error message is required." }, 400);
-
-    const reportDetails = {
-      message,
-      digest: text(payload.digest, 120) || undefined,
-      path: text(payload.path, 300) || undefined,
-      stack: text(payload.stack, 2000) || undefined,
-      userAgent: text(request.headers.get("user-agent"), 500) || undefined,
-      reportedAt: new Date().toISOString(),
-    };
-    console.error("[GospelArrow] client error report", reportDetails);
-
-    const admin = createAdminClient();
-    if (admin) {
-      const { error } = await admin.from("client_error_events").insert({
-        message: reportDetails.message,
-        digest: reportDetails.digest ?? null,
-        path: reportDetails.path ?? null,
-        stack: reportDetails.stack ?? null,
-        user_agent: reportDetails.userAgent ?? null,
-      });
-      if (error) console.warn("[GospelArrow] could not persist client error report", error.message);
-    }
-
-    return json({ ok: true }, 202);
+    parsed = await readLimitedJson(request, maximumBodyBytes);
   } catch (error) {
-    if (error instanceof RequestBodyError) return json({ ok: false, error: error.message }, error.status);
-    return json({ ok: false, error: "Invalid error report." }, 400);
+    if (error instanceof RequestBodyError) return rejectReport(error.message, error.status);
+    return rejectReport("Invalid error report.", 400);
   }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return rejectReport("Invalid error report.", 400);
+  const payload = parsed as Record<string, unknown>;
+  if (typeof payload.message !== "string" || !payload.message.trim()) {
+    return rejectReport("An error message is required.", 400);
+  }
+
+  const signal = AbortSignal.timeout(3000);
+  const limit = await consumeDurableRateLimit("client-errors-ip", key, maxReports, windowSeconds, signal)
+    .catch(() => "unavailable");
+  if (limit === "limited") return rejectReport("Too many error reports.", 429);
+
+  const report = clientReport(payload);
+  console.error("[GospelArrow] client error report", report);
+  // Hosting logs remain available when optional error history is offline.
+  if (!signal.aborted) {
+    try {
+      const admin = createAdminClient();
+      if (admin) {
+        const { error } = await admin.from("client_error_events").insert(report).abortSignal(signal).retry(false);
+        if (error) console.warn("[GospelArrow] could not persist client error report");
+      }
+    } catch {
+      console.warn("[GospelArrow] could not persist client error report");
+    }
+  }
+
+  return Response.json({ ok: true }, { status: 202, headers: { "cache-control": "no-store" } });
 }

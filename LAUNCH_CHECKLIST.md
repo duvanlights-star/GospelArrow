@@ -20,7 +20,7 @@ The application code and Supabase migrations are prepared. Complete this list af
 
 ## 3. Database and access
 
-- Create or confirm a recoverable Supabase backup before launch.
+- Verify scheduled application snapshots and encrypted uploads in the [recovery runbook](docs/recovery-and-monitoring.md). Confirm the Windows task succeeded and review provider-level recovery coverage separately.
 - Run `supabase/verify.sql` and resolve every missing item.
 - Confirm one Admin account, one Moderator account, and one ordinary Member account.
 - From Admin → Member roles, assign only the moderator work each person needs.
@@ -37,7 +37,7 @@ The application code and Supabase migrations are prepared. Complete this list af
 ## 5. HTTPS and launch operations
 
 - Require HTTPS at the host and enable an HSTS header only after the final domain and all required subdomains work over HTTPS.
-- Enable host uptime monitoring against `/api/health`.
+- Check the latest GospelArrow uptime run in GitHub Actions and confirm the intended responders receive failure notifications.
 - Confirm production error monitoring receives a controlled test error, then remove the test.
 - Record who can respond to moderation reports, account appeals, security issues, and database incidents.
 - Begin with a small invited group before wider promotion.

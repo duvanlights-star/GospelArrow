@@ -1,21 +1,55 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useCallback, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HistoricalSource } from "@/components/learn/HistoricalSource";
+import { ReferenceList } from "@/components/learn/ReferenceList";
 import { StoryArtwork, newTestamentSlugs, oldTestamentSlugs } from "@/components/learn/StoryArtwork";
+import { YouTubeEmbed } from "@/components/media/YouTubeEmbed";
 import type { LearnPersonContent } from "@/lib/learn/content";
 import { useDialogFocus } from "@/lib/use-dialog-focus";
 
-const ScriptureLinks = dynamic(() => import("@/components/learn/Scripture").then((mod) => mod.ScriptureLinks), {
-  loading: () => <p role="status">Loading Scripture…</p>,
+// Keep references and the biography usable even if the full WEB text chunk
+// is slow to arrive or fails after a deployment.
+const ScriptureLinks = lazy(async () => {
+  try {
+    const { ScriptureLinks } = await import("@/components/learn/Scripture");
+    return { default: ScriptureLinks };
+  } catch {
+    return { default: ReferenceList };
+  }
 });
 
 type GalleryProps = {
   kind: "figures" | "messengers";
   people: LearnPersonContent[];
 };
+
+function StoryVideo({ person }: { person: LearnPersonContent }) {
+  const [showPlayer, setShowPlayer] = useState(false);
+  const { videoId, videoSource, videoTitle, videoTheme, theme, name } = person;
+  if (!videoId || !/^[a-zA-Z0-9_-]{11}$/.test(videoId)) return null;
+  return (
+    <section className="border-t border-white/10 pt-6">
+      <h3 className="text-xl font-bold">{videoTitle || videoTheme || theme}</h3>
+      {videoSource && <p className="mt-1 text-sm text-[var(--text-secondary)]">{videoSource}</p>}
+      <div className="my-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold">
+        <button
+          type="button"
+          aria-expanded={showPlayer}
+          className="min-h-11 rounded-lg border border-white/20 px-4 hover:bg-white/10"
+          onClick={() => setShowPlayer(value => !value)}
+        >
+          {showPlayer ? "Close video" : "Load YouTube video"}
+        </button>
+        <a href={`https://www.youtube.com/watch?v=${videoId}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 text-[var(--accent-hover)] hover:text-white">
+          Open on YouTube <span aria-hidden="true">↗</span><span className="sr-only">(opens in a new tab)</span>
+        </a>
+      </div>
+      {showPlayer && <YouTubeEmbed videoId={videoId} title={videoTitle || `Video about ${name}`} />}
+    </section>
+  );
+}
 
 function figureGroups(people: LearnPersonContent[]) {
   // Retain the published order within each group. Editors can also add people
@@ -36,6 +70,7 @@ export function HistoryGallery({ kind, people }: GalleryProps) {
   if (!people.length) return <p role="status" className="ga-empty text-[var(--text-secondary)]">More stories are being prepared.</p>;
 
   const groups = kind === "figures" ? figureGroups(people) : [{ id: "messengers", title: "", people }];
+  const scriptureHeading = kind === "figures" ? "Read the story in Scripture" : "Scripture for reflection";
   return (
     <>
       {groups.map((group, groupIndex) => (
@@ -109,33 +144,17 @@ export function HistoryGallery({ kind, people }: GalleryProps) {
                 <h3 className="mt-1 text-xl font-bold">{selected.theme}</h3>
                 {selected.mission && <p className="mt-3 font-serif text-xl leading-8 text-[var(--cream)]"><span className="sr-only">Mission. </span>{selected.mission}</p>}
               </div>
-              <ScriptureLinks
-                level="h3"
-                heading={kind === "figures" ? "Read the story in Scripture" : "Scripture for reflection"}
-                references={selected.scriptures}
-              />
+              {selected.scriptures.length > 0 && (
+                <Suspense fallback={<ReferenceList level="h3" heading={scriptureHeading} references={selected.scriptures} />}>
+                  <ScriptureLinks level="h3" heading={scriptureHeading} references={selected.scriptures} />
+                </Suspense>
+              )}
               <section className="space-y-4 border-t border-white/10 pt-6 leading-8 text-[var(--text-secondary)]">
                 <h3 className="text-xl font-bold text-white">{selected.role || "Biography"}</h3>
                 {[...selected.biography, ...selected.additions].map((paragraph, index) => <p key={index}>{paragraph}</p>)}
               </section>
               {kind === "messengers" && <HistoricalSource name={selected.name} />}
-              {selected.videoId && (
-                <section className="border-t border-white/10 pt-6">
-                  <h3 className="mb-4 text-xl font-bold">{selected.videoTitle || selected.videoTheme || selected.theme}</h3>
-                  <iframe
-                    className="aspect-video w-full rounded-xl border border-white/10 bg-black"
-                    src={`https://www.youtube-nocookie.com/embed/${selected.videoId}`}
-                    title={selected.videoTitle || `Video about ${selected.name}`}
-                    loading="lazy"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                  />
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-sm text-[var(--text-secondary)]">
-                    <span>{selected.videoSource}</span>
-                    <a href={`https://www.youtube.com/watch?v=${selected.videoId}`} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center gap-1 font-semibold text-[var(--accent-hover)] hover:text-white">Open on YouTube <span aria-hidden="true">↗</span></a>
-                  </div>
-                </section>
-              )}
+              <StoryVideo key={selected.slug} person={selected} />
             </div>
           </article>
         </div>,

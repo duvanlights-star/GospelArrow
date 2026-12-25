@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { LearnUnavailable } from "@/components/learn/LearnUnavailable";
 import { ReadingProgress, ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
 import { readingFocuses } from "@/lib/learn/guidance";
 import { recommendations, type ReadingItem } from "@/lib/learn/library";
 
 type ReadingPath = { title: string; ids: string[]; unit: "day" | "chapter"; plan?: string };
-type LibraryProps = { items: ReadingItem[]; paths: ReadingPath[]; edited: string[] };
+type LibraryProps = { items: ReadingItem[]; paths: ReadingPath[]; edited: string[]; lessonsUnavailable: boolean };
 
 const heading = "ga-display text-2xl text-[var(--cream)]";
 const link = "text-sm font-semibold text-[var(--accent-hover)] underline-offset-4 hover:underline";
@@ -36,14 +37,17 @@ function PathRow({ path, catalogue }: { path: ReadingPath; catalogue: Map<string
   );
 }
 
-function ReadingList({ ids, catalogue, kind }: {
-  ids: string[]; catalogue: Map<string, ReadingItem>; kind: "saved" | "completed" | "suggested";
+function ReadingList({ ids, catalogue, kind, lessonsUnavailable }: {
+  ids: string[]; catalogue: Map<string, ReadingItem>; kind: "saved" | "completed" | "suggested"; lessonsUnavailable?: boolean;
 }) {
   const { busy, toggleSaved, toggleCompleted } = useReading();
   return (
     <ul className="divide-y divide-white/10">
       {ids.map(id => {
         const item = catalogue.get(id);
+        if (lessonsUnavailable && id.startsWith("lesson:")) {
+          return <li key={id} className={`${note} py-3`}>Chapter temporarily unavailable</li>;
+        }
         const title = item?.title ?? "Reading no longer available";
         return (
           <li key={id} className="flex items-center justify-between gap-3 py-2">
@@ -88,7 +92,7 @@ function ClearLibrary() {
   );
 }
 
-export function ReadingLibrary({ items, paths, edited }: LibraryProps) {
+export function ReadingLibrary({ items, paths, edited, lessonsUnavailable }: LibraryProps) {
   const { state, scope, ready, busy, setFocus, setLargeText } = useReading();
   const { saved, completed, focus, largeText } = state;
   const catalogue = new Map(items.map(item => [item.id, item]));
@@ -100,6 +104,7 @@ export function ReadingLibrary({ items, paths, edited }: LibraryProps) {
       <h1 className="ga-display text-4xl text-[var(--cream)] @lg:text-5xl">My library</h1>
       <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">Return to saved readings, find your next chapter and choose a reading focus.</p>
       <div className="mt-3 max-w-3xl">
+        {lessonsUnavailable && <LearnUnavailable message="We couldn’t load the Good News lessons. You can still open the reading plans." />}
         <ReadingStatus announce errorsOnly={ready} />
         {ready && <p className={note}>
           {scope === "account" ? "Your library syncs across devices on this account. It stays off your public profile." :
@@ -123,13 +128,13 @@ export function ReadingLibrary({ items, paths, edited }: LibraryProps) {
           </section>
           <section>
             <h2 className={heading}>Saved readings <span className="ml-1 font-sans text-sm font-medium text-[var(--teal)]">({saved.length})</span></h2>
-            {saved.length ? <ReadingList kind="saved" ids={saved} catalogue={catalogue} /> :
+            {saved.length ? <ReadingList kind="saved" ids={saved} catalogue={catalogue} lessonsUnavailable={lessonsUnavailable} /> :
               <p className={`${note} mt-2`}>Choose Save on a <Link className={link} href="/learn">Gospel lesson</Link> or <Link className={link} href="/learn?section=daily">daily devotional</Link> to keep it here.</p>}
           </section>
           {completed.length > 0 && (
             <details className="border-t border-white/10 pt-2">
               <summary className="cursor-pointer py-3 font-semibold text-[var(--cream)]">Completed readings ({completed.length})</summary>
-              <ReadingList kind="completed" ids={completed} catalogue={catalogue} />
+              <ReadingList kind="completed" ids={completed} catalogue={catalogue} lessonsUnavailable={lessonsUnavailable} />
             </details>
           )}
         </div>
@@ -149,7 +154,7 @@ export function ReadingLibrary({ items, paths, edited }: LibraryProps) {
             <p className={`${note} mt-4`} aria-live="polite">{selected.description}</p>
             <h2 className="mt-5 border-t border-white/15 pt-5 text-xs font-bold tracking-[0.13em] text-[var(--accent-hover)] uppercase">Suggested next</h2>
             {suggested.length ? <ReadingList kind="suggested" ids={suggested.map(item => item.id)} catalogue={catalogue} /> :
-              <p className={`${note} mt-3`}>You’re up to date for this focus. Choose another or revisit your <Link href="/learn?section=plans" className={link}>reading plans</Link>.</p>}
+              <p className={`${note} mt-3`}>{lessonsUnavailable ? "No more devotions for this focus." : "You’re up to date for this focus."} Choose another or revisit your <Link href="/learn?section=plans" className={link}>reading plans</Link>.</p>}
           </div>
           <div>
             <label className="flex min-h-11 cursor-pointer items-center gap-3 font-semibold">

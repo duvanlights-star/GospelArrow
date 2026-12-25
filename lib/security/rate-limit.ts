@@ -8,20 +8,23 @@ export async function consumeDurableRateLimit(
   keyMaterial: string,
   maximumHits: number,
   windowSeconds: number,
+  signal?: AbortSignal,
 ): Promise<RateLimitResult> {
   const keyHash = rateLimitKey(keyMaterial);
   const admin = createAdminClient();
   if (!keyHash || !admin) return "unavailable";
 
-  const { data, error } = await admin.rpc("consume_api_rate_limit", {
+  const query = admin.rpc("consume_api_rate_limit", {
     requested_scope: scope,
     requested_key_hash: keyHash,
     maximum_hits: maximumHits,
     window_seconds: windowSeconds,
   });
+  if (signal) query.abortSignal(signal).retry(false);
+  const { data, error } = await query;
 
   if (error) {
-    console.warn("[GospelArrow] durable rate limit unavailable", { scope, code: error.code });
+    console.warn("[GospelArrow] durable rate limit unavailable", { scope });
     return "unavailable";
   }
 

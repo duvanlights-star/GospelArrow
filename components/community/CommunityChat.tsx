@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { DiscussionPrompt } from "@/components/community/DiscussionPrompt";
@@ -41,10 +41,7 @@ function memberName(profile: ChatProfile | null) {
   return profile?.display_name || profile?.username || "Community member";
 }
 
-function messageTime(value: string) {
-  const date = new Date(value);
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
+const messageTime = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
 
 function messageDay(value: string) {
   return new Date(value).toDateString();
@@ -79,11 +76,6 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
-  const [reportTarget, setReportTarget] = useState<string | null>(null);
-  const [reportReason, setReportReason] = useState("");
-  const [reporting, setReporting] = useState(false);
-  const [pendingMessageAction, setPendingMessageAction] = useState<PendingMessageAction>(null);
-  const [messageActionId, setMessageActionId] = useState<string | null>(null);
   const [newMessageCount, setNewMessageCount] = useState(0);
   const messageInputRef = useRef<HTMLTextAreaElement>(null);
   const messageViewportRef = useRef<HTMLDivElement>(null);
@@ -242,61 +234,11 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
     setSending(false);
   }
 
-  async function deleteMessage(messageId: string) {
-    setNotice("");
-    setMessageActionId(messageId);
-    const { error } = await supabase.from("community_messages").delete().eq("id", messageId);
-    if (error) setNotice("The message could not be deleted.");
-    else setMessages((current) => {
-      const next = current.filter((item) => item.id !== messageId);
-      messagesRef.current = next;
-      return next;
-    });
-    setPendingMessageAction(null);
-    setMessageActionId(null);
-  }
-
-  async function hideMessage(messageId: string) {
-    setNotice("");
-    setMessageActionId(messageId);
-    const { error } = await supabase.from("community_messages").update({ status: "hidden", updated_at: new Date().toISOString() }).eq("id", messageId);
-    if (error) setNotice("The message could not be hidden.");
-    else setMessages((current) => {
-      const next = current.filter((item) => item.id !== messageId);
-      messagesRef.current = next;
-      return next;
-    });
-    setPendingMessageAction(null);
-    setMessageActionId(null);
-  }
-
-  async function submitReport(messageId: string) {
-    if (!user) {
-      setNotice("Sign in to report a message.");
-      return;
-    }
-    setReporting(true);
-    setNotice("");
-    const reason = reportReason.trim();
-    if (reason && reason.length < 3) {
-      setNotice("Please use at least 3 characters for a report reason, or leave it blank.");
-      setReporting(false);
-      return;
-    }
-    const { error } = await supabase.from("community_message_reports").insert({
-      message_id: messageId,
-      reporter_id: user.id,
-      reason: reason || "No reason provided",
-    });
-    if (error) {
-      setNotice(error.code === "23505" ? "You have already reported this message." : "The report could not be submitted.");
-    } else {
-      setNotice("Report submitted privately to the moderation team.");
-      setReportTarget(null);
-      setReportReason("");
-    }
-    setReporting(false);
-  }
+  const removeMessage = useCallback((messageId: string) => {
+    const next = messagesRef.current.filter(item => item.id !== messageId);
+    messagesRef.current = next;
+    setMessages(next);
+  }, []);
 
   const prompt = (
     <DiscussionPrompt
@@ -340,25 +282,7 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
     <div className="relative">
       <div ref={messageViewportRef} onScroll={handleMessageScroll} className="h-[380px] overflow-y-auto bg-black/[0.08] px-3 py-4 sm:h-[430px] sm:px-5" aria-live="polite">
       <aside className="mb-5 rounded-xl border border-white/[0.07] bg-white/[0.025] p-4"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full border border-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[var(--text-muted)]">Pinned</span><h3 className="text-sm font-semibold text-white">Welcome to Fellowship Chat</h3></div><p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">Start with an encouraging hello, keep sensitive details private, and make room for everyone.</p><Link href="/community-guidelines" className="mt-2 inline-block text-xs font-semibold text-[var(--text-secondary)] underline decoration-white/15 underline-offset-2 hover:text-white">Read the community guidelines</Link></aside>
-      {messages.length === 0 ? <div className="flex min-h-40 items-center justify-center"><p className="rounded-xl border border-dashed border-white/15 px-5 py-4 text-center text-sm text-[var(--text-muted)]">No messages yet. Be the first to start the conversation.</p></div> : messages.map((message, index) => {
-        const name = memberName(message.profile);
-        const ownMessage = message.author_id === user.id;
-        const showDay = index === 0 || messageDay(messages[index - 1].created_at) !== messageDay(message.created_at);
-        return <div key={message.id}>{showDay && <div className="my-5 flex items-center gap-3" role="separator" aria-label={messageDayLabel(message.created_at)}><span className="h-px flex-1 bg-white/[0.07]" /><span className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[var(--text-muted)]">{messageDayLabel(message.created_at)}</span><span className="h-px flex-1 bg-white/[0.07]" /></div>}<article className="group flex gap-3 border-b border-white/[0.045] px-2 py-3.5 transition-colors last:border-b-0 hover:bg-white/[0.025]">
-          <Link href={`/members/${message.author_id}`} className="mt-0.5 shrink-0"><ProfileAvatar src={message.profile?.avatar_url} name={name} size="sm" /></Link>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><Link href={`/members/${message.author_id}`} className="text-sm font-semibold text-white hover:underline">{name}</Link>{message.profile?.role !== "member" && <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${message.profile?.role === "admin" ? "bg-red-400/10 text-red-300" : "border border-white/10 text-[var(--text-secondary)]"}`}>{message.profile?.role}</span>}<time dateTime={message.created_at} className="text-[11px] text-[var(--text-muted)]">{messageTime(message.created_at)}</time></div>
-            <p className="mt-1.5 max-w-[72ch] whitespace-pre-wrap break-words text-[15px] leading-6 text-[var(--text-primary)]">{message.body}</p>
-            {pendingMessageAction?.messageId === message.id && <div role="alertdialog" aria-labelledby={`message-action-title-${message.id}`} aria-describedby={`message-action-description-${message.id}`} className="mt-3 rounded-xl border border-red-400/20 bg-red-400/[0.06] p-3"><p id={`message-action-title-${message.id}`} className="text-sm font-semibold text-white">{pendingMessageAction.kind === "delete" ? "Delete this message?" : "Hide this message?"}</p><p id={`message-action-description-${message.id}`} className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{pendingMessageAction.kind === "delete" ? "This permanently removes your message and cannot be undone." : "The message will be removed from public chat. Moderation history is retained."}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => void (pendingMessageAction.kind === "delete" ? deleteMessage(message.id) : hideMessage(message.id))} disabled={messageActionId !== null} className="inline-flex items-center gap-2 rounded-lg bg-red-400 px-3 py-2 text-xs font-bold text-black disabled:cursor-wait disabled:opacity-60">{messageActionId === message.id && <Spinner label="Updating message" />}{pendingMessageAction.kind === "delete" ? "Confirm delete" : "Confirm hide"}</button><button type="button" onClick={() => setPendingMessageAction(null)} disabled={messageActionId !== null} className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-white/20 hover:text-white disabled:opacity-60">Cancel</button></div></div>}
-            {reportTarget === message.id && <div className="mt-3 rounded-xl border border-red-400/20 bg-red-400/5 p-3"><label className="text-xs font-semibold">Report reason <span className="font-normal text-[var(--text-muted)]">(optional)</span><textarea value={reportReason} onChange={(event) => setReportReason(event.target.value)} maxLength={500} rows={2} placeholder="Briefly describe the concern..." className="mt-2 w-full resize-y rounded-lg border border-white/10 bg-[var(--bg-tertiary)] p-3 text-sm font-normal text-white" /></label><div className="mt-2 flex gap-2"><button type="button" onClick={() => void submitReport(message.id)} disabled={reporting} className="rounded-lg bg-red-400 px-3 py-2 text-xs font-bold text-black disabled:opacity-60">{reporting ? "Submitting..." : "Submit report"}</button><button type="button" onClick={() => { setReportTarget(null); setReportReason(""); }} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-[var(--text-secondary)]">Cancel</button></div></div>}
-          </div>
-          <div className="flex shrink-0 items-start gap-1 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
-            {!ownMessage && <button type="button" aria-label="Report message" title="Report message" onClick={() => { setPendingMessageAction(null); setReportTarget(message.id); setReportReason(""); }} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-red-400/10 hover:text-red-300"><ReportIcon className="h-4 w-4" /></button>}
-            {ownMessage && <button type="button" aria-label="Delete message" title="Delete message" onClick={() => { setReportTarget(null); setPendingMessageAction({ messageId: message.id, kind: "delete" }); }} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-red-400/10 hover:text-red-300"><TrashIcon /></button>}
-            {canModerate && !ownMessage && <button type="button" aria-label="Hide message" title="Hide message" onClick={() => { setReportTarget(null); setPendingMessageAction({ messageId: message.id, kind: "hide" }); }} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-red-400/10 hover:text-red-300"><TrashIcon /></button>}
-          </div>
-        </article></div>;
-      })}
+      <MessageHistory userId={user.id} canModerate={canModerate} messages={messages} supabase={supabase} onRemove={removeMessage} setNotice={setNotice} />
       </div>
       {newMessageCount > 0 && <button type="button" onClick={jumpToLatest} className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-[var(--accent)]/30 bg-[var(--bg-primary)] px-4 py-2 text-xs font-bold text-[var(--accent-hover)] shadow-xl">{newMessageCount} new {newMessageCount === 1 ? "message" : "messages"} ↓</button>}
     </div>
@@ -373,3 +297,90 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
     </form>
   </section></>;
 }
+
+type MessageHistoryProps = {
+  userId: string;
+  canModerate: boolean;
+  messages: ChatMessage[];
+  supabase: ReturnType<typeof createClient>;
+  onRemove: (id: string) => void;
+  setNotice: (text: string) => void;
+};
+
+// Keep typing in the composer independent of the message list, its timestamps
+// and the per-message moderation UI.
+const MessageHistory = memo(function MessageHistory({ userId, canModerate, messages, supabase, onRemove, setNotice }: MessageHistoryProps) {
+  const [reportTarget, setReportTarget] = useState<string | null>(null);
+  const [reportReason, setReportReason] = useState("");
+  const [reporting, setReporting] = useState(false);
+  const [pendingMessageAction, setPendingMessageAction] = useState<PendingMessageAction>(null);
+  const [messageActionId, setMessageActionId] = useState<string | null>(null);
+
+  async function deleteMessage(messageId: string) {
+    setNotice("");
+    setMessageActionId(messageId);
+    const { error } = await supabase.from("community_messages").delete().eq("id", messageId);
+    if (error) setNotice("The message could not be deleted.");
+    else onRemove(messageId);
+    setPendingMessageAction(null);
+    setMessageActionId(null);
+  }
+
+  async function hideMessage(messageId: string) {
+    setNotice("");
+    setMessageActionId(messageId);
+    const { error } = await supabase.from("community_messages").update({ status: "hidden", updated_at: new Date().toISOString() }).eq("id", messageId);
+    if (error) setNotice("The message could not be hidden.");
+    else onRemove(messageId);
+    setPendingMessageAction(null);
+    setMessageActionId(null);
+  }
+
+  async function submitReport(messageId: string) {
+    setReporting(true);
+    setNotice("");
+    const reason = reportReason.trim();
+    if (reason && reason.length < 3) {
+      setNotice("Please use at least 3 characters for a report reason, or leave it blank.");
+      setReporting(false);
+      return;
+    }
+    const { error } = await supabase.from("community_message_reports").insert({
+      message_id: messageId,
+      reporter_id: userId,
+      reason: reason || "No reason provided",
+    });
+    if (error) {
+      setNotice(error.code === "23505" ? "You have already reported this message." : "The report could not be submitted.");
+    } else {
+      setNotice("Report submitted privately to the moderation team.");
+      setReportTarget(null);
+      setReportReason("");
+    }
+    setReporting(false);
+  }
+
+  return (
+    <>
+      {messages.length === 0 ? <div className="flex min-h-40 items-center justify-center"><p className="rounded-xl border border-dashed border-white/15 px-5 py-4 text-center text-sm text-[var(--text-muted)]">No messages yet. Be the first to start the conversation.</p></div> : messages.map((message, index) => {
+        const name = memberName(message.profile);
+        const ownMessage = message.author_id === userId;
+        const showDay = index === 0 || messageDay(messages[index - 1].created_at) !== messageDay(message.created_at);
+        return <div key={message.id}>{showDay && <div className="my-5 flex items-center gap-3" role="separator" aria-label={messageDayLabel(message.created_at)}><span className="h-px flex-1 bg-white/[0.07]" /><span className="text-[10px] font-semibold uppercase tracking-[0.13em] text-[var(--text-muted)]">{messageDayLabel(message.created_at)}</span><span className="h-px flex-1 bg-white/[0.07]" /></div>}<article className="group flex gap-3 border-b border-white/[0.045] px-2 py-3.5 transition-colors last:border-b-0 hover:bg-white/[0.025]">
+          <Link prefetch={false} href={`/members/${message.author_id}`} className="mt-0.5 shrink-0"><ProfileAvatar src={message.profile?.avatar_url} name={name} size="sm" /></Link>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1"><Link prefetch={false} href={`/members/${message.author_id}`} className="text-sm font-semibold text-white hover:underline">{name}</Link>{message.profile?.role !== "member" && <span className={`rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide ${message.profile?.role === "admin" ? "bg-red-400/10 text-red-300" : "border border-white/10 text-[var(--text-secondary)]"}`}>{message.profile?.role}</span>}<time dateTime={message.created_at} className="text-[11px] text-[var(--text-muted)]">{messageTime.format(new Date(message.created_at))}</time></div>
+            <p className="mt-1.5 max-w-[72ch] whitespace-pre-wrap break-words text-[15px] leading-6 text-[var(--text-primary)]">{message.body}</p>
+            {pendingMessageAction?.messageId === message.id && <div role="alertdialog" aria-labelledby={`message-action-title-${message.id}`} aria-describedby={`message-action-description-${message.id}`} className="mt-3 rounded-xl border border-red-400/20 bg-red-400/[0.06] p-3"><p id={`message-action-title-${message.id}`} className="text-sm font-semibold text-white">{pendingMessageAction.kind === "delete" ? "Delete this message?" : "Hide this message?"}</p><p id={`message-action-description-${message.id}`} className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{pendingMessageAction.kind === "delete" ? "This permanently removes your message and cannot be undone." : "The message will be removed from public chat. Moderation history is retained."}</p><div className="mt-3 flex flex-wrap gap-2"><button type="button" onClick={() => void (pendingMessageAction.kind === "delete" ? deleteMessage(message.id) : hideMessage(message.id))} disabled={messageActionId !== null} className="inline-flex items-center gap-2 rounded-lg bg-red-400 px-3 py-2 text-xs font-bold text-black disabled:cursor-wait disabled:opacity-60">{messageActionId === message.id && <Spinner label="Updating message" />}{pendingMessageAction.kind === "delete" ? "Confirm delete" : "Confirm hide"}</button><button type="button" onClick={() => setPendingMessageAction(null)} disabled={messageActionId !== null} className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-white/20 hover:text-white disabled:opacity-60">Cancel</button></div></div>}
+            {reportTarget === message.id && <div className="mt-3 rounded-xl border border-red-400/20 bg-red-400/5 p-3"><label className="text-xs font-semibold">Report reason <span className="font-normal text-[var(--text-muted)]">(optional)</span><textarea value={reportReason} onChange={(event) => setReportReason(event.target.value)} maxLength={500} rows={2} placeholder="Briefly describe the concern..." className="mt-2 w-full resize-y rounded-lg border border-white/10 bg-[var(--bg-tertiary)] p-3 text-sm font-normal text-white" /></label><div className="mt-2 flex gap-2"><button type="button" onClick={() => void submitReport(message.id)} disabled={reporting} className="rounded-lg bg-red-400 px-3 py-2 text-xs font-bold text-black disabled:opacity-60">{reporting ? "Submitting..." : "Submit report"}</button><button type="button" onClick={() => { setReportTarget(null); setReportReason(""); }} className="rounded-lg border border-white/10 px-3 py-2 text-xs text-[var(--text-secondary)]">Cancel</button></div></div>}
+          </div>
+          <div className="flex shrink-0 items-start gap-1 opacity-100 sm:opacity-0 sm:transition sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+            {!ownMessage && <button type="button" aria-label="Report message" title="Report message" onClick={() => { setPendingMessageAction(null); setReportTarget(message.id); setReportReason(""); }} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-red-400/10 hover:text-red-300"><ReportIcon className="h-4 w-4" /></button>}
+            {ownMessage && <button type="button" aria-label="Delete message" title="Delete message" onClick={() => { setReportTarget(null); setPendingMessageAction({ messageId: message.id, kind: "delete" }); }} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-red-400/10 hover:text-red-300"><TrashIcon /></button>}
+            {canModerate && !ownMessage && <button type="button" aria-label="Hide message" title="Hide message" onClick={() => { setReportTarget(null); setPendingMessageAction({ messageId: message.id, kind: "hide" }); }} className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-red-400/10 hover:text-red-300"><TrashIcon /></button>}
+          </div>
+        </article></div>;
+      })}
+    </>
+  );
+});

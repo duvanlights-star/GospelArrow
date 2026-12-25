@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useEffect, useId, useRef, useState } from "react";
-import type { User } from "@supabase/supabase-js";
+import type { ShellAccount } from "@/components/auth/useShellAccount";
 import { NotificationBell } from "@/components/ui/NotificationBell";
 import { createClient } from "@/lib/supabase/client";
 
-export function AuthControls({ isStaff = false }: { isStaff?: boolean }) {
+export function AuthControls({ account, isStaff }: { account: ShellAccount; isStaff: boolean }) {
   const router = useRouter();
   const pathname = usePathname();
   const menuId = useId();
@@ -18,9 +18,8 @@ export function AuthControls({ isStaff = false }: { isStaff?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<{ avatar_url: string | null; display_name: string | null; username: string | null; bio: string | null; ministry_area: string | null; growth_goal: string | null; profile_public: boolean } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const user = account?.user;
+  const profile = account?.profile;
 
   useEffect(() => { setMenuOpen(false); }, [pathname, user?.id]);
   useEffect(() => {
@@ -47,31 +46,6 @@ export function AuthControls({ isStaff = false }: { isStaff?: boolean }) {
       window.removeEventListener("blur", closeOnWindowBlur);
     };
   }, [menuOpen]);
-  useEffect(() => {
-    const supabase = createClient();
-    async function loadProfile() {
-      const { data: { session } } = await supabase.auth.getSession();
-      const currentUser = session?.user ?? null;
-      setUser(currentUser);
-      if (currentUser) {
-        const { data: profileData } = await supabase.from("profiles").select("avatar_url,display_name,username,bio,ministry_area,growth_goal,profile_public").eq("id", currentUser.id).maybeSingle();
-        setProfile(profileData);
-      } else {
-        setProfile(null);
-      }
-      setLoading(false);
-    }
-    void loadProfile();
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
-      window.setTimeout(() => void loadProfile(), 0);
-    });
-    window.addEventListener("gospelarrow-profile-updated", loadProfile);
-    return () => {
-      listener.subscription.unsubscribe();
-      window.removeEventListener("gospelarrow-profile-updated", loadProfile);
-    };
-  }, []);
   async function signOut() {
     setSigningOut(true); setSignOutError("");
     try {
@@ -82,7 +56,7 @@ export function AuthControls({ isStaff = false }: { isStaff?: boolean }) {
     } catch { setSignOutError("Could not sign out. Please try again."); }
     finally { setSigningOut(false); }
   }
-  if (loading) return <div className="h-9 w-20 animate-pulse rounded-lg bg-white/5" />;
+  if (account === undefined) return <div className="h-9 w-20 animate-pulse rounded-lg bg-white/5" />;
   if (!user) return <Link href="/login" aria-label="Sign in with Google" className="whitespace-nowrap rounded-lg border border-white/15 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:border-white/25 hover:text-white"><span className="sm:hidden">Sign in</span><span className="hidden sm:inline">Sign in with Google</span></Link>;
   const name = profile?.display_name || user.user_metadata?.full_name || user.user_metadata?.name || user.email || "Member";
   const avatar = profile?.avatar_url ?? user.user_metadata?.avatar_url ?? user.user_metadata?.picture;

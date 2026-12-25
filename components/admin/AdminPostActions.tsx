@@ -1,26 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useContext, useState } from "react";
+import { StaffContext } from "@/components/auth/useShellAccount";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/ui/Spinner";
 
 export function AdminPostActions({ postId }: { postId: string }) {
-  const [canManage, setCanManage] = useState(false);
-  const [checking, setChecking] = useState(true);
+  const canManage = useContext(StaffContext);
   const [deleting, setDeleting] = useState(false);
-
-  useEffect(() => {
-    async function checkRole() {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
-        setCanManage(profile?.role === "admin" || profile?.role === "moderator");
-      }
-      setChecking(false);
-    }
-    checkRole();
-  }, []);
 
   async function deletePost() {
     if (!window.confirm("Delete this post permanently? Its comments, reactions, and reports will also be removed.")) return;
@@ -39,6 +26,6 @@ export function AdminPostActions({ postId }: { postId: string }) {
     window.location.reload();
   }
 
-  if (checking || !canManage) return null;
+  if (!canManage) return null;
   return <button type="button" onClick={deletePost} disabled={deleting} title="Delete post permanently" aria-label="Delete post permanently" className="ml-1 inline-flex items-center gap-2 rounded-lg border border-red-400/40 border-l-red-400/60 px-3 py-1.5 text-xs font-semibold text-red-300 transition hover:bg-red-400/10 disabled:opacity-60">{deleting && <Spinner label="Deleting post" />} Delete</button>;
 }

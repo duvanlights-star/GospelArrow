@@ -1,0 +1,52 @@
+name: GospelArrow uptime
+on:
+  schedule:
+    - cron: '8,23,38,53 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+# Check the public deployment independently of its hosting and database.
+# No checkout, secrets, third-party actions or write permissions.
+permissions: {}
+concurrency:
+  group: gospelarrow-uptime
+  cancel-in-progress: false
+
+jobs:
+  public-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Check health, Scripture and community feeds
+        run: |
+          node --input-type=module <<'JS'
+          const site = "https://gospel-arrow.vercel.app";
+          async function probe(path) {
+            const started = Date.now();
+            const response = await fetch(site + path, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000) });
+            if (!response.ok) throw new Error("Unhealthy response");
+            if (path === "/api/health") {
+              const body = await response.json();
+              if (body.status !== "ok" || body.database !== "ok" || body.publicPosts !== "ok") throw new Error("Dependency failure");
+            } else if (path.startsWith("/api/public/")) {
+              if (!Array.isArray((await response.json()).items)) throw new Error("Feed unavailable");
+            } else {
+              const html = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+              if (!/<h1\b/.test(html) || !html.includes("World English Bible")) throw new Error("Reading unavailable");
+            }
+            console.log(path, "OK", Date.now() - started, "ms");
+          }
+          let pending = ["/api/health", "/", "/learn?section=daily", "/api/public/posts?type=talent", "/api/public/posts?type=testimony"];
+          for (let attempt = 0; attempt < (process.env.GITHUB_EVENT_NAME === "push" ? 9 : 3); attempt++) {
+            if (attempt) await new Promise(resolve => setTimeout(resolve, 20000));
+            const results = await Promise.allSettled(pending.map(probe));
+            pending = pending.filter((_, index) => results[index].status === "rejected");
+            if (!pending.length) break;
+            console.log("Awaiting healthy responses from", pending.join(", "));
+          }
+          if (pending.length) {
+            console.error("::error::GospelArrow checks failed for " + pending.join(", "));
+            process.exitCode = 1;
+          }
+          JS

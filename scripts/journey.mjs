@@ -60,10 +60,31 @@ test("health endpoint reports a known dependency state", async () => {
   const payload = JSON.parse(body);
   assert.ok(["ok", "degraded"].includes(payload.status));
   assert.equal(typeof payload.durationMs, "number");
+  assert.deepEqual(Object.keys(payload).sort(), ["checkedAt", "database", "durationMs", "publicPosts", "status"]);
+  assert.equal(response.status === 200, payload.status === "ok");
+  assert.equal(payload.status === "ok", payload.database === "ok" && payload.publicPosts === "ok");
+  assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+  assert.equal(response.headers.has("set-cookie"), false);
 });
 
 test("public posts API validates post type", async () => {
   const { response, body } = await request("/api/public/posts?type=invalid");
   assert.equal(response.status, 400);
   assert.match(body, /valid post type/i);
+});
+
+test("administrator recovery details stay private on guest requests", async () => {
+  const { response, body } = await request("/admin");
+  assert.ok(response.headers.get("location")?.includes("/login?next=") || body.includes("NEXT_REDIRECT") && body.includes("/login?next="));
+  assert.ok(!body.includes("Last verified") && !body.includes("gospelarrow_operations"));
+  assert.match(response.headers.get("cache-control") ?? "", /no-store/);
+});
+
+test("incomplete error reports are rejected without saving or echoing personal details", async () => {
+  const { response, body } = await request("/api/client-errors", {
+    method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ path: "/ignored-report" }),
+  });
+  assert.equal(response.status, 400);
+  assert.ok(!body.includes("ignored-report"));
+  assert.match(response.headers.get("cache-control") ?? "", /no-store/);
 });

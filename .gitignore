@@ -3,4 +3,7 @@ node_modules/
 .pnpm-store/
 .env*
 !.env.example
+*.ga4
+*.dump
+*.sql.gz
 

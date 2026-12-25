@@ -99,3 +99,8 @@ select id as bucket_id, public as is_public
 from storage.buckets
 where id in ('post-images', 'profile-images')
 order by id;
+
+-- Only aggregate recovery readiness. Does not read member data.
+select to_regclass('gospelarrow_recovery.snapshots') is not null as recovery_table_present,
+  to_regprocedure('public.gospelarrow_operations()') is not null as status_function_present,
+  exists(select 1 from pg_extension where extname = 'pg_cron') as cron_installed;

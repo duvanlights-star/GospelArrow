@@ -40,9 +40,23 @@ try {
 
 try {
   const supabaseUrl = new URL(value("NEXT_PUBLIC_SUPABASE_URL"));
-  if (supabaseUrl.protocol !== "https:" || !supabaseUrl.hostname.endsWith(".supabase.co")) warnings.push("Confirm NEXT_PUBLIC_SUPABASE_URL is the intended HTTPS Supabase project URL.");
+  if (supabaseUrl.protocol !== "https:" || !/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(value("NEXT_PUBLIC_SUPABASE_URL"))) {
+    blockers.push("NEXT_PUBLIC_SUPABASE_URL must match the Supabase project origin used in the connection policy.");
+  }
 } catch {
   if (value("NEXT_PUBLIC_SUPABASE_URL")) blockers.push("NEXT_PUBLIC_SUPABASE_URL: enter a valid absolute URL");
+}
+
+const credentials = [value("SUPABASE_SECRET_KEY"), value("SUPABASE_SERVICE_ROLE_KEY")].filter(Boolean);
+const publicKey = value("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+if (publicKey.startsWith("sb_secret_") || credentials.includes(publicKey)) {
+  blockers.push("Configure only the publishable key for browser clients.");
+}
+for (const name of Object.keys({ ...local, ...productionLocal, ...process.env })) {
+  if (name.startsWith("NEXT_PUBLIC_") && credentials.includes(value(name))) {
+    blockers.push("A server credential has been assigned to a public environment variable. Remove it before building.");
+    break;
+  }
 }
 
 if (!value("NEXT_PUBLIC_DISCORD_SERVER_INVITE_URL")) warnings.push("Discord invite URL is not configured; Discord invitations will be hidden.");

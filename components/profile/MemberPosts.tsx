@@ -1,13 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { LivePostCard } from "@/components/posts/LivePostCard";
+import { PostActivity } from "@/components/posts/PostCardStats";
 import { Spinner } from "@/components/ui/Spinner";
 
 type MemberPost = { id: string; title: string; description: string; category: string; type: "talent" | "testimony"; youtube_video_id: string | null; image_path: string | null; created_at: string };
 
 export function MemberPosts({ memberId, initialPosts, initialHasMore, initialError }: { memberId: string; initialPosts: MemberPost[]; initialHasMore: boolean; initialError: boolean }) {
   const [posts, setPosts] = useState(initialPosts);
+  const postIds = useMemo(() => posts.map(post => post.id), [posts]);
   const [offset, setOffset] = useState(initialPosts.length);
   const [hasMore, setHasMore] = useState(initialHasMore || initialError);
   const [loading, setLoading] = useState(false);
@@ -44,7 +46,9 @@ export function MemberPosts({ memberId, initialPosts, initialHasMore, initialErr
       </h2>
       {posts.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {posts.map((post) => <LivePostCard key={post.id} post={post} type={post.type} />)}
+          <PostActivity postIds={postIds} loadOnMount>
+            {posts.map((post) => <LivePostCard key={post.id} post={post} type={post.type} />)}
+          </PostActivity>
         </div>
       ) : !error && !loading && (
         <div className="rounded-xl border border-dashed border-white/15 p-10 text-center text-[var(--text-secondary)]">
