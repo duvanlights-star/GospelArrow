@@ -38,7 +38,8 @@ Run these files in the Supabase SQL Editor in this order only when setting up a 
 32. `news-feed-management.sql` (editable feed sources, manual stories, and News-management permission)
 33. `security-hardening.sql` (active-admin enforcement, protected roles, safe public-profile projection, and privilege cleanup)
 34. `api-security-hardening.sql` (durable API limits and one-time Discord announcement delivery)
-35. `verify.sql` (read-only deployment check; run this after the migrations)
+35. `public-info-and-featured.sql` (public contact and retention details, plus an admin-selected approved homepage spotlight)
+36. `verify.sql` (read-only deployment check; run this after the migrations)
 
 ## September 20 reliability update — existing projects
 
@@ -116,6 +117,24 @@ After `security-hardening.sql`, run only the contents of
 and an atomic claim for each Discord announcement so retries cannot send the
 same approved post repeatedly. It does not send announcements or change any
 existing post status. Run `verify.sql` afterwards.
+
+## Public information and homepage spotlight — existing projects
+
+After the previous migrations are complete, take a database backup and run only
+the contents of `public-info-and-featured.sql`. This creates a singleton settings
+table with public read access and active-administrator-only updates. A homepage
+selection must be an approved post; the public reader checks approval again on
+every read. Clearing or changing the spotlight does not modify, hide, or delete
+the post. If no selection is configured, the homepage keeps its latest-content
+sections without calling the newest post featured.
+
+In **Admin → Settings**, fill in the real public contact email, operator name,
+country, and actual retention practices. These fields are public. Saving a
+retention explanation does not schedule data deletion or alter storage behavior.
+Privacy and Terms still need an operator/jurisdiction-specific review, including
+lawful bases, recipients, transfers, retention, and rights/complaint procedures.
+No operator identity, contact email, or retention period is invented by the app.
+Run `verify.sql` afterwards if you want a read-only database check.
 
 After running migrations, use Supabase **Database → Backups** before making large schema changes. Keep the publishable key in `.env.local`; never add a service-role key to the browser or commit secrets.
 

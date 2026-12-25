@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { loadPublicPosts } from "@/lib/posts/public";
+import { postsUnavailable } from "@/lib/posts/unavailable";
+
 const allowedTypes = new Set(["talent", "testimony"]);
 
 export async function GET(request: Request) {
@@ -17,6 +19,6 @@ export async function GET(request: Request) {
 
   const supabase = await createClient();
   const result = await loadPublicPosts(supabase, type as "talent" | "testimony", offset, { query, category, sort: sort as "recent" | "popular" });
-  if (result.error) return Response.json({ error: result.error.message }, { status: 500 });
+  if (result.error) return postsUnavailable();
   return Response.json({ items: result.items, hasMore: result.hasMore, nextOffset: result.nextOffset }, { headers: { "Cache-Control": "private, no-store" } });
 }

@@ -1,26 +1,66 @@
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
+import { Suspense } from "react";
 import { GoodNewsLibrary } from "@/components/learn/GoodNewsLibrary";
 import { HistoryGallery } from "@/components/learn/HistoryGallery";
+import { Spinner } from "@/components/ui/Spinner";
+import { mergePublishedLearnContent, type LearnContentRow } from "@/lib/learn/content";
+import { defaultLearnLessons, defaultLearnPeople } from "@/lib/learn/defaults";
+import { createClient } from "@/lib/supabase/server";
 
 const sections = {
-  "The Good News": "Understand who Jesus is, why He came, and what it means to receive new life through the Holy Spirit.",
-  "Biblical Figures": "Meet the people whose faith, obedience, failures, and courage help us understand God’s story throughout Scripture.",
-  "Kingdom Messengers": "Discover how believers can carry the message of Christ through service, creativity, leadership, and everyday life.",
+  "good-news": { label: "The Good News", kind: "lesson" },
+  figures: { label: "Biblical Figures", kind: "figure", description: "Meet people in the Bible and read the passages that tell their stories." },
+  messengers: { label: "Kingdom Messengers", kind: "messenger", description: "Discover how Christians through history have served their neighbours and shared the good news of Jesus." },
 } as const;
 
 type Section = keyof typeof sections;
+type LearnProps = { activeSection: Section; lessonSlug?: string };
 
-export function LearnSections() {
-  const [active, setActive] = useState<Section>("The Good News");
+async function LearnContent({ activeSection, lessonSlug }: LearnProps) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("get_published_learn_content", {
+    requested_kind: sections[activeSection].kind,
+  });
+  const rows: LearnContentRow[] = error || !data ? [] : data;
 
-  return <div>
-    <div className="mb-8 rounded-2xl border border-[var(--sky)]/20 bg-gradient-to-r from-[var(--sky-glow)] via-white/[0.025] to-[var(--teal-glow)] p-3 shadow-[0_14px_40px_rgba(0,0,0,0.1)]">
-      <div role="tablist" aria-label="Learn sections" className="flex flex-wrap gap-2">
-        {(Object.keys(sections) as Section[]).map((section) => <button key={section} type="button" role="tab" aria-selected={active === section} onClick={() => setActive(section)} className={`rounded-full border px-4 py-2.5 text-sm font-semibold transition ${active === section ? "border-[var(--accent)] bg-[var(--accent)] text-[#201b0c] shadow-[0_8px_22px_var(--accent-glow)]" : "border-white/10 bg-white/[0.045] text-[var(--text-secondary)] hover:border-[var(--sky)]/35 hover:bg-white/[0.075] hover:text-white"}`}>{section}</button>)}
+  if (activeSection === "good-news") {
+    const lessons = mergePublishedLearnContent(defaultLearnLessons(), rows);
+    return <GoodNewsLibrary lessons={lessons} lessonSlug={lessonSlug} />;
+  }
+
+  const people = mergePublishedLearnContent(defaultLearnPeople(activeSection), rows);
+  return (
+    <section>
+      <h1 className="ga-display text-4xl text-[var(--cream)] sm:text-5xl">{sections[activeSection].label}</h1>
+      <p className="mt-3 mb-7 max-w-2xl leading-7 text-[var(--text-secondary)]">{sections[activeSection].description}</p>
+      <HistoryGallery key={activeSection} kind={activeSection} people={people} />
+    </section>
+  );
+}
+
+export function LearnSections({ activeSection, lessonSlug }: LearnProps) {
+  // Keep the chapter in the URL while exploring either gallery.
+  const lesson = lessonSlug ? { lesson: lessonSlug } : {};
+
+  return (
+    <div className="@container">
+      <div className={activeSection === "good-news" ? "mx-auto max-w-[45rem] @4xl:max-w-[65rem]" : ""}>
+        <nav aria-label="Learn sections" className="mb-5 grid grid-cols-3 border-b border-white/15 @lg:mb-8 @lg:flex @lg:gap-8">
+          {(Object.keys(sections) as Section[]).map((section) => (
+            <Link
+              key={section}
+              href={{ pathname: "/learn", query: section === "good-news" ? lesson : { section, ...lesson } }}
+              aria-current={activeSection === section ? "page" : undefined}
+              className="flex min-h-12 items-center justify-center border-b-2 border-transparent px-0.5 py-2 text-center text-xs leading-5 font-semibold text-balance text-[var(--text-secondary)] transition-colors hover:text-white aria-[current=page]:border-[var(--accent)] aria-[current=page]:text-[var(--accent-hover)] @sm:text-sm @lg:pb-3 @2xl:text-base"
+            >
+              {sections[section].label}
+            </Link>
+          ))}
+        </nav>
+        <Suspense fallback={<Spinner label={`Loading ${sections[activeSection].label}`} className="mt-6 text-[var(--accent)]" />}>
+          <LearnContent activeSection={activeSection} lessonSlug={lessonSlug} />
+        </Suspense>
       </div>
     </div>
-    {active === "The Good News" ? <GoodNewsLibrary /> : <section><p className="mb-7 max-w-2xl leading-7 text-[var(--text-secondary)]">{sections[active]}</p><HistoryGallery kind={active === "Biblical Figures" ? "figures" : "messengers"} /></section>}
-  </div>;
+  );
 }

@@ -1,0 +1,44 @@
+# GospelArrow website and Bible editorial review
+
+| Team | Responsibility | Handoff |
+| --- | --- | --- |
+| Bible editorial | Read the full passage, distinguish quotations from commentary, and check historical claims against sources. | Supply a lead reading, supporting references, an open question and a prayer. Flag interpretation that depends on a particular church tradition. |
+| Website | Design, implement and maintain the public reader and editor. | Give the reviewer a direct link to the lesson and a phone preview. Preserve the last published version when editing a draft. |
+| Shared review | Check the published wording against the draft, test keyboard access and verify that the right passage opens from each link. | Record any unresolved editorial or technical issues before release. |
+
+## Reviewing the first three lessons
+
+| Lesson | Read in context | Featured verse | Question for the editor |
+| --- | --- | --- | --- |
+| The Gospel · `/learn?lesson=gospel` | [Luke 19:1–10](https://www.biblegateway.com/passage/?search=Luke+19%3A1-10&version=WEB) | Luke 19:10 | Does the lesson distinguish Jesus’ welcome from Zacchaeus’s response? |
+| Life in the Spirit · `/learn?lesson=spirit` | [John 3:1–17](https://www.biblegateway.com/passage/?search=John+3%3A1-17&version=WEB) | John 3:6 | Can someone new to the Bible follow Nicodemus’s question? |
+| Kingdom Living · `/learn?lesson=kingdom` | [Matthew 6:19–34](https://www.biblegateway.com/passage/?search=Matthew+6%3A19-34&version=WEB) | Matthew 6:21 | Does the application make space for both giving and receiving practical help? |
+
+The readings use the World English Bible. The source links above open the full passages. Use the lesson paths relative to your local or deployed site.
+
+In the Learn editor, put the opening passage on the first line of the Scripture field and each additional reference on a separate line. A new passage will have a reading link. An excerpt appears only if the passage matches a verified entry in `lib/learn/scripture.ts`. Check the quotation, version and verse number before adding another entry. In a Christian history biography, use a passage for reflection and check the historical facts separately.
+
+Built-in lessons and biographies live in `lib/learn/defaults.ts`. Published editor entries with the same slug take precedence. Check the public page when making a change to the defaults. If the content service is unavailable, the reader uses the built-in collection.
+
+## Testing together
+
+1. Open a lesson from Home. Check the verse and the full passage, then use the next and previous links.
+2. Visit Biblical Figures and Kingdom Messengers. Open a biography by keyboard, check the references, and use Escape to return to the same card. Return to The Good News and check the previous lesson is selected.
+3. At phone width, check the text, navigation and reading links. Check the editor preview with a multi-word book name and several paragraphs.
+4. Run `npm run test:reliability`, `npm run lint`, `npm run typecheck` and `npm run build`. With the local server running, run `npm run test:smoke`, `npm run test:journey` and `npm run test:community`. Set `GOSPEL_ARROW_BASE_URL` if the server is running on a port other than 3000. The community check requires a healthy connection and verifies that the page links match the two public feeds.
+
+## Illustration credits and prompts
+
+The built-in image generation tool created these illustrations. They are artistic interpretations. The gallery sheets each contain two columns and four rows. The order in `components/learn/StoryArtwork.tsx` assigns each panel by slug. A custom image URL in the Learn editor overrides the illustration.
+
+### [Homepage landscape](../public/valley-at-dawn.webp)
+
+Create an ultra-wide panoramic fine-art landscape for the masthead of a Christian community website, 2.8:1 aspect. A solitary simple wooden cross on a grassy hillside at 77% across the frame, overlooking a sweeping luminous valley of layered sage-green mountains, a winding silvery river and distant blue ridges. Amber morning sunlight behind the cross, luminous ivory clouds with peach edges. Soft grasses and a few tiny white meadow flowers catching the light. The cross stands in the central vertical band, a clear dark silhouette roughly 30% of image height. The left 45% of the image recedes into a shadowed deep forest-green slope with atmospheric tree silhouettes, very quiet and dark for later text overlay. A continuous immersive scene edge to edge. Rich, painterly traditional oil painting on linen, visible confident brush marks and softly scumbled light, restrained greens and honey gold, elegant and serene. No text, no mockup, no lettering, no logo, no people, no border.
+
+### [Biblical Figures](../public/biblical-figures.webp)
+
+A perfectly square, high resolution 2048x2048 contact sheet of EIGHT beautiful wide fine art paintings for Bible story cards. Precise regular grid with TWO equal columns and FOUR equal rows, all 8 rectangular paintings in landscape format 2:1, full bleed edge to edge, absolutely zero gaps or borders between panels. Each is a small, evocative, traditional oil painting on linen, visible confident brush marks and softly scumbled light, timeless biblical world, rich forest green shadows and golden light. Focal points in the upper middle of each panel, lower edges in shadow. No typography, letters, labels, numbers or captions anywhere. Each of the 8 scenes MUST be visibly DIFFERENT. Row one left: Abraham, back view of one elderly robed traveller standing outside his desert tent looking up at the blue starry night. Row one right: Moses, a barefoot shepherd with a staff at a luminous burning bush on a rocky ochre mountain. Row two left: David, young shepherd seen from behind playing a small wooden lyre at dusk beside white sheep on rolling green hills. Row two right: Queen Esther in a rich lapis blue robe and gold crown viewed from behind approaching a vast Persian palace with red and gold columns. Row three left: Ruth in a rust-coloured shawl gathering sheaves of golden barley in the field in morning light. Row three right: Daniel kneeling alone in prayer by a tall open arched window in ancient Babylon looking over the city at sunset. Row four left: Joseph, robed Egyptian governor surveying abundant piles of grain and distant pyramids across the Nile. Row four right: Noah's large wooden ark grounded on the mountains as the water recedes with a single rainbow in the sky. All eight panels must be exactly equal in size. No frame or margins.
+
+### [Kingdom Messengers](../public/kingdom-messengers.webp)
+
+A perfectly square, high resolution 2048x2048 contact sheet of EIGHT beautiful wide fine art paintings for a Christian history collection. Precise regular grid with TWO equal columns and FOUR equal rows, all 8 rectangular paintings in landscape format 2:1, full bleed edge to edge, absolutely zero gaps or borders between panels. A cohesive series in traditional landscape and still life oil painting on linen, visible confident brush marks and softly scumbled light, rich forest green shadows and golden light. Focal points in the upper middle of each panel, lower edges in shadow. No typography, letters, labels, numbers or captions anywhere. Each of the 8 paintings MUST be visibly DIFFERENT. No portraits. Row one left: an old stone path through a northern Chinese mountain village lined with brick houses and tiled sweeping roofs at sunrise. Row one right: a 1950s silver ribbed broadcast microphone by an open bible on a dark wooden podium, distant lights of a packed stadium at twilight. Row two left: antique brass pocket watches on a Dutch watchmaker's bench, teal shadows, warm window light. Row two right: traditional Chinese sailing junk with russet sails on a jade river, distant misty mountains at dawn. Row three left: an old wooden printing press with scattered paper sheets and type in a 16th century workshop, golden window light. Row three right: a tiny 18th century rider in black on horseback in the distance crossing misty green fields beneath a great English oak tree over a stone bridge. Row four left: a light-filled peaceful red tiled bungalow courtyard with flowering pink bougainvillea, tropical palms and mountains of southern India beyond. Row four right: a white feather quill pen resting on a thick blank open manuscript by a glowing candle and an iron barred prison window, dramatic chiaroscuro. All eight panels must be exactly equal in size. No frame or margins.

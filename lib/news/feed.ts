@@ -173,8 +173,8 @@ function publicItem(item: ParsedNewsItem): NewsItem {
 export async function loadNews(): Promise<FeedResult> {
   const supabase = await createClient();
   const [sourceResult, storyResult] = await Promise.all([
-    supabase.from("news_sources").select("id,name,feed_url").eq("enabled", true).order("name").limit(10),
-    supabase.from("news_stories").select("id,title,summary,source,url,category,image_url,featured,published_at").eq("status", "published").order("featured", { ascending: false }).order("published_at", { ascending: false }).limit(40),
+    supabase.from("news_sources").select("id,name,feed_url").eq("enabled", true).order("name").limit(10).retry(false),
+    supabase.from("news_stories").select("id,title,summary,source,url,category,image_url,featured,published_at").eq("status", "published").order("featured", { ascending: false }).order("published_at", { ascending: false }).limit(40).retry(false),
   ]);
 
   const databaseSourcesAvailable = !sourceResult.error;
@@ -198,7 +198,10 @@ export async function loadNews(): Promise<FeedResult> {
     };
   });
   const configured = sources.length > 0 || manualItems.length > 0;
-  if (sources.length === 0 && manualItems.length === 0) return { items: [], configured };
+  if (!configured && (sourceResult.error || storyResult.error)) {
+    return { items: [], configured: true, error: "We couldn’t load the news feed. Please try again in a moment." };
+  }
+  if (!configured) return { items: [], configured };
 
   const results = await Promise.allSettled(sources.map(async ({ url, source }) => {
     const parsed = safeHttpsUrl(url);

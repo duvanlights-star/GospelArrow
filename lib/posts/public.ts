@@ -1,4 +1,5 @@
 import type { createClient } from "@/lib/supabase/server";
+import { postActivityQueries } from "@/lib/posts/activity";
 
 export const publicPageSize = 24;
 export type PublicPostType = "talent" | "testimony";
@@ -20,6 +21,24 @@ export type PublicPost = {
 
 type ServerClient = Awaited<ReturnType<typeof createClient>>;
 
+function parsePublicPost(value: unknown): PublicPost | null {
+  if (!value || typeof value !== "object") return null;
+  const post = value as PublicPost;
+  if ((post.type !== "talent" && post.type !== "testimony") ||
+    ![post.id, post.author_id, post.title, post.description, post.category, post.created_at, post.author_name]
+      .every((field) => typeof field === "string" && field.length > 0) ||
+    ![post.likes, post.prayers, post.comments].every((count) =>
+      (typeof count === "number" || typeof count === "string") &&
+      Number.isSafeInteger(Number(count)) && Number(count) >= 0)) return null;
+  return { ...post, likes: Number(post.likes), prayers: Number(post.prayers), comments: Number(post.comments) };
+}
+
+export async function loadHomepageFeaturedPost(supabase: ServerClient): Promise<PublicPost | null> {
+  const { data, error } = await supabase.rpc("get_homepage_featured_post");
+  // No automatic promotion of the latest post when nothing has been selected.
+  return error ? null : parsePublicPost(data);
+}
+
 export async function loadHomePosts(supabase: ServerClient) {
   const [talentsResult, testimoniesResult] = await Promise.all([
     loadPublicPosts(supabase, "talent", 0, { pageSize: 6 }),
@@ -36,9 +55,14 @@ export async function loadPublicPosts(supabase: ServerClient, type: PublicPostTy
     sort_order: options.sort ?? "recent", page_offset: offset, page_size: pageSize,
   });
   if (!searchError) {
-    const rows = (searchData ?? []) as PublicPost[];
-    const items = rows.slice(0, pageSize).map((post) => ({ ...post,
-      likes: Number(post.likes), prayers: Number(post.prayers), comments: Number(post.comments) }));
+    // The RPC returns [] for an empty page. A missing or malformed response
+    // must keep the retry available at the same offset.
+    const rows = Array.isArray(searchData) ? searchData.map(parsePublicPost) : null;
+    if (!rows || !rows.every((row): row is PublicPost => row?.type === type)) {
+      return { items: [] as PublicPost[], hasMore: false, nextOffset: offset,
+        error: { message: "Invalid public posts response." } };
+    }
+    const items = rows.slice(0, pageSize);
     return { items, hasMore: rows.length > pageSize, nextOffset: offset + items.length, error: null };
   }
   const missingSearch = searchError.code === "42883" || searchError.code === "PGRST202";
@@ -73,11 +97,7 @@ export async function loadPublicPosts(supabase: ServerClient, type: PublicPostTy
   if (countFunctionUnavailable) {
     const fallbackCounts = await Promise.all([
       ...posts.map(async (post) => {
-        const results = await Promise.all([
-          supabase.from("reactions").select("id", { count: "exact", head: true }).eq("post_id", post.id).eq("type", "like"),
-          supabase.from("reactions").select("id", { count: "exact", head: true }).eq("post_id", post.id).eq("type", "pray"),
-          supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", post.id),
-        ]);
+        const results = await Promise.all(postActivityQueries(supabase, post.id));
         return { post_id: post.id, likes: results[0].count ?? 0, prayers: results[1].count ?? 0, comments: results[2].count ?? 0, error: results.find((r) => r.error)?.error };
       }),
     ]);

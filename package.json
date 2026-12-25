@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test:smoke": "node --test scripts/smoke.mjs",
+    "test:community": "node --test scripts/community-check.mjs",
     "test:journey": "node --test scripts/journey.mjs",
     "test:reliability": "node --test scripts/reliability.test.mjs",
     "release:preflight": "node scripts/release-readiness.mjs",

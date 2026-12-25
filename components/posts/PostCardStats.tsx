@@ -1,25 +1,37 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { postActivityQueries } from "@/lib/posts/activity";
 import { createClient } from "@/lib/supabase/client";
 
 type Stats = { likes: number; prayers: number; comments: number };
 
 export function PostCardStats({ postId, initial }: { postId: string; initial?: Partial<Stats> }) {
+  // A different post must never inherit another post's last known counts.
+  return <PostCardStatsValue key={postId} postId={postId} initial={initial} />;
+}
+
+function PostCardStatsValue({ postId, initial }: { postId: string; initial?: Partial<Stats> }) {
   const [stats, setStats] = useState<Stats>({ likes: initial?.likes ?? 0, prayers: initial?.prayers ?? 0, comments: initial?.comments ?? 0 });
 
   useEffect(() => {
     const supabase = createClient();
+    let active = true;
+    let latestRequest = 0;
     async function load() {
-      const [reactionResult, commentResult] = await Promise.all([
-        supabase.from("reactions").select("type").eq("post_id", postId).limit(2000),
-        supabase.from("comments").select("id", { count: "exact", head: true }).eq("post_id", postId),
-      ]);
-      const reactions = reactionResult.data ?? [];
-      setStats({
-        likes: reactions.filter((item) => item.type === "like").length,
-        prayers: reactions.filter((item) => item.type === "pray").length,
-        comments: commentResult.count ?? 0,
+      const request = ++latestRequest;
+      const results = await Promise.allSettled(postActivityQueries(supabase, postId));
+      if (!active || request !== latestRequest) return;
+      setStats((current) => {
+        const next = { ...current };
+        const keys = ["likes", "prayers", "comments"] as const;
+        results.forEach((result, index) => {
+          if (result.status !== "fulfilled" || result.value.error) return;
+          const count = result.value.count;
+          // Zero is a valid successful count; missing/error results are not.
+          if (typeof count === "number" && Number.isFinite(count) && count >= 0) next[keys[index]] = count;
+        });
+        return keys.some((key) => next[key] !== current[key]) ? next : current;
       });
     }
 
@@ -36,6 +48,7 @@ export function PostCardStats({ postId, initial }: { postId: string; initial?: P
       .subscribe();
     const interval = window.setInterval(() => { void load(); }, 30000);
     return () => {
+      active = false;
       window.clearInterval(interval);
       void supabase.removeChannel(channel);
     };

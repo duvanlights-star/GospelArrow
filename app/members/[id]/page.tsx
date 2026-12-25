@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/AppShell";
 import { MemberPosts } from "@/components/profile/MemberPosts";
@@ -9,9 +10,17 @@ import { createClient } from "@/lib/supabase/server";
 import { safeExternalUrl } from "@/lib/validation/urls";
 import { ListIcon, PencilIcon } from "@/components/ui/Icons";
 
+const getProfile = cache(async (id: string) => {
+  if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) notFound();
+  const supabase = await createClient();
+  return supabase.from("public_profiles")
+    .select("id,display_name,username,avatar_url,bio,ministry_area,growth_goal,youtube_channel_url,website_url,profile_public,role")
+    .eq("id", id).maybeSingle().retry(false);
+});
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
   const { id } = await params;
-  const { data: profile } = await (await createClient()).from("public_profiles").select("display_name,username,bio").eq("id", id).maybeSingle();
+  const { data: profile } = await getProfile(id);
   const name = profile?.display_name || profile?.username || "Member Profile";
   return { title: `${name} · Member Profile`, description: profile?.bio?.slice(0, 160) ?? `Explore the GospelArrow profile and shared posts from ${name}.` };
 }
@@ -19,12 +28,24 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function MemberProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const [{ data: { user } }, { data: profile }, { data: posts }] = await Promise.all([
+  const [{ data: { user } }, { data: profile, error: profileError }, { data: posts, error: postsError }] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from("public_profiles").select("id,display_name,username,avatar_url,bio,ministry_area,growth_goal,youtube_channel_url,website_url,profile_public,role").eq("id", id).maybeSingle(),
-    supabase.from("posts").select("id,title,description,category,type,youtube_video_id,image_path,created_at").eq("author_id", id).eq("status", "approved").order("created_at", { ascending: false }).range(0, 24),
+    getProfile(id),
+    supabase.from("posts").select("id,title,description,category,type,youtube_video_id,image_path,created_at").eq("author_id", id).eq("status", "approved").order("created_at", { ascending: false }).order("id", { ascending: false }).range(0, 24).retry(false),
   ]);
 
+  if (profileError) {
+    return (
+      <AppShell>
+        <section className="ga-surface mx-auto mt-6 max-w-2xl rounded-2xl p-6">
+          <h1 className="text-2xl font-bold">This profile is temporarily unavailable</h1>
+          <form method="get" className="mt-5">
+            <button type="submit" className="rounded-full bg-[var(--accent)] px-5 py-3 text-sm font-bold text-black">Try again</button>
+          </form>
+        </section>
+      </AppShell>
+    );
+  }
   if (!profile) {
     if (user?.id === id) redirect("/profile");
     notFound();
@@ -52,6 +73,9 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
         {profile.growth_goal && <div className="mt-6 max-w-3xl rounded-xl border border-white/10 bg-black/10 p-4"><p className="text-xs font-bold uppercase tracking-[0.15em] text-[var(--accent)]">Growing in</p><p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{profile.growth_goal}</p></div>}
       </div>
     </section>
-    <section className="mt-10"><div className="mb-5"><p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Shared with the community</p><h2 className="mt-1 text-2xl font-bold">{initialPosts.length}{initialHasMore ? "+" : ""} approved {initialPosts.length === 1 ? "post" : "posts"}</h2></div><MemberPosts memberId={id} initialPosts={initialPosts as { id: string; title: string; description: string; category: string; type: "talent" | "testimony"; youtube_video_id: string | null; image_path: string | null; created_at: string }[]} initialHasMore={initialHasMore} initialOffset={initialPosts.length} /></section>
+    <section className="mt-10">
+      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Shared with the community</p>
+      <MemberPosts memberId={id} initialPosts={initialPosts} initialHasMore={initialHasMore} initialError={Boolean(postsError)} />
+    </section>
   </AppShell>;
 }

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffaf5">
+  <meta name="description" content="Share your talent, meet other creators, and give each other a little encouragement. A simple, welcoming community for every stage of creating.">
+  <title>Gospel Arrow · Talent Rise — Keep creating. Together.</title>
+  <link rel="icon" type="image/png" sizes="512x512" href="gospel-arrow-icon.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="site-links.js" defer></script>
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="parent-bar"><div class="page-width"><a href="/" data-gospel-arrow-link><span aria-hidden="true">←</span> Back to Gospel Arrow</a><span>Gospel Arrow’s creative community</span></div></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#community" aria-label="Gospel Arrow, Talent Rise home"><img src="gospel-arrow-icon.png" alt="" width="40" height="40"><span class="brand-copy"><span class="brand-name">Gospel Arrow</span><span class="brand-subtitle">Talent Rise</span></span></a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#community" data-nav="community" aria-current="page">Community</a>
+        <a href="#people" data-nav="people">People</a>
+        <a href="#me" data-nav="me">My profile</a>
+      </nav>
+      <button class="button button-primary header-share" data-action="share"><span aria-hidden="true">+</span> Share a video</button>
+    </div>
+  </header>
+  <div class="preview-strip"><div class="page-width"><span class="preview-label">LOCAL PREVIEW</span><p>Sample creators are fictional. Your posts and encouragement stay in this browser for now.</p><button class="text-button" data-action="about">What does this mean?</button></div></div>
+  <main id="main" class="page-width" tabindex="-1"></main>
+  <footer class="site-footer page-width"><span><strong>Gospel Arrow · Talent Rise.</strong> A little support goes a long way.</span><div><a class="text-button" href="/" data-gospel-arrow-link>Back to Gospel Arrow</a><button class="text-button" data-action="guidelines">Be kind here</button><button class="text-button" data-action="about">About</button></div></footer>
+  <dialog id="main-dialog" aria-labelledby="dialog-title"><div id="dialog-content"></div></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">Please enable JavaScript to view the community and share your videos.</p></noscript>
+</body>
+</html>

@@ -31,6 +31,7 @@ export type LearnLessonContent = {
   introduction: string;
   sections: LearnLessonSection[];
   scripture: string[];
+  reflection?: string;
   prayer: string;
 };
 
@@ -47,6 +48,31 @@ export type LearnContentRow = {
   updated_at?: string;
   is_archived?: boolean;
 };
+
+// Keep spaces and blank lines while editing. Normalising on every keystroke
+// would swallow the space in "1 John" and prevent adding a second passage.
+export function cleanLearnDraft(draft: LearnLessonContent | LearnPersonContent) {
+  function lines(items: string[]) {
+    return items.map((item) => item.trim()).filter(Boolean);
+  }
+  function paragraphs(items: string[]) {
+    return lines(items.join("\n\n").split(/\n\s*\n/));
+  }
+  if ("sections" in draft) {
+    return {
+      ...draft,
+      scripture: lines(draft.scripture),
+      reflection: draft.reflection?.trim(),
+      sections: draft.sections.map((section) => ({ ...section, paragraphs: paragraphs(section.paragraphs) })),
+    };
+  }
+  return {
+    ...draft,
+    biography: paragraphs(draft.biography),
+    additions: paragraphs(draft.additions),
+    scriptures: lines(draft.scriptures),
+  };
+}
 
 export function learnSlug(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80) || `entry-${Date.now()}`;

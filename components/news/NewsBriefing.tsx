@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { NewsItem } from "@/types/news";
 import { NewsArtwork, NewsCard } from "@/components/news/NewsCard";
+import { useDialogFocus } from "@/lib/use-dialog-focus";
 
 function isToday(item: NewsItem) {
   if (!item.publishedAtIso) return false;
@@ -29,6 +30,8 @@ function SectionHeading({ eyebrow, title, count }: { eyebrow: string; title: str
 
 export function NewsBriefing({ items }: { items: NewsItem[] }) {
   const [selected, setSelected] = useState<NewsItem | null>(null);
+  const closeReader = useCallback(() => setSelected(null), []);
+  const dialogRef = useDialogFocus<HTMLDivElement>(Boolean(selected), closeReader);
   const [moreCount, setMoreCount] = useState(6);
   const groups = useMemo(() => {
     const featured = items.filter((item) => item.featured).slice(0, 1);
@@ -45,19 +48,6 @@ export function NewsBriefing({ items }: { items: NewsItem[] }) {
   const visibleMore = groups.more.slice(0, moreCount);
   const hasMore = visibleMore.length < groups.more.length;
   const sourceCount = new Set(items.map((item) => item.source)).size;
-
-  useEffect(() => {
-    if (!selected) return;
-    function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setSelected(null);
-    }
-    document.body.style.overflow = "hidden";
-    window.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [selected]);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -98,7 +88,7 @@ export function NewsBriefing({ items }: { items: NewsItem[] }) {
 
       {hasMore && <div className="mt-7 flex justify-center"><button type="button" onClick={() => setMoreCount((current) => current + 6)} className="rounded-lg border border-white/10 bg-white/[0.025] px-5 py-2.5 text-sm font-bold text-[var(--accent-hover)] transition hover:border-[var(--accent)]/50 hover:bg-[var(--accent-glow)]">Show more stories</button></div>}
 
-      {selected && <div role="dialog" aria-modal="true" aria-labelledby="news-reader-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={() => setSelected(null)}><article className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[var(--bg-secondary)] shadow-[0_30px_90px_rgba(0,0,0,0.5)]" onClick={(event) => event.stopPropagation()}><div className="relative h-40 overflow-hidden rounded-t-2xl sm:h-48"><NewsArtwork item={selected} /><div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" /><button type="button" aria-label="Close news reader" onClick={() => setSelected(null)} className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/70 text-xl text-white transition hover:bg-black">×</button><span className="absolute bottom-4 left-5 rounded-full border border-white/10 bg-black/65 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent-hover)]">Christian News Feed</span></div><div className="p-5 sm:p-7"><div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]"><span className="font-semibold text-[var(--text-secondary)]">{selected.source}</span><span aria-hidden="true">·</span>{selected.publishedAtIso ? <time dateTime={selected.publishedAtIso}>{selected.publishedAt}</time> : <span>{selected.publishedAt}</span>}</div><h2 id="news-reader-title" className="mt-3 text-2xl font-extrabold leading-tight sm:text-3xl">{selected.title}</h2><div className="mt-5 space-y-4"><p className="text-base leading-7 text-[var(--text-secondary)]">{selected.summary}</p><p className="border-l-2 border-[var(--accent)] pl-4 text-sm leading-6 text-[var(--text-muted)]">This is a short attributed briefing. Visit the original publisher for the complete report and full context.</p></div>{selected.url !== "#" && <a href={selected.url} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-black transition hover:bg-[var(--accent-hover)]">Read the full story on {selected.source} ↗</a>}</div></article></div>}
+      {selected && <div ref={dialogRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="news-reader-title" className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm" onClick={closeReader}><article className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-white/10 bg-[var(--bg-secondary)] shadow-[0_30px_90px_rgba(0,0,0,0.5)]" onClick={(event) => event.stopPropagation()}><div className="relative h-40 overflow-hidden rounded-t-2xl sm:h-48"><NewsArtwork item={selected} /><div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" /><button type="button" aria-label="Close news reader" onClick={closeReader} className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/70 text-xl text-white transition hover:bg-black">×</button><span className="absolute bottom-4 left-5 rounded-full border border-white/10 bg-black/65 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent-hover)]">Christian News Feed</span></div><div className="p-5 sm:p-7"><div className="flex flex-wrap items-center gap-2 text-xs text-[var(--text-muted)]"><span className="font-semibold text-[var(--text-secondary)]">{selected.source}</span><span aria-hidden="true">·</span>{selected.publishedAtIso ? <time dateTime={selected.publishedAtIso}>{selected.publishedAt}</time> : <span>{selected.publishedAt}</span>}</div><h2 id="news-reader-title" className="mt-3 text-2xl font-extrabold leading-tight sm:text-3xl">{selected.title}</h2><div className="mt-5 space-y-4"><p className="text-base leading-7 text-[var(--text-secondary)]">{selected.summary}</p><p className="border-l-2 border-[var(--accent)] pl-4 text-sm leading-6 text-[var(--text-muted)]">This is a short attributed briefing. Visit the original publisher for the complete report and full context.</p></div>{selected.url !== "#" && <a href={selected.url} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-bold text-black transition hover:bg-[var(--accent-hover)]">Read the full story on {selected.source} ↗</a>}</div></article></div>}
     </div>
   );
 }

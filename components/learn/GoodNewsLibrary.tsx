@@ -1,51 +1,112 @@
-"use client";
+import Link from "next/link";
+import { FeaturedScripture, ScriptureLinks } from "@/components/learn/Scripture";
+import type { LearnLessonContent } from "@/lib/learn/content";
 
-import { useEffect, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { mergePublishedLearnContent, type LearnContentRow, type LearnLessonContent } from "@/lib/learn/content";
-import { defaultLearnLessons } from "@/lib/learn/defaults";
+type LibraryProps = { lessons: LearnLessonContent[]; lessonSlug?: string };
 
-export function GoodNewsLibrary() {
-  const [lessons, setLessons] = useState<LearnLessonContent[]>(defaultLearnLessons);
-  const [activeChapter, setActiveChapter] = useState("gospel");
-  const chapter = lessons.find((item) => item.slug === activeChapter) ?? lessons[0];
+function ChapterIndex({ lessons, current }: { lessons: LearnLessonContent[]; current: string }) {
+  return (
+    <nav aria-label="Good News chapters" className="self-start @4xl:sticky @4xl:top-24 @4xl:col-start-2 @4xl:row-start-1">
+      <p className="mb-3 hidden text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase @4xl:block">Chapters</p>
+      <ol className="grid grid-cols-[repeat(auto-fit,minmax(30%,1fr))] gap-1 rounded-xl border border-white/10 bg-[var(--bg-secondary)] p-1 @4xl:grid-cols-1 @4xl:p-2">
+        {lessons.map((lesson, index) => (
+          <li key={lesson.slug}>
+            <Link
+              href={{ pathname: "/learn", query: { lesson: lesson.slug } }}
+              aria-current={lesson.slug === current ? "page" : undefined}
+              className="flex h-full min-h-11 items-center justify-center gap-2 rounded-lg px-1 py-2 text-center text-xs leading-5 font-semibold text-balance text-[var(--text-secondary)] transition-colors hover:bg-white/5 hover:text-white aria-[current=page]:bg-[var(--accent-glow)] aria-[current=page]:text-[var(--accent-hover)] @sm:text-sm @4xl:justify-start @4xl:gap-3 @4xl:px-3 @4xl:text-left"
+            >
+              <span aria-hidden="true" className="hidden text-xs font-medium tabular-nums opacity-80 @lg:inline">{String(index + 1).padStart(2, "0")}</span>
+              {lesson.label}
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
 
-  useEffect(() => {
-    let active = true;
-    const defaults = defaultLearnLessons();
-    createClient().rpc("get_published_learn_content", { requested_kind: "lesson" }).then(({ data, error }) => {
-      if (!active || error || !data) return;
-      const next = mergePublishedLearnContent(defaults, data as LearnContentRow[]);
-      setLessons(next);
-      setActiveChapter((current) => next.some((item) => item.slug === current) ? current : next[0]?.slug ?? "");
-    });
-    return () => { active = false; };
-  }, []);
+function ChapterLink({ chapter, direction }: { chapter: LearnLessonContent; direction: "prev" | "next" }) {
+  const next = direction === "next";
+  return (
+    <Link
+      href={{ pathname: "/learn", query: { lesson: chapter.slug }, hash: "lesson" }}
+      rel={direction}
+      className={`group flex min-h-12 flex-col gap-1 py-2 ${next ? "ml-auto text-right" : ""}`}
+    >
+      <span className="text-xs font-medium text-[var(--text-muted)]">
+        {!next && <span aria-hidden="true">← </span>}
+        {next ? "Next chapter" : "Previous chapter"}
+        {next && <span aria-hidden="true"> →</span>}
+      </span>
+      <span className="font-semibold text-[var(--accent-hover)] group-hover:underline">{chapter.label}</span>
+    </Link>
+  );
+}
 
-  if (!chapter) return <div className="rounded-2xl border border-dashed border-white/15 p-8 text-center text-sm text-[var(--text-muted)]">Good News lessons are being prepared.</div>;
+export function GoodNewsLibrary({ lessons, lessonSlug }: LibraryProps) {
+  const index = Math.max(0, lessons.findIndex((lesson) => lesson.slug === (lessonSlug ?? "gospel")));
+  const chapter = lessons[index];
+  if (!chapter) {
+    return (
+      <section className="ga-empty">
+        <h1 className="ga-display text-3xl text-[var(--cream)]">The Good News</h1>
+        <p role="status" className="mt-2 text-[var(--text-secondary)]">Lessons are being prepared.</p>
+      </section>
+    );
+  }
 
-  return <section className="overflow-hidden rounded-2xl border border-[var(--accent)]/25 bg-[var(--bg-secondary)] shadow-[0_18px_50px_rgba(0,0,0,0.14)]">
-    <div className="relative overflow-hidden bg-gradient-to-br from-[#4a391b] via-[#293327] to-[#1d302e] p-6 md:p-9">
-      <span aria-hidden="true" className="absolute -right-12 -top-20 h-64 w-64 rounded-full bg-[var(--sky-glow)] blur-3xl" />
-      <span aria-hidden="true" className="absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-[var(--accent-glow)] blur-3xl" />
-      <div className="relative">
-      <p className="text-sm font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">The Good News library</p>
-      <h2 className="mt-2 max-w-3xl text-3xl font-extrabold tracking-tight md:text-4xl">From the Gospel to life in the Spirit</h2>
-      <p className="mt-4 max-w-3xl text-base leading-8 text-[#e0e3d8]">A welcoming place to understand who Jesus is, why He came, and how the Spirit of God forms a new kind of life in us.</p>
-      </div>
+  const [reading, ...related] = chapter.scripture;
+  const previous = lessons[index - 1];
+  const next = lessons[index + 1];
+
+  return (
+    <div className="grid gap-6 [overflow-wrap:anywhere] @4xl:grid-cols-[minmax(0,1fr)_16rem] @4xl:gap-10 @5xl:gap-16">
+      <ChapterIndex lessons={lessons} current={chapter.slug} />
+      <article id="lesson" tabIndex={-1} className="min-w-0 scroll-mt-24 @4xl:col-start-1 @4xl:row-start-1">
+        <header>
+          {lessonSlug && lessonSlug !== chapter.slug && (
+            <p role="status" className="mb-4 text-sm text-[var(--text-secondary)]">That chapter is unavailable. Showing the first chapter instead.</p>
+          )}
+          {chapter.kicker && <p className="text-xs font-bold tracking-[0.15em] text-[var(--accent)] uppercase">{chapter.kicker}</p>}
+          <h1 className="ga-display mt-2 text-[2rem] leading-[1.12] text-[var(--cream)] @lg:text-[2.75rem] @5xl:text-5xl">{chapter.title}</h1>
+          <p className="mt-4 text-base leading-7 text-[var(--text-secondary)] @lg:text-lg @lg:leading-8">{chapter.introduction}</p>
+        </header>
+
+        {reading && <div className="mt-6"><FeaturedScripture reference={reading} /></div>}
+
+        <div className="mt-8 space-y-8 @lg:mt-10 @lg:space-y-10">
+          {chapter.sections.map((section, sectionIndex) => (
+            <section key={sectionIndex}>
+              <h2 className="text-xl leading-snug font-bold tracking-tight @lg:text-2xl">{section.heading}</h2>
+              <div className="mt-3 space-y-4 leading-7 text-[var(--text-secondary)] @lg:text-[1.0625rem] @lg:leading-8">
+                {section.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
+              </div>
+            </section>
+          ))}
+
+          {chapter.reflection && (
+            <section className="border-l-2 border-[var(--accent)] pl-5">
+              <h2 className="text-xs font-bold tracking-[0.15em] text-[var(--accent)] uppercase">For reflection</h2>
+              <p className="mt-2 font-serif text-xl leading-8 text-[var(--cream)] @lg:text-2xl">{chapter.reflection}</p>
+            </section>
+          )}
+          {chapter.prayer && (
+            <section>
+              <h2 className="text-xl font-bold tracking-tight">A prayer</h2>
+              <p className="mt-2 leading-7 text-[var(--text-secondary)] @lg:text-[1.0625rem] @lg:leading-8">{chapter.prayer}</p>
+            </section>
+          )}
+          {related.length > 0 && <ScriptureLinks references={related} />}
+        </div>
+
+        {(previous || next) && (
+          <nav aria-label="Previous and next chapters" className="mt-9 flex justify-between gap-5 border-t border-white/15 pt-4">
+            {previous && <ChapterLink chapter={previous} direction="prev" />}
+            {next && <ChapterLink chapter={next} direction="next" />}
+          </nav>
+        )}
+      </article>
     </div>
-    <div className="border-y border-white/10 bg-white/[0.025] px-4 py-3 md:px-6">
-      <div role="tablist" aria-label="Good News chapters" className="flex flex-wrap gap-2">
-        {lessons.map((lesson) => <button key={lesson.slug} type="button" role="tab" aria-selected={activeChapter === lesson.slug} onClick={() => setActiveChapter(lesson.slug)} className={`rounded-lg border px-4 py-2.5 text-sm font-semibold transition ${activeChapter === lesson.slug ? "border-[var(--accent)] bg-[var(--accent)] text-[#201b0c]" : "border-transparent bg-white/[0.025] text-[var(--text-secondary)] hover:border-white/10 hover:bg-white/[0.06] hover:text-white"}`}>{lesson.label}</button>)}
-      </div>
-    </div>
-    <article className="p-6 md:p-9">
-      <header className="max-w-3xl border-b border-white/10 pb-7"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{chapter.kicker}</p><h3 className="mt-3 text-2xl font-extrabold md:text-3xl">{chapter.title}</h3><p className="mt-4 text-base leading-8 text-[var(--text-secondary)]">{chapter.introduction}</p></header>
-      <div className="mt-8 grid gap-9 lg:grid-cols-[minmax(0,1fr)_260px]">
-        <div className="space-y-9">{chapter.sections.map((section, index) => <section key={section.heading} className="max-w-3xl"><div className="flex items-start gap-3"><span className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent-glow)] text-xs font-bold text-[var(--accent-hover)]">{index + 1}</span><h4 className="text-xl font-bold">{section.heading}</h4></div><div className="ml-10 mt-3 space-y-4 text-[15px] leading-8 text-[var(--text-secondary)]">{section.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}</div></section>)}</div>
-        <aside className="space-y-4 lg:pt-1"><div className="rounded-xl border border-[var(--accent)]/25 bg-[var(--accent-glow)] p-5"><p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--accent)]">Read in Scripture</p><ul className="mt-3 space-y-2 text-sm leading-6 text-[var(--text-secondary)]">{chapter.scripture.map((reference) => <li key={reference}>{reference}</li>)}</ul></div><div className="rounded-xl border border-[var(--sky)]/20 bg-[var(--sky-glow)] p-5"><p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--sky)]">A prayer to begin</p><p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">{chapter.prayer}</p></div></aside>
-      </div>
-      <div className="mt-9 border-t border-white/10 pt-5 text-xs leading-6 text-[var(--text-muted)]">Read slowly, check the references in context, and discuss what you are learning with a trustworthy Christian community.</div>
-    </article>
-  </section>;
+  );
 }

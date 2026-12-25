@@ -29,7 +29,7 @@ The application code and Supabase migrations are prepared. Complete this list af
 ## 4. Public-domain verification
 
 - Confirm `/api/health` returns `status: ok` on the deployed domain.
-- In PowerShell, set `$env:GOSPEL_ARROW_BASE_URL = "https://YOUR-DOMAIN"`, then run `npm run test:smoke` and `npm run test:journey`.
+- In PowerShell, set `$env:GOSPEL_ARROW_BASE_URL = "https://YOUR-DOMAIN"`, then run `npm run test:smoke`, `npm run test:journey` and `npm run test:community`. The last check requires a healthy database and compares both public feeds with their rendered pages. Review the counts against the approved posts you expect.
 - Open `/robots.txt` and `/sitemap.xml`; every generated URL must use the public domain, never `localhost`.
 - Test Home, Learn, Talents, Testimonies, Community, News, Privacy, and Terms on a phone and desktop.
 - Confirm uploaded images, YouTube embeds, Google avatars, Supabase Realtime chat, and Discord links load without Content Security Policy errors.

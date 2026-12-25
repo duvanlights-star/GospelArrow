@@ -9,6 +9,7 @@ import { Spinner } from "@/components/ui/Spinner";
 import { defaultSiteSettings, type SiteSettings } from "@/lib/site-settings";
 import { loadSiteSettings } from "@/lib/site-settings-client";
 import { compressImage } from "@/lib/media/images";
+import { useUnsavedPostWarning } from "@/components/posts/UnsavedPostWarning";
 
 function extractYouTubeId(value: string) {
   const match = value.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
@@ -23,6 +24,9 @@ export function PostForm({ initialType = "talent" }: { initialType?: "talent" | 
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [videoUrl, setVideoUrl] = useState("");
+  const [hasImage, setHasImage] = useState(false);
+  const { warning, markSaved } = useUnsavedPostWarning(Boolean(title || description || videoUrl || hasImage));
   const [category, setCategory] = useState<string>(initialType === "talent" ? talentCategories[0]?.value ?? "" : testimonyCategories[0]?.value ?? "");
   const [preview, setPreview] = useState(false);
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(defaultSiteSettings);
@@ -142,24 +146,39 @@ export function PostForm({ initialType = "talent" }: { initialType?: "talent" | 
       return;
     }
 
+    if (!insertedPost?.id) {
+      setError("The saved post could not be confirmed. Check My submissions before trying again; your writing is still here.");
+      setSaving(false);
+      return;
+    }
+
+    // Clear the warning only after the database confirms the post was saved.
+    // Optional Discord delivery must not leave a saved post looking unsaved.
+    markSaved();
+    formElement.reset();
+    setTitle("");
+    setDescription("");
+    setVideoUrl("");
+    setHasImage(false);
+    setPreview(false);
+
     let announcementNote = "";
     if (!currentSettings.require_post_approval && currentSettings.discord_announcements_enabled && insertedPost?.id) {
-      const announcementResponse = await fetch(`/api/posts/${insertedPost.id}/announce`, { method: "POST" });
-      const announcementResult = await announcementResponse.json().catch(() => ({}));
-      announcementNote = announcementResult.warning ? ` ${announcementResult.warning}` : "";
+      try {
+        const announcementResponse = await fetch(`/api/posts/${insertedPost.id}/announce`, { method: "POST" });
+        const announcementResult = await announcementResponse.json().catch(() => ({}));
+        announcementNote = announcementResult.warning ? ` ${announcementResult.warning}` : announcementResponse.ok ? "" : " The Discord announcement could not be confirmed.";
+      } catch { announcementNote = " Your post was saved, but the Discord announcement could not be confirmed."; }
     }
     setMessage(`${currentSettings.require_post_approval ? "Submitted successfully. Your post is awaiting review." : "Published successfully. Your post is now visible to the community."}${announcementNote}`);
     setSubmitted(true);
     setSaving(false);
-    formElement.reset();
-    setTitle("");
-    setDescription("");
-    setPreview(false);
   }
 
   const isTalent = type === "talent";
 
   return <form onSubmit={submit} className="max-w-2xl rounded-2xl border border-white/10 bg-[var(--bg-secondary)] p-6 md:p-8">
+    {warning}
     <div className="mb-7 rounded-xl border border-[var(--accent)]/20 bg-[var(--accent-glow)] p-4">
       <p className="text-sm font-semibold text-[var(--accent-hover)]">A simple way to encourage others</p>
       <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">Share a Talent, a Testimony, or both. You can write your story and optionally include a YouTube video or image.</p>
@@ -183,7 +202,7 @@ export function PostForm({ initialType = "talent" }: { initialType?: "talent" | 
         </select>
       </label>
       <label className="grid gap-2 text-sm font-semibold">YouTube video <span className="font-normal text-[var(--text-muted)]">(optional)</span>
-        <input type="url" name="videoUrl" placeholder="Paste a YouTube link if you have one" className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-4 py-3 font-normal text-white placeholder:text-[var(--text-muted)]" />
+        <input type="url" name="videoUrl" value={videoUrl} onChange={(event) => setVideoUrl(event.target.value)} placeholder="Paste a YouTube link if you have one" className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-4 py-3 font-normal text-white placeholder:text-[var(--text-muted)]" />
         <span className="text-xs font-normal text-[var(--text-muted)]">The video remains hosted on YouTube; GospelArrow stores only its video ID.</span>
       </label>
       <label className="grid gap-2 text-sm font-semibold">{isTalent ? "Tell us about your gift" : "Tell your story"}
@@ -191,7 +210,7 @@ export function PostForm({ initialType = "talent" }: { initialType?: "talent" | 
         <span className="flex justify-between text-xs font-normal text-[var(--text-muted)]"><span>At least 40 characters · Keep private details about others out.</span><span>{description.length}/5000</span></span>
       </label>
       <label className="grid gap-2 text-sm font-semibold">Optional image <span className="font-normal text-[var(--text-muted)]">(JPEG, PNG, or WebP · 5 MB maximum)</span>
-        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" disabled={!siteSettings.image_uploads_enabled} className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-3 py-3 text-sm text-[var(--text-secondary)] file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-50" />
+        <input type="file" name="image" accept="image/jpeg,image/png,image/webp" onChange={(event) => setHasImage(Boolean(event.target.files?.length))} disabled={!siteSettings.image_uploads_enabled} className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-3 py-3 text-sm text-[var(--text-secondary)] file:mr-3 file:rounded-md file:border-0 file:bg-white/10 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-50" />
         {!siteSettings.image_uploads_enabled && <span className="text-xs font-normal text-amber-200">Image uploads are currently disabled.</span>}
       </label>
       <p className="text-xs leading-5 text-[var(--text-muted)]">Every submission is reviewed before it appears publicly. Please do not include private medical, financial, or identifying information about another person.</p>

@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { defaultLearnLessons, defaultLearnPeople } from "@/lib/learn/defaults";
+import { StoryArtwork } from "@/components/learn/StoryArtwork";
+import { FeaturedScripture } from "@/components/learn/Scripture";
 import { Spinner } from "@/components/ui/Spinner";
-import { learnSlug, type LearnContentRow, type LearnKind, type LearnLessonContent, type LearnPersonContent, type LearnStatus } from "@/lib/learn/content";
+import { cleanLearnDraft, learnSlug, type LearnContentRow, type LearnKind, type LearnLessonContent, type LearnPersonContent, type LearnStatus } from "@/lib/learn/content";
 import { createClient } from "@/lib/supabase/client";
 
 type EditableEntry = {
@@ -56,14 +58,6 @@ function mergeAdminEntries(rows: LearnContentRow[]) {
     });
   }
   return [...entries.values()].sort((left, right) => left.kind.localeCompare(right.kind) || left.sortOrder - right.sortOrder || entryTitle(left).localeCompare(entryTitle(right)));
-}
-
-function lines(value: string) {
-  return value.split("\n").map((item) => item.trim()).filter(Boolean);
-}
-
-function paragraphs(value: string) {
-  return value.split(/\n\s*\n/).map((item) => item.trim()).filter(Boolean);
 }
 
 function blankPerson(kind: "figure" | "messenger", sortOrder: number): EditableEntry {
@@ -169,7 +163,7 @@ export function LearnContentManager() {
     if (!user) { setMessage("Your admin session has expired. Please sign in again."); setSaving(false); return; }
     const title = selected.kind === "lesson" ? (draft as LearnLessonContent).label.trim() : (draft as LearnPersonContent).name.trim();
     const slug = selected.slug || learnSlug(title);
-    const content = { ...draft, slug, sortOrder };
+    const content = { ...cleanLearnDraft(draft), slug, sortOrder };
     const storedStatus = status === "draft" && selected.status === "archived" ? "archived" : status;
     const values = { kind: selected.kind, slug, title, status: storedStatus, sort_order: sortOrder, content, updated_by: user.id, ...(status === "published" ? { published_content: content, published_at: new Date().toISOString() } : {}) };
     let error;
@@ -209,9 +203,10 @@ function PersonEditor({ person, update }: { person: LearnPersonContent; update: 
     <label className={labelClass}>Card theme<input value={person.theme} onChange={(event) => update("theme", event.target.value)} maxLength={160} placeholder="Faith that follows God’s promise" className={fieldClass} /></label>
     <label className={`${labelClass} md:col-span-2`}>Short summary<textarea value={person.summary} onChange={(event) => update("summary", event.target.value)} rows={3} maxLength={500} className={fieldClass} /></label>
     <label className={`${labelClass} md:col-span-2`}>Mission<textarea value={person.mission} onChange={(event) => update("mission", event.target.value)} rows={3} maxLength={1000} className={fieldClass} /></label>
-    <label className={`${labelClass} md:col-span-2`}>Biography sections <span className="font-normal text-[var(--text-muted)]">Separate the beginning, journey, and impact with a blank line.</span><textarea value={person.biography.join("\n\n")} onChange={(event) => update("biography", paragraphs(event.target.value))} rows={10} maxLength={8000} className={fieldClass} /></label>
-    <label className={`${labelClass} md:col-span-2`}>Scripture references <span className="font-normal text-[var(--text-muted)]">One reference per line.</span><textarea value={person.scriptures.join("\n")} onChange={(event) => update("scriptures", lines(event.target.value))} rows={4} className={fieldClass} /></label>
-    <label className={`${labelClass} md:col-span-2`}>Image URL<input type="url" value={person.image} onChange={(event) => update("image", event.target.value)} placeholder="https://..." className={fieldClass} /></label>
+    <label className={`${labelClass} md:col-span-2`}>Biography sections <span className="font-normal text-[var(--text-muted)]">Separate paragraphs with a blank line. Include at least two paragraphs.</span><textarea value={person.biography.join("\n\n")} onChange={(event) => update("biography", event.target.value.split("\n\n"))} rows={10} maxLength={8000} className={fieldClass} /></label>
+    {person.additions.length > 0 && <label className={`${labelClass} md:col-span-2`}>Additional biography paragraphs <span className="font-normal text-[var(--text-muted)]">These appear at the end of the biography.</span><textarea value={person.additions.join("\n\n")} onChange={(event) => update("additions", event.target.value.split("\n\n"))} rows={7} maxLength={8000} className={fieldClass} /></label>}
+    <label className={`${labelClass} md:col-span-2`}>Scripture references <span className="font-normal text-[var(--text-muted)]">One reference per line.</span><textarea value={person.scriptures.join("\n")} onChange={(event) => update("scriptures", event.target.value.split("\n"))} rows={4} className={fieldClass} /></label>
+    <label className={`${labelClass} md:col-span-2`}>Image URL <span className="font-normal text-[var(--text-muted)]">Leave blank for the default illustration.</span><input type="url" value={person.image} onChange={(event) => update("image", event.target.value)} placeholder="https://..." className={fieldClass} /></label>
     <label className={labelClass}>YouTube video ID <span className="font-normal text-[var(--text-muted)]">Optional 11-character ID.</span><input value={person.videoId ?? ""} onChange={(event) => update("videoId", event.target.value.trim())} maxLength={11} className={fieldClass} /></label>
     <label className={labelClass}>Video source<input value={person.videoSource ?? ""} onChange={(event) => update("videoSource", event.target.value)} maxLength={120} placeholder="BibleProject" className={fieldClass} /></label>
     <label className={labelClass}>Video title<input value={person.videoTitle ?? ""} onChange={(event) => update("videoTitle", event.target.value)} maxLength={160} className={fieldClass} /></label>
@@ -225,16 +220,25 @@ function LessonEditor({ lesson, update, updateSection, setDraft }: { lesson: Lea
     <label className={labelClass}>Kicker<input value={lesson.kicker} onChange={(event) => update("kicker", event.target.value)} maxLength={120} placeholder="Chapter one · The foundation" className={fieldClass} /></label>
     <label className={`${labelClass} md:col-span-2`}>Lesson title<input value={lesson.title} onChange={(event) => update("title", event.target.value)} maxLength={160} className={fieldClass} /></label>
     <label className={`${labelClass} md:col-span-2`}>Introduction<textarea value={lesson.introduction} onChange={(event) => update("introduction", event.target.value)} rows={5} maxLength={3000} className={fieldClass} /></label>
-    <div className="space-y-4 md:col-span-2">{lesson.sections.map((section, index) => <fieldset key={index} className="rounded-xl border border-white/[0.07] p-4"><div className="flex items-center justify-between gap-3"><legend className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--accent)]">Teaching section {index + 1}</legend>{lesson.sections.length > 1 && <button type="button" onClick={() => setDraft((current) => current ? { ...(current as LearnLessonContent), sections: (current as LearnLessonContent).sections.filter((_, itemIndex) => itemIndex !== index) } : current)} className="text-xs text-red-300">Remove</button>}</div><label className={`${labelClass} mt-3`}>Heading<input value={section.heading} onChange={(event) => updateSection(index, "heading", event.target.value)} maxLength={160} className={fieldClass} /></label><label className={`${labelClass} mt-3`}>Paragraphs <span className="font-normal text-[var(--text-muted)]">Separate paragraphs with a blank line.</span><textarea value={section.paragraphs.join("\n\n")} onChange={(event) => updateSection(index, "paragraphs", paragraphs(event.target.value))} rows={6} className={fieldClass} /></label></fieldset>)}<button type="button" onClick={() => setDraft((current) => current ? { ...(current as LearnLessonContent), sections: [...(current as LearnLessonContent).sections, { heading: "", paragraphs: [""] }] } : current)} className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-white">+ Add teaching section</button></div>
-    <label className={`${labelClass} md:col-span-2`}>Scripture references <span className="font-normal text-[var(--text-muted)]">One reference per line.</span><textarea value={lesson.scripture.join("\n")} onChange={(event) => update("scripture", lines(event.target.value))} rows={4} className={fieldClass} /></label>
+    <div className="space-y-4 md:col-span-2">{lesson.sections.map((section, index) => <fieldset key={index} className="rounded-xl border border-white/[0.07] p-4"><div className="flex items-center justify-between gap-3"><legend className="text-xs font-bold uppercase tracking-[0.13em] text-[var(--accent)]">Teaching section {index + 1}</legend>{lesson.sections.length > 1 && <button type="button" onClick={() => setDraft((current) => current ? { ...(current as LearnLessonContent), sections: (current as LearnLessonContent).sections.filter((_, itemIndex) => itemIndex !== index) } : current)} className="text-xs text-red-300">Remove</button>}</div><label className={`${labelClass} mt-3`}>Heading<input value={section.heading} onChange={(event) => updateSection(index, "heading", event.target.value)} maxLength={160} className={fieldClass} /></label><label className={`${labelClass} mt-3`}>Paragraphs <span className="font-normal text-[var(--text-muted)]">Separate paragraphs with a blank line.</span><textarea value={section.paragraphs.join("\n\n")} onChange={(event) => updateSection(index, "paragraphs", event.target.value.split("\n\n"))} rows={6} className={fieldClass} /></label></fieldset>)}<button type="button" onClick={() => setDraft((current) => current ? { ...(current as LearnLessonContent), sections: [...(current as LearnLessonContent).sections, { heading: "", paragraphs: [""] }] } : current)} className="rounded-lg border border-white/10 px-3 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-white">+ Add teaching section</button></div>
+    <label className={`${labelClass} md:col-span-2`}>Scripture references <span className="font-normal text-[var(--text-muted)]">One passage per line. The first is the opening reading.</span><textarea value={lesson.scripture.join("\n")} onChange={(event) => update("scripture", event.target.value.split("\n"))} rows={4} className={fieldClass} /></label>
+    <label className={`${labelClass} md:col-span-2`}>Reflection question (optional)<textarea value={lesson.reflection ?? ""} onChange={(event) => update("reflection", event.target.value)} rows={2} maxLength={500} className={fieldClass} /></label>
     <label className={`${labelClass} md:col-span-2`}>Closing prayer<textarea value={lesson.prayer} onChange={(event) => update("prayer", event.target.value)} rows={3} maxLength={1000} className={fieldClass} /></label>
   </div>;
 }
 
 function PersonPreview({ person }: { person: LearnPersonContent }) {
-  return <div className="mt-3 flex max-w-xl gap-4 rounded-xl border border-white/[0.07] bg-[var(--bg-secondary)] p-4">{person.image ? <img src={person.image} alt="" className="h-20 w-24 rounded-lg object-cover" /> : <div className="h-20 w-24 rounded-lg bg-white/5" />}<div><p className="text-xs uppercase tracking-wide text-[var(--accent)]">{person.dates || "Dates or passage"}</p><h4 className="mt-1 font-bold">{person.name || "Person’s name"}</h4><p className="mt-1 text-xs text-[var(--text-muted)]">{person.theme || "Theme"}</p><p className="mt-2 line-clamp-2 text-sm text-[var(--text-secondary)]">{person.summary || "A short summary will appear here."}</p></div></div>;
+  return <div className="mt-3 flex max-w-xl flex-wrap items-start gap-4 rounded-xl border border-white/[0.07] bg-[var(--bg-secondary)] p-4"><div className="relative aspect-[2/1] w-32 shrink-0 overflow-hidden rounded-lg"><StoryArtwork slug={person.slug} src={person.image} /></div><div className="min-w-[10rem] flex-1"><p className="text-xs uppercase tracking-wide text-[var(--accent)]">{person.dates || "Dates or passage"}</p><h4 className="mt-1 font-bold">{person.name || "Person’s name"}</h4><p className="mt-1 text-xs text-[var(--text-muted)]">{person.theme || "Theme"}</p><p className="mt-2 line-clamp-2 text-sm text-[var(--text-secondary)]">{person.summary || "A short summary will appear here."}</p></div></div>;
 }
 
 function LessonPreview({ lesson }: { lesson: LearnLessonContent }) {
-  return <div className="mt-3 max-w-xl rounded-xl border border-white/[0.07] bg-[var(--bg-secondary)] p-5"><p className="text-xs font-bold uppercase tracking-wide text-[var(--accent)]">{lesson.kicker || "Chapter introduction"}</p><h4 className="mt-2 text-xl font-bold">{lesson.title || "Lesson title"}</h4><p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">{lesson.introduction || "The lesson introduction will appear here."}</p><p className="mt-3 text-xs text-[var(--text-muted)]">{lesson.sections.length} teaching {lesson.sections.length === 1 ? "section" : "sections"}</p></div>;
+  const reading = lesson.scripture.find((ref) => ref.trim());
+  return <div className="mt-3 max-w-xl rounded-xl border border-white/[0.07] bg-[var(--bg-secondary)] p-5">
+    <p className="text-xs font-bold uppercase tracking-wide text-[var(--accent)]">{lesson.kicker || "Chapter introduction"}</p>
+    <h4 className="mt-2 text-xl font-bold">{lesson.title || "Lesson title"}</h4>
+    <p className="mt-2 line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">{lesson.introduction || "The lesson introduction will appear here."}</p>
+    {reading && <div className="mt-3"><FeaturedScripture reference={reading} /></div>}
+    <p className="mt-3 text-xs text-[var(--text-muted)]">{lesson.sections.length} teaching {lesson.sections.length === 1 ? "section" : "sections"}</p>
+    {lesson.reflection?.trim() && <p className="mt-3 font-serif text-lg text-[var(--cream)]">{lesson.reflection}</p>}
+  </div>;
 }

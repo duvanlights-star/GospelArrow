@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PostTime } from "@/components/posts/PostTime";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/ui/Spinner";
@@ -25,17 +26,6 @@ function profileName(profile: Comment["profiles"]) {
 
 function profileValue(profile: Comment["profiles"]) {
   return Array.isArray(profile) ? profile[0] : profile;
-}
-
-function relativeTime(value: string) {
-  const seconds = Math.max(1, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
-  if (seconds < 60) return "Just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return days < 30 ? `${days}d ago` : new Date(value).toLocaleDateString();
 }
 
 export function PostInteractions({ postId }: { postId: string }) {
@@ -225,7 +215,7 @@ export function PostInteractions({ postId }: { postId: string }) {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2"><Link href={`/members/${item.author_id}`} className="text-sm font-semibold transition hover:text-[var(--accent-hover)]">{profileName(item.profiles)}</Link>{profileValue(item.profiles)?.role && <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${profileValue(item.profiles)?.role === "admin" ? "bg-red-400/10 text-red-300" : profileValue(item.profiles)?.role === "moderator" ? "bg-[var(--accent-glow)] text-[var(--accent-hover)]" : "bg-white/5 text-[var(--text-muted)]"}`}>{profileValue(item.profiles)?.role}</span>}</div>
             <div className="flex items-center gap-3">
-              <time className="text-xs text-[var(--text-muted)]" dateTime={item.created_at}>{relativeTime(item.created_at)}</time>
+              <PostTime className="text-xs text-[var(--text-muted)]" value={item.created_at} />
               {canEdit && <button type="button" aria-label="Edit comment" title="Edit comment" onClick={() => startEdit(item)} disabled={isEditing || deletingComment !== null} className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--accent-glow)] hover:text-[var(--accent-hover)] disabled:opacity-50"><PencilIcon /></button>}
               {!item.reporting_locked && <button type="button" aria-label="Report comment" title="Report comment" onClick={() => setReportTarget(item.id)} disabled={isEditing} className="rounded-md p-1 text-[var(--text-muted)] transition hover:bg-red-400/10 hover:text-red-300 disabled:opacity-50"><ReportIcon /></button>}
               {canDelete && <button type="button" aria-label="Delete comment" title="Delete comment" onClick={() => deleteComment(item.id)} disabled={deletingComment !== null || isEditing} className="rounded-md p-1 text-[var(--text-muted)] hover:bg-red-400/10 hover:text-red-300 disabled:opacity-50"><TrashIcon /></button>}

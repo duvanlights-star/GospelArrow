@@ -1,93 +1,166 @@
 import type { Metadata } from "next";
+import Image from "next/image";
+import { Suspense } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { ActivityFeed, type ActivityItem } from "@/components/dashboard/ActivityFeed";
+import { StoryArtwork } from "@/components/learn/StoryArtwork";
 import { CommunityPostCard } from "@/components/posts/CommunityPostCard";
 import { createClient } from "@/lib/supabase/server";
-import { loadHomePosts } from "@/lib/posts/public";
-import { BookIcon, CommunityIcon, HeartIcon, SparkIcon } from "@/components/ui/Icons";
+import { loadHomePosts, loadHomepageFeaturedPost } from "@/lib/posts/public";
+import { BookIcon, CommunityIcon, SparkIcon } from "@/components/ui/Icons";
 
-export const metadata: Metadata = { title: "Home", description: "Discover gifts, share testimonies, learn Scripture, and connect in fellowship through GospelArrow." };
+export const metadata: Metadata = { title: "Christian community and Bible study", description: "Discover gifts, share testimonies, learn Scripture, and connect in fellowship through GospelArrow." };
 export const dynamic = "force-dynamic";
 
-function relativeTime(value: string) {
-  const seconds = Math.max(1, Math.floor((Date.now() - new Date(value).getTime()) / 1000));
-  if (seconds < 60) return "Just now";
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return days < 30 ? `${days}d ago` : new Date(value).toLocaleDateString();
+const startingPoints = [
+  {
+    title: "Discover",
+    href: "/discover",
+    description: "Find music, testimonies and Christian news.",
+    Icon: SparkIcon,
+    colour: "bg-[var(--accent-glow)] text-[var(--accent-hover)]",
+  },
+  {
+    title: "Learn",
+    href: "/learn",
+    description: "Explore the Bible with guided readings and prayer.",
+    Icon: BookIcon,
+    colour: "bg-[var(--teal-glow)] text-[var(--teal)]",
+  },
+  {
+    title: "Community",
+    href: "/community",
+    description: "Join a conversation or pray with someone.",
+    Icon: CommunityIcon,
+    colour: "bg-[var(--sky-glow)] text-[var(--sky)]",
+  },
+] as const;
+
+function Arrow() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1">
+      <path d="M4 12h16M13 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
 }
 
-export default async function HomePage() {
-  const supabase = await createClient();
-  // Independent queries prevent one busy section from crowding out the other.
-  const { talentsResult, testimoniesResult } = await loadHomePosts(supabase);
-  const latestCommunityResult = { error: talentsResult.error ?? testimoniesResult.error };
-  const communityPosts = [...talentsResult.items, ...testimoniesResult.items]
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
-  const featuredPost = communityPosts[0] ?? null;
-  const supportingPosts = communityPosts.slice(1, 3);
-  const latestTalents = talentsResult.items.slice(0, 2);
-  const latestTestimonies = testimoniesResult.items.slice(0, 2);
-  const recentActivity: ActivityItem[] = communityPosts.slice(0, 4).map((post) => ({
-    id: post.id,
-    author: post.author_name,
-    avatar: post.author_name.charAt(0).toUpperCase(),
-    action: post.type === "talent" ? "shared a talent" : "shared a testimony",
-    label: post.category,
-    time: relativeTime(post.created_at),
-  }));
+export default function HomePage() {
   return (
     <AppShell>
-      <section className="ga-reveal relative min-h-[460px] overflow-hidden rounded-[2rem] border border-[var(--accent)]/25 bg-[var(--bg-secondary)] p-7 shadow-[0_28px_90px_rgba(0,0,0,0.2)] sm:p-9 md:flex md:items-center md:p-12 lg:p-14">
-        <div aria-hidden="true" className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1800&q=88')] bg-cover bg-center opacity-55" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-[#172017]/95 via-[#19221a]/80 to-[#3b321e]/35" />
-        <div aria-hidden="true" className="absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[var(--accent-glow)] blur-3xl" />
-        <div aria-hidden="true" className="absolute -bottom-36 left-1/3 h-72 w-72 rounded-full bg-[var(--teal-glow)] blur-3xl" />
-        <div className="relative max-w-4xl">
-          <p className="mb-5 inline-flex rounded-full border border-white/15 bg-black/20 px-3 py-1.5 text-sm font-medium tracking-tight backdrop-blur-sm"><span className="text-white/90">Welcome to&nbsp;</span><span className="font-semibold text-[var(--accent-hover)]">GospelArrow</span></p>
-          <h1 className="max-w-3xl text-4xl font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-5xl md:text-6xl lg:text-[4.15rem]">Discover gifts. Share faith. Grow together.</h1>
-          <p className="mt-5 max-w-2xl text-lg leading-8 text-[#e1e4d9]">Explore talents, testimonies, and a welcoming community that encourages people to grow in faith and purpose.</p>
-          <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/talents" className="rounded-xl bg-[var(--accent)] px-5 py-3 font-bold text-black shadow-[0_10px_28px_rgba(223,184,74,0.18)] hover:bg-[var(--accent-hover)]">Explore the community</Link>
-          <Link href="/submit" className="rounded-xl border border-white/20 bg-black/15 px-5 py-3 font-bold backdrop-blur-sm hover:bg-white/10">Share a talent or testimony</Link>
+      <div className="@container">
+        <section className="ga-reveal relative isolate overflow-hidden rounded-2xl bg-[#141f17] ring-1 ring-white/10">
+          <div className="absolute inset-x-0 top-0 -z-10 h-48 @min-[38rem]:h-full">
+            <Image
+              src="/valley-at-dawn.webp"
+              alt=""
+              fill
+              sizes="(max-width: 767px) 100vw, (max-width: 1536px) 90vw, 1440px"
+              loading="eager"
+              fetchPriority="high"
+              className="object-cover object-[86%_center] @min-[38rem]:object-[73%_center]"
+            />
+            <div className="absolute inset-0 bg-[linear-gradient(0deg,#141f17,transparent_45%)] @min-[38rem]:bg-[linear-gradient(90deg,rgba(12,24,16,.91),rgba(12,24,16,.65)_43%,rgba(12,24,16,.45)_63%,transparent_77%)]" />
           </div>
-          <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-white/75"><span>✦ Faith-filled learning</span><span>♡ Encouraging stories</span><span>◌ Meaningful fellowship</span></div>
-        </div>
-      </section>
-      <section aria-label="Explore GospelArrow" className="ga-reveal ga-reveal-delay mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Link href="/talents" className="ga-feature-card ga-feature-gold group rounded-2xl border border-white/10 p-5 transition hover:-translate-y-1 hover:border-[var(--accent)]/60"><span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--accent-glow)] text-[var(--accent-hover)]"><SparkIcon /></span><h2 className="relative mt-4 font-bold">Explore talents</h2><p className="relative mt-1 text-sm leading-6 text-[var(--text-muted)]">Find gifts, creative work, and ministries shared by the community.</p></Link>
-        <Link href="/testimonies" className="ga-feature-card ga-feature-coral group rounded-2xl border border-white/10 p-5 transition hover:-translate-y-1 hover:border-[var(--coral)]/60"><span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--coral-glow)] text-[var(--coral)]"><HeartIcon /></span><h2 className="relative mt-4 font-bold">Read testimonies</h2><p className="relative mt-1 text-sm leading-6 text-[var(--text-muted)]">Be encouraged by stories of faith, healing, and restoration.</p></Link>
-        <Link href="/learn" className="ga-feature-card ga-feature-sky group rounded-2xl border border-white/10 p-5 transition hover:-translate-y-1 hover:border-[var(--sky)]/60"><span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--sky-glow)] text-[var(--sky)]"><BookIcon /></span><h2 className="relative mt-4 font-bold">Learn and grow</h2><p className="relative mt-1 text-sm leading-6 text-[var(--text-muted)]">Explore Scripture, Biblical Figures, and Kingdom Messengers.</p></Link>
-        <Link href="/community" className="ga-feature-card ga-feature-teal group rounded-2xl border border-white/10 p-5 transition hover:-translate-y-1 hover:border-[var(--teal)]/60"><span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--teal-glow)] text-[var(--teal)]"><CommunityIcon /></span><h2 className="relative mt-4 font-bold">Join the forum</h2><p className="relative mt-1 text-sm leading-6 text-[var(--text-muted)]">Join Fellowship Chat for conversation, prayer, encouragement, and community.</p></Link>
-      </section>
-      <section className="ga-light-panel mt-8 overflow-hidden rounded-[2rem] border border-[#f8e9bd] p-7 sm:p-9 lg:grid lg:grid-cols-[1.15fr_0.85fr] lg:items-center lg:gap-12 lg:p-12">
-        <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.22em] text-[#6c602e]">More than a platform</p>
-          <h2 className="ga-display mt-3 max-w-2xl text-3xl leading-tight sm:text-4xl lg:text-5xl">A place for faith to become visible in everyday life.</h2>
-          <p className="mt-5 max-w-2xl text-base leading-8 text-[#586153]">GospelArrow brings learning, creativity, testimony, and fellowship into one thoughtful community—so people can grow, contribute, and encourage one another.</p>
-          <Link href="/learn" className="mt-6 inline-flex items-center rounded-xl bg-[#263b2d] px-5 py-3 text-sm font-bold text-white shadow-[0_12px_28px_rgba(38,59,45,0.18)] transition hover:-translate-y-0.5 hover:bg-[#314d3a]">Begin your journey <span className="ml-2" aria-hidden="true">→</span></Link>
-        </div>
-        <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:mt-0 lg:grid-cols-1">
-          <div className="rounded-2xl border border-[#66715e]/15 bg-white/55 p-4 backdrop-blur-sm"><p className="text-sm font-extrabold text-[#334438]">Learn with depth</p><p className="mt-1 text-sm leading-6 text-[#697064]">Clear biblical teaching that invites reflection.</p></div>
-          <div className="rounded-2xl border border-[#66715e]/15 bg-white/55 p-4 backdrop-blur-sm"><p className="text-sm font-extrabold text-[#334438]">Share with purpose</p><p className="mt-1 text-sm leading-6 text-[#697064]">Gifts and stories that point people toward hope.</p></div>
-          <div className="rounded-2xl border border-[#66715e]/15 bg-white/55 p-4 backdrop-blur-sm"><p className="text-sm font-extrabold text-[#334438]">Belong with confidence</p><p className="mt-1 text-sm leading-6 text-[#697064]">A moderated community designed for encouragement.</p></div>
-        </div>
-      </section>
-      {latestCommunityResult.error && <p role="status" className="mt-8 rounded-xl border border-amber-400/20 bg-amber-400/10 p-4 text-sm text-amber-200">Live community content is temporarily unavailable. Please refresh shortly.</p>}
-      {featuredPost && <section className="mt-10"><div className="mb-4"><p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--accent)]">Featured from the community</p><h2 className="mt-1 text-2xl font-bold">A story worth discovering</h2></div><div className="grid gap-4 lg:grid-cols-[1.35fr_0.85fr]"> <CommunityPostCard post={featuredPost} type={featuredPost.type} featured />{supportingPosts.length > 0 && <div className="grid gap-4">{supportingPosts.map((post) => <CommunityPostCard key={post.id} post={post} type={post.type} />)}</div>}</div></section>}
-      <div className="mt-10 grid gap-8 xl:grid-cols-[1fr_280px]">
-        <div>
-          <div className="mb-4 flex items-center justify-between"><div><h2 className="text-xl font-bold">Latest talents</h2><p className="text-sm text-[var(--text-muted)]">The newest gifts shared by the community</p></div><Link href="/talents" className="text-sm font-semibold text-[var(--accent-hover)]">View all talents</Link></div>
-          {talentsResult.error ? <p role="status" className="ga-empty">Talents could not be loaded. Please refresh shortly.</p> : latestTalents.length > 0 ? <div className="grid gap-4 md:grid-cols-2">{latestTalents.map((post) => <CommunityPostCard key={post.id} post={post} type="talent" />)}</div> : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center"><p className="text-sm text-[var(--text-secondary)]">No talents have been shared yet. Your gift could encourage someone today.</p><Link href="/submit?type=talent" className="mt-3 inline-block text-sm font-semibold text-[var(--accent-hover)]">Share the first talent</Link></div>}
-          <div className="mb-4 mt-10 flex items-center justify-between"><div><h2 className="text-xl font-bold">Latest testimonies</h2><p className="text-sm text-[var(--text-muted)]">The newest stories of faith and encouragement</p></div><Link href="/testimonies" className="text-sm font-semibold text-[var(--accent-hover)]">View all testimonies</Link></div>
-          {testimoniesResult.error ? <p role="status" className="ga-empty">Testimonies could not be loaded. Please refresh shortly.</p> : latestTestimonies.length > 0 ? <div className="grid gap-4 md:grid-cols-2">{latestTestimonies.map((post) => <CommunityPostCard key={post.id} post={post} type="testimony" />)}</div> : <div className="rounded-xl border border-dashed border-white/15 p-8 text-center"><p className="text-sm text-[var(--text-secondary)]">No testimonies have been shared yet. Your story could encourage someone today.</p><Link href="/submit?type=testimony" className="mt-3 inline-block text-sm font-semibold text-[var(--accent-hover)]">Share the first testimony</Link></div>}
-        </div>
-        <aside className="h-fit rounded-xl border border-white/10 bg-[var(--bg-secondary)] p-5"><h2 className="mb-1 text-lg font-bold">Community Pulse</h2><p className="mb-5 text-xs text-[var(--text-muted)]">A glimpse of what members are sharing</p><ActivityFeed activities={recentActivity} /></aside>
+          <div className="px-5 pt-40 pb-7 @min-[20rem]:px-6 @min-[38rem]:p-[clamp(2rem,4.5cqw,4rem)]">
+            <p className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.15em] text-[var(--accent-hover)] @min-[20rem]:text-xs">
+              <span aria-hidden="true" className="hidden h-px w-8 bg-current @min-[20rem]:block" />Welcome to GospelArrow
+            </p>
+            <h1 className="ga-display mt-4 text-[clamp(1.7rem,10cqw,2.7rem)] leading-[1.08] text-[#fffaf0] @min-[38rem]:text-[clamp(2rem,4.8cqw,4.25rem)]">
+              Discover gifts. Share faith. <em className="block text-[#ffdb81]">Grow together.</em>
+            </h1>
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[#eff1e8] @min-[38rem]:w-3/5 @min-[55rem]:text-base">
+              Meet Jesus in Scripture and discover how people live out their faith through creativity, prayer and service.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">
+              <Link href="/learn?lesson=gospel" className="group inline-flex min-h-11 items-center gap-3 rounded-lg bg-[var(--accent-hover)] px-5 py-3 text-sm font-bold text-[#201e0e] transition hover:bg-[#ffdf8a]">
+                Explore the Gospel <Arrow />
+              </Link>
+              <Link href="/testimonies" className="inline-flex min-h-11 items-center text-sm font-semibold text-white underline decoration-white/50 underline-offset-[6px] hover:decoration-white">
+                Read testimonies
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <nav aria-label="Explore GospelArrow" className="ga-reveal ga-reveal-delay mt-5 grid gap-3 @min-[38rem]:grid-cols-3 @min-[60rem]:gap-5">
+          {startingPoints.map(({ title, href, description, Icon, colour }) => (
+            <Link key={href} href={href} className="ga-lift group grid grid-cols-[auto_1fr_auto] content-start items-center gap-x-3 gap-y-1 rounded-2xl border border-white/10 bg-[var(--bg-secondary)] p-4 hover:border-[var(--accent)]/50 @min-[38rem]:gap-y-3 @min-[55rem]:p-5">
+              <span className={`row-span-2 flex h-10 w-10 items-center justify-center rounded-xl @min-[38rem]:row-span-1 ${colour}`}><Icon /></span>
+              <span className="text-base font-bold @min-[55rem]:text-lg">{title}</span>
+              <span className="row-span-2 text-[var(--text-muted)] group-hover:text-[var(--accent-hover)] @min-[38rem]:row-span-1"><Arrow /></span>
+              <span className="text-sm leading-6 text-[var(--text-secondary)] @min-[38rem]:col-span-3">{description}</span>
+            </Link>
+          ))}
+        </nav>
+
+        <Suspense fallback={<p role="status" className="py-8 text-sm text-[var(--text-secondary)]">Loading gifts and testimonies…</p>}>
+          <HomePosts />
+        </Suspense>
       </div>
     </AppShell>
+  );
+}
+
+async function HomePosts() {
+  const supabase = await createClient();
+  // Load both kinds of post independently; their full listings stay unchanged.
+  const [{ talentsResult, testimoniesResult }, featuredPost] = await Promise.all([
+    loadHomePosts(supabase), loadHomepageFeaturedPost(supabase),
+  ]);
+  const loadError = talentsResult.error ?? testimoniesResult.error;
+  const communityPosts = [...talentsResult.items, ...testimoniesResult.items]
+    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at) || b.id.localeCompare(a.id));
+  const recentPosts = communityPosts.filter((post) => post.id !== featuredPost?.id).slice(0, featuredPost ? 3 : 4);
+  const homePosts = featuredPost ? [featuredPost, ...recentPosts] : recentPosts;
+  if (loadError && !homePosts.length) return <LibraryStories />;
+
+  return (
+    <section className="mt-9" aria-labelledby="community-posts-heading">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="community-posts-heading" className="ga-display text-2xl sm:text-3xl">From the community</h2>
+        <Link href="/discover" className="group inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--accent-hover)] hover:text-white">
+          Browse all <Arrow />
+        </Link>
+      </div>
+      {loadError && <p role="status" className="mb-4 text-sm text-[var(--text-secondary)]">Some posts could not be loaded. Available posts are shown below.</p>}
+      {homePosts.length > 0 ? (
+        <div className="grid gap-4 @min-[42rem]:grid-cols-2">
+          {homePosts.map((post) => <CommunityPostCard key={post.id} post={post} type={post.type} featured={post.id === featuredPost?.id} compact />)}
+        </div>
+      ) : (
+        <div className="ga-empty text-sm leading-7 text-[var(--text-secondary)]">
+          <p>There are no posts yet. Your gift or story could encourage someone.</p>
+          <Link href="/submit" className="mt-2 inline-flex min-h-11 items-center font-semibold text-[var(--accent-hover)] hover:underline">Share a talent or testimony</Link>
+        </div>
+      )}
+    </section>
+  );
+}
+
+// These links use the built-in library even if the community service is down.
+function LibraryStories() {
+  const galleries = [
+    { href: "/learn?section=figures", title: "Biblical Figures", illustration: "david" },
+    { href: "/learn?section=messengers", title: "Kingdom Messengers", illustration: "hudson-taylor" },
+  ] as const;
+
+  return (
+    <section aria-labelledby="library-heading" className="mt-9">
+      <h2 id="library-heading" className="ga-display mb-5 text-2xl sm:text-3xl">Stories of faith</h2>
+      <div className="grid gap-4 @min-[36rem]:grid-cols-2">
+        {galleries.map(({ href, title, illustration }) => (
+          <Link key={href} href={href} className="ga-lift group relative flex aspect-[2.4/1] items-end overflow-hidden rounded-2xl bg-[var(--bg-secondary)]">
+            <StoryArtwork slug={illustration} />
+            <span className="relative flex w-full items-center justify-between gap-3 bg-gradient-to-t from-black/90 to-transparent px-5 pt-14 pb-5 text-lg font-bold text-white @min-[50rem]:text-xl">
+              {title} <Arrow />
+            </span>
+          </Link>
+        ))}
+      </div>
+      <form method="get" action="/" className="mt-3 flex flex-wrap items-center gap-x-3 text-sm text-[var(--text-secondary)]">
+        <p role="status">Community posts are temporarily unavailable.</p>
+        <button type="submit" className="min-h-11 text-[var(--accent-hover)] underline underline-offset-4 hover:text-white">Try again</button>
+      </form>
+    </section>
   );
 }

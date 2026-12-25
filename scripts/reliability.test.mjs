@@ -1,17 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createClient } from '@supabase/supabase-js';
 import ts from 'typescript';
 
-// Compile the actual dependency-free TypeScript modules in memory: no generated
-// files, database mutations, or extra test dependency needed.
-async function loadModule(path) {
-  const source = await readFile(new URL(path, import.meta.url), 'utf8');
+// Compile TypeScript in memory, mapping any local imports to compiled modules.
+async function moduleUrl(path, imports = {}) {
+  let source = await readFile(new URL(path, import.meta.url), 'utf8');
+  for (const [specifier, url] of Object.entries(imports)) source = source.replaceAll(specifier, url);
   const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
-  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
+  return `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`;
 }
+async function loadModule(path, imports) {
+  return import(await moduleUrl(path, imports));
+}
+
 const { effectiveAccountStatus } = await loadModule('../lib/account/status.ts');
-const { loadPublicPosts, loadHomePosts } = await loadModule('../lib/posts/public.ts');
+const activityUrl = await moduleUrl('../lib/posts/activity.ts');
+const { postActivityQueries } = await import(activityUrl);
+const { loadPublicPosts, loadHomePosts, loadHomepageFeaturedPost } = await loadModule('../lib/posts/public.ts', {
+  '@/lib/posts/activity': activityUrl,
+});
 const { communityConfig, discordId, discordInvite } = await loadModule('../lib/discord/community.ts');
 const chatPreference = await loadModule('../lib/discord/chat-preference.ts');
 const revisionSql = await readFile(new URL('../supabase/post-revision-workflow.sql', import.meta.url), 'utf8');
@@ -25,7 +34,10 @@ const learnManagerSource = await readFile(new URL('../components/admin/LearnCont
 const newsManagerSource = await readFile(new URL('../components/admin/NewsFeedManager.tsx', import.meta.url), 'utf8');
 const announcementSource = await readFile(new URL('../lib/discord/announcements.ts', import.meta.url), 'utf8');
 const requestSecurity = await loadModule('../lib/security/request.ts');
-const learnContent = await loadModule('../lib/learn/content.ts');
+const learnUrl = await moduleUrl('../lib/learn/content.ts');
+const learnContent = await import(learnUrl);
+const { defaultLearnLessons, defaultLearnPeople } = await loadModule('../lib/learn/defaults.ts', { '@/lib/learn/content': learnUrl });
+const { scriptureHref, featuredVerses } = await loadModule('../lib/learn/scripture.ts');
 const now = Date.parse('2026-09-20T12:00:00Z');
 
 test('chat auto-loading is off during server rendering', () => {
@@ -112,9 +124,56 @@ test('indefinite, invalid, muted and disabled restrictions do not auto-expire', 
   for (const status of ['muted', 'disabled']) assert.equal(effectiveAccountStatus(status, '2020-01-01', now), status);
 });
 
+test('live post counts use the reaction composite key and request no member data', async () => {
+  const requests = [];
+  const supabase = createClient('https://example.invalid', 'test-key', {
+    global: {
+      fetch: async (url, init) => {
+        const { pathname, searchParams } = new URL(url);
+        requests.push([init.method, pathname.split('/').pop(), searchParams.get('select'),
+          searchParams.get('post_id'), searchParams.get('type')]);
+        return new Response(null, { headers: { 'Content-Range': '*/0' } });
+      },
+    },
+  });
+  const counts = await Promise.all(postActivityQueries(supabase, 'sample'));
+  assert.deepEqual(counts.map(result => result.count), [0, 0, 0]);
+  assert.deepEqual(requests, [
+    ['HEAD', 'reactions', 'post_id', 'eq.sample', 'eq.like'],
+    ['HEAD', 'reactions', 'post_id', 'eq.sample', 'eq.pray'],
+    ['HEAD', 'comments', 'id', 'eq.sample', null],
+  ]);
+});
+
 function post(id, type = 'talent') {
-  return { id: `${type}-${id}`, type, title: `Post ${id}`, created_at: '2026-09-20T12:00:00Z', likes: '3', prayers: '2', comments: '1' };
+  return { id: `${type}-${id}`, type, title: `Post ${id}`, description: 'Example post', category: 'prayer',
+    author_id: 'sample', author_name: 'Community member', youtube_video_id: null, image_path: null,
+    created_at: '2026-09-20T12:00:00Z', likes: '3', prayers: '2', comments: '1' };
 }
+test('a failed community feed leaves the other listing available on the home page', async () => {
+  const { talentsResult, testimoniesResult } = await loadHomePosts({
+    rpc: async (_, { post_type }) => post_type === 'talent'
+      ? { data: null, error: { message: 'unavailable' } }
+      : { data: [post(1, 'testimony')], error: null },
+  });
+  assert.ok(talentsResult.error);
+  assert.equal(testimoniesResult.items.length, 1);
+  assert.equal(testimoniesResult.error, null);
+});
+test('malformed public results keep the current page retryable', async () => {
+  for (const data of [null, {}, [null], [post(1, 'testimony')], [{ ...post(1), comments: 'unknown' }]]) {
+    const result = await loadPublicPosts({ rpc: async () => ({ error: null, data }) }, 'talent', 24);
+    assert.ok(result.error);
+    assert.equal(result.nextOffset, 24);
+    assert.deepEqual(result.items, []);
+  }
+});
+test('featured post is optional and its counts are normalised', async () => {
+  const featured = (data) => loadHomepageFeaturedPost({ rpc: async () => ({ error: null, data }) });
+  assert.equal(await featured(null), null);
+  assert.equal(await featured({}), null);
+  assert.equal((await featured(post(4))).likes, 3);
+});
 test('Home independently fetches testimonies even with six newer talents', async () => {
   const calls = [];
   const supabase = { rpc: async (name, args) => {
@@ -195,6 +254,65 @@ test('chat moderation uses an inline confirmation instead of blocking browser di
 test('Learn slugs are stable and safe for database keys', () => {
   assert.equal(learnContent.learnSlug('  John Wesley & Friends  '), 'john-wesley-friends');
   assert.equal(learnContent.learnSlug('Mary—Mother of Jesus'), 'mary-mother-of-jesus');
+});
+
+test('Scripture links preserve passage ranges and keep editorial text inside the search parameter', () => {
+  for (const [reference, expected] of [
+    ['  1 Corinthians 15:3–8 ', '1 Corinthians 15:3-8'],
+    ['2 Samuel 11—12', '2 Samuel 11-12'],
+    ['Psalm 51', 'Psalm 51'],
+    ['Luke 19:10&version=OTHER#note', 'Luke 19:10&version=OTHER#note'],
+  ]) {
+    const url = new URL(scriptureHref(reference));
+    assert.equal(url.origin + url.pathname, 'https://www.biblegateway.com/passage/');
+    assert.deepEqual(url.searchParams.getAll('search'), [expected]);
+    assert.deepEqual(url.searchParams.getAll('version'), ['WEB']);
+    assert.equal(url.hash, '');
+  }
+});
+
+test('each introductory lesson pairs a reflection with a verse from its opening passage', () => {
+  const lessons = defaultLearnLessons();
+  for (const slug of ['gospel', 'spirit', 'kingdom']) {
+    const lesson = lessons.find(item => item.slug === slug);
+    assert.ok(lesson?.reflection?.trim(), `Missing reflection for ${slug}`);
+    const [passage] = lesson.scripture;
+    const quote = featuredVerses[passage];
+    assert.ok(quote?.text.trim(), `Missing quotation for ${passage}`);
+    const range = /^(.+):([0-9]+)[–-]([0-9]+)$/.exec(passage);
+    assert.ok(range, `Expected a chapter and verse range for ${passage}`);
+    const [, chapter, first, last] = range;
+    const [source, verse] = quote.verse.split(':');
+    assert.equal(source, chapter);
+    assert.ok(Number(verse) >= Number(first) && Number(verse) <= Number(last), `${quote.verse} is outside ${passage}`);
+  }
+});
+
+test('built-in figures and messengers each have distinct Scripture readings', () => {
+  for (const kind of ['figures', 'messengers']) {
+    const people = defaultLearnPeople(kind);
+    assert.ok(people.length > 0, `No entries for ${kind}`);
+    for (const person of people) {
+      assert.ok(person.scriptures.length > 0 && person.scriptures.every(ref => ref.trim()), person.name);
+      assert.equal(new Set(person.scriptures.map(scriptureHref)).size, person.scriptures.length, person.name);
+    }
+  }
+});
+
+test('Learn saves multi-word Bible references, reflections and paragraph breaks without blank entries', () => {
+  const lesson = defaultLearnLessons()[0];
+  const draft = { ...lesson, scripture: [' 1 John 2:15–17 ', '', ' Romans 12:1–15 '], reflection: ' What do you notice? ',
+    sections: [{ heading: 'Read', paragraphs: [' First paragraph.\n \nSecond paragraph. ', ''] }] };
+  const saved = learnContent.cleanLearnDraft(draft);
+  assert.deepEqual(saved.scripture, ['1 John 2:15–17', 'Romans 12:1–15']);
+  assert.equal(saved.reflection, 'What do you notice?');
+  assert.deepEqual(saved.sections[0].paragraphs, ['First paragraph.', 'Second paragraph.']);
+  assert.equal(draft.scripture.length, 3);
+
+  const figure = defaultLearnPeople('figures')[0];
+  const story = learnContent.cleanLearnDraft({ ...figure, additions: ['  ', ' A concluding thought. '], scriptures: [' Psalm 51 ', ''] });
+  assert.deepEqual(story.additions, ['A concluding thought.']);
+  assert.deepEqual(story.scriptures, ['Psalm 51']);
 });
 
 test('published Learn entries override, extend, order, and archive built-in content', () => {

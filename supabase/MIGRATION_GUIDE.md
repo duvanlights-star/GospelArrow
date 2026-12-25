@@ -37,5 +37,6 @@ Some files overlap because they were added while the application was being devel
 | Christian News Feed | `news-feed-management.sql` | Adds database-managed feed sources, manual story briefings, and a separately assigned News-management permission. |
 | Security hardening | `security-hardening.sql` | Enforces active-admin privileges, blocks moderator self-promotion, replaces the public profile view with a safe invoker-rights projection, and reduces unnecessary database privileges. |
 | API hardening | `api-security-hardening.sql` | Adds durable service-role-only request limits and atomic one-time Discord announcement claims. |
+| Public information and homepage spotlight | `public-info-and-featured.sql` | Stores real public contact/retention details and an active-admin-selected approved post, without changing post status or visibility. |
 
 Do not rename or remove an already-applied SQL file just to make the folder look smaller. Keeping the historical files and documenting the overlap is safer than making a new project accidentally diverge from an existing one.

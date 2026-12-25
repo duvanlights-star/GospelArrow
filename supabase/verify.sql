@@ -19,6 +19,11 @@ with required_columns(table_name, column_name) as (
     ('reactions', 'type'),
     ('reports', 'status'),
     ('site_settings', 'news_feed_enabled'),
+    ('site_public_info', 'contact_email'),
+    ('site_public_info', 'operator_name'),
+    ('site_public_info', 'operator_country'),
+    ('site_public_info', 'retention_notice'),
+    ('site_public_info', 'featured_post_id'),
     ('moderation_audit_log', 'details'),
     ('spam_events', 'event_type'),
     ('client_error_events', 'message'),
@@ -46,7 +51,7 @@ order by required_columns.table_name, required_columns.column_name;
 select routine_name, routine_schema
 from information_schema.routines
 where routine_schema = 'public'
-  and routine_name in ('is_admin', 'is_admin_or_moderator', 'is_active_member', 'release_expired_suspensions', 'comments_are_enabled', 'reactions_are_enabled', 'image_uploads_are_enabled', 'enforce_community_message_limits', 'request_post_revision', 'resubmit_post_revision', 'validate_post_content_quality', 'get_published_learn_content', 'has_staff_permission', 'sync_public_profile_card', 'consume_api_rate_limit', 'claim_discord_announcement', 'complete_discord_announcement')
+  and routine_name in ('is_admin', 'is_admin_or_moderator', 'is_active_member', 'release_expired_suspensions', 'comments_are_enabled', 'reactions_are_enabled', 'image_uploads_are_enabled', 'enforce_community_message_limits', 'request_post_revision', 'resubmit_post_revision', 'validate_post_content_quality', 'get_published_learn_content', 'has_staff_permission', 'sync_public_profile_card', 'consume_api_rate_limit', 'claim_discord_announcement', 'complete_discord_announcement', 'get_homepage_featured_post', 'validate_site_public_info')
 order by routine_name;
 
 select to_regclass('public.profiles') as profiles_table,
@@ -57,6 +62,7 @@ select to_regclass('public.profiles') as profiles_table,
   to_regclass('public.reactions') as reactions_table,
   to_regclass('public.reports') as reports_table,
   to_regclass('public.site_settings') as site_settings_table,
+  to_regclass('public.site_public_info') as site_public_info_table,
   to_regclass('public.moderation_audit_log') as audit_table,
   to_regclass('public.spam_events') as spam_events_table,
   to_regclass('public.client_error_events') as client_error_events_table,
