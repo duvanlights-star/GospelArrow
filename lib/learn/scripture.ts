@@ -13,6 +13,18 @@ export const featuredVerses: Record<string, { verse: string; text: string }> = {
     verse: "Matthew 6:21",
     text: "for where your treasure is, there your heart will be also.",
   },
+  "Luke 24:1–12": {
+    verse: "Luke 24:6",
+    text: "He isn’t here, but is risen.",
+  },
+  "Luke 10:25–37": {
+    verse: "Luke 10:37",
+    text: "Go and do likewise.",
+  },
+  "Matthew 6:5–13": {
+    verse: "Matthew 6:11",
+    text: "Give us today our daily bread.",
+  },
 };
 
 export function scriptureHref(reference: string) {

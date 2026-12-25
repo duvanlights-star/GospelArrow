@@ -6,19 +6,38 @@
 | Website | Design, implement and maintain the public reader and editor. | Give the reviewer a direct link to the lesson and a phone preview. Preserve the last published version when editing a draft. |
 | Shared review | Check the published wording against the draft, test keyboard access and verify that the right passage opens from each link. | Record any unresolved editorial or technical issues before release. |
 
-## Reviewing the first three lessons
+## Reviewing the six lessons
 
 | Lesson | Read in context | Featured verse | Question for the editor |
 | --- | --- | --- | --- |
 | The Gospel · `/learn?lesson=gospel` | [Luke 19:1–10](https://www.biblegateway.com/passage/?search=Luke+19%3A1-10&version=WEB) | Luke 19:10 | Does the lesson distinguish Jesus’ welcome from Zacchaeus’s response? |
 | Life in the Spirit · `/learn?lesson=spirit` | [John 3:1–17](https://www.biblegateway.com/passage/?search=John+3%3A1-17&version=WEB) | John 3:6 | Can someone new to the Bible follow Nicodemus’s question? |
 | Kingdom Living · `/learn?lesson=kingdom` | [Matthew 6:19–34](https://www.biblegateway.com/passage/?search=Matthew+6%3A19-34&version=WEB) | Matthew 6:21 | Does the application make space for both giving and receiving practical help? |
+| The Resurrection · `/learn?lesson=resurrection` | [Luke 24:1–12](https://ebible.org/eng-web/LUK24.htm) | Luke 24:6 | Does the lesson distinguish the women’s report from the disciples’ later encounter with Jesus? |
+| Love Your Neighbour · `/learn?lesson=neighbour` | [Luke 10:25–37](https://ebible.org/eng-web/LUK10.htm) | Luke 10:37 | How does Jesus turn the lawyer’s question around? |
+| Learning to Pray · `/learn?lesson=prayer` | [Matthew 6:5–13](https://ebible.org/eng-web/MAT06.htm) | Matthew 6:11 | Does the reflection include the needs of others? |
 
 The readings use the World English Bible. The source links above open the full passages. Use the lesson paths relative to your local or deployed site.
 
 In the Learn editor, put the opening passage on the first line of the Scripture field and each additional reference on a separate line. A new passage will have a reading link. An excerpt appears only if the passage matches a verified entry in `lib/learn/scripture.ts`. Check the quotation, version and verse number before adding another entry. In a Christian history biography, use a passage for reflection and check the historical facts separately.
 
 Built-in lessons and biographies live in `lib/learn/defaults.ts`. Published editor entries with the same slug take precedence. Check the public page when making a change to the defaults. If the content service is unavailable, the reader uses the built-in collection.
+
+## Daily readings and plans
+
+The homepage and `/learn?section=daily` show the same reading. The date changes at midnight UTC in a repeating 30-day cycle. The plans have fixed day links in `/learn?section=plans`. Meet Jesus covers the first week of Follow Jesus. Readers can continue with day 8 after the first plan. No account or reading history is required.
+
+The reflections, practical steps and prayers live in `lib/learn/devotions.ts`. Preserve the order so existing day links keep their meaning. Review each selection against the complete passage and choose the featured verse or range with `verse` and optional `endVerse`. Historical sources for the eight Kingdom Messengers are in `components/learn/HistoricalSource.tsx`.
+
+### Updating the passage collection
+
+GospelArrow includes selected passages from [World English Bible Classic](https://ebible.org/eng-web/copyright.htm), a public-domain translation. Full readings are kept separate from editorial text. To update the collection after adding references, download [the verse archive](https://ebible.org/Scriptures/eng-web_vpl.zip) and run the following command from the project directory with the path to the archive.
+
+```sh
+tar -xOf eng-web_vpl.zip eng-web_vpl.txt | node scripts/import-readings.mjs
+```
+
+The importer writes only the passages referenced by the built-in collection to `lib/learn/web-readings.json`. Check the generated diff, add any missing book codes to the importer and run the tests below. An editor’s new reference outside this collection opens on Bible Gateway until the passage is included in a release.
 
 ## Testing together
 
@@ -29,7 +48,7 @@ Built-in lessons and biographies live in `lib/learn/defaults.ts`. Published edit
 
 ## Illustration credits and prompts
 
-The built-in image generation tool created these illustrations. They are artistic interpretations. The gallery sheets each contain two columns and four rows. The order in `components/learn/StoryArtwork.tsx` assigns each panel by slug. A custom image URL in the Learn editor overrides the illustration.
+The built-in image generation tool created these illustrations. They are artistic interpretations. The Old Testament and Kingdom Messengers sheets each contain two columns and four rows. The New Testament sheet has two columns and three rows. The order in `components/learn/StoryArtwork.tsx` assigns each panel by slug. A custom image URL in the Learn editor overrides the illustration.
 
 ### [Homepage landscape](../public/valley-at-dawn.webp)
 
@@ -38,6 +57,10 @@ Create an ultra-wide panoramic fine-art landscape for the masthead of a Christia
 ### [Biblical Figures](../public/biblical-figures.webp)
 
 A perfectly square, high resolution 2048x2048 contact sheet of EIGHT beautiful wide fine art paintings for Bible story cards. Precise regular grid with TWO equal columns and FOUR equal rows, all 8 rectangular paintings in landscape format 2:1, full bleed edge to edge, absolutely zero gaps or borders between panels. Each is a small, evocative, traditional oil painting on linen, visible confident brush marks and softly scumbled light, timeless biblical world, rich forest green shadows and golden light. Focal points in the upper middle of each panel, lower edges in shadow. No typography, letters, labels, numbers or captions anywhere. Each of the 8 scenes MUST be visibly DIFFERENT. Row one left: Abraham, back view of one elderly robed traveller standing outside his desert tent looking up at the blue starry night. Row one right: Moses, a barefoot shepherd with a staff at a luminous burning bush on a rocky ochre mountain. Row two left: David, young shepherd seen from behind playing a small wooden lyre at dusk beside white sheep on rolling green hills. Row two right: Queen Esther in a rich lapis blue robe and gold crown viewed from behind approaching a vast Persian palace with red and gold columns. Row three left: Ruth in a rust-coloured shawl gathering sheaves of golden barley in the field in morning light. Row three right: Daniel kneeling alone in prayer by a tall open arched window in ancient Babylon looking over the city at sunset. Row four left: Joseph, robed Egyptian governor surveying abundant piles of grain and distant pyramids across the Nile. Row four right: Noah's large wooden ark grounded on the mountains as the water recedes with a single rainbow in the sky. All eight panels must be exactly equal in size. No frame or margins.
+
+### [New Testament witnesses](../public/new-testament.webp)
+
+The illustration brief called for six wide paintings in the style of the original gallery. The first row shows Mary Magdalene at the empty tomb and Peter lifting a fishing net. The middle row shows Paul on the road to Damascus and John mending a net. The last row shows Lydia listening by the river and Priscilla teaching with Aquila in a workshop.
 
 ### [Kingdom Messengers](../public/kingdom-messengers.webp)
 

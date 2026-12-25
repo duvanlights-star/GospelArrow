@@ -24,6 +24,85 @@ const figures: Person[] = [
   { name: "Daniel", dates: "Daniel 1–12", role: "Prophet in exile", summary: "Faithfulness and wisdom in a culture that did not share his convictions.", biography: ["Taken from Judah to Babylon, Daniel trained for service in the royal court. He asked permission for himself and three friends to eat vegetables and drink water for ten days so they could honour God in what they ate.", "When the king demanded an explanation of his dream, Daniel asked his friends to pray with him. After God revealed the mystery in a vision, Daniel thanked Him for giving them wisdom."], scriptures: ["Daniel 1:1–20", "Daniel 2:13–23", "Daniel 6:6–23", "Daniel 7:13–14"], videoId: "9cSC9uobtPM", videoTitle: "Daniel · An animated overview", videoSource: "BibleProject" },
   { name: "Joseph", dates: "Genesis 37–50", role: "Dreamer and reconciler", summary: "A life of betrayal, perseverance, wisdom, and forgiveness.", biography: ["Joseph’s brothers stripped him of his robe and threw him into a pit. Sold into slavery, he was taken far from his family to Egypt.", "After a false accusation, Joseph found himself in prison. Genesis tells us that God was with him there. The prison keeper came to trust Joseph with the care of the other prisoners."], scriptures: ["Genesis 37:18–28", "Genesis 39:7–23", "Genesis 41:25–49", "Genesis 45:1–15", "Genesis 50:15–21"], videoId: "F4isSyennFo", videoTitle: "Genesis 12–50 · An animated overview", videoSource: "BibleProject" },
   { name: "Noah", dates: "Genesis 6–9", role: "Faithful builder", summary: "A picture of obedience when faithfulness looked unusual.", biography: ["Genesis describes a world filled with violence. In the middle of that account we meet Noah, a man who walked with God.", "God warned Noah of a flood and gave him instructions for building an ark. Noah gathered food for his family and the creatures that would share their shelter."], scriptures: ["Genesis 6:5–22", "Genesis 8:13–22", "Genesis 9:8–17"], videoId: "GQI72THyO5I", videoTitle: "Genesis 1–11 · An animated overview", videoSource: "BibleProject" },
+  {
+    name: "Mary Magdalene",
+    dates: "Luke 8 and 24 · John 19–20",
+    role: "Follower of Jesus and witness to His resurrection",
+    summary: "Mary came to the tomb in tears and went to the disciples with news that she had seen Jesus alive.",
+    biography: [
+      "Luke introduces Mary Magdalene among the women who travelled with Jesus as He taught in towns and villages. Mary had experienced healing. Alongside Joanna, Susanna and others, she used what she had to support the work.",
+      "John places Mary near the cross when Jesus was crucified. Luke names her among the women who returned from the empty tomb and told the apostles what they had heard. The apostles struggled to believe them.",
+      "John’s Gospel lingers over one encounter. Mary stood outside the tomb weeping. She thought the man speaking to her was the gardener and asked where he had taken Jesus’ body. Then Jesus spoke her name. She turned and recognised her teacher.",
+      "Jesus sent Mary to His followers. She told them she had seen the Lord and passed on His message. As you read John 20, notice how much of Mary’s story we hear in her own words.",
+    ],
+    scriptures: ["Luke 8:1–3", "John 19:25–27", "Luke 24:1–12", "John 20:1–18"],
+  },
+  {
+    name: "Peter",
+    dates: "Mark 1 and 3 · Luke 22 · John 21 · Acts 2",
+    role: "Fisherman and apostle",
+    summary: "After denying Jesus three times, Peter heard a familiar invitation to follow Him.",
+    biography: [
+      "Simon and his brother Andrew were casting a net into the Sea of Galilee when Jesus called them. They left their nets to follow Him. Mark tells us that Jesus named Simon Peter and chose him as one of the twelve.",
+      "On the night of Jesus’ arrest, Peter followed at a distance. As he sat by a fire in the courtyard, he denied three times that he knew Jesus or belonged to His group. A cockerel crowed, Jesus turned to look at him and Peter went out in tears.",
+      "John’s Gospel describes another fire, this time by the water. After rising from the dead, Jesus shared bread and fish with His disciples. When they finished breakfast, He asked Peter three times about his love for Him. Each time He asked Peter to care for His flock.",
+      "Jesus called Peter to follow Him again. In Acts 2 we hear Peter telling a crowd that God had raised Jesus from the dead. How does the conversation by the second fire change the way you read the story of the first?",
+    ],
+    scriptures: ["Mark 1:16–20", "Mark 3:13–19", "Luke 22:54–62", "John 21:9–19", "Acts 2:32–41"],
+  },
+  {
+    name: "Paul",
+    dates: "Acts 9 and 13 · 1 Corinthians 15",
+    role: "Apostle and letter writer",
+    summary: "Paul once hunted down followers of Jesus. In Damascus, one of those followers welcomed him as a brother.",
+    biography: [
+      "Paul was also known as Saul. In Acts 9, Saul set out for Damascus intending to arrest people who followed Jesus. Near the city a light flashed around him. He fell to the ground and heard Jesus ask why he was persecuting Him.",
+      "Unable to see, Saul needed his companions to lead him into the city. Meanwhile, Jesus asked a disciple named Ananias to visit him. Ananias spoke openly to the Lord about the harm Saul had done.",
+      "Ananias went to the house, placed his hands on Saul and called him his brother. Saul regained his sight and was baptised. Soon he was telling people in the synagogues that Jesus is the Son of God.",
+      "The church in Antioch later sent Saul and Barnabas out to share the Gospel. As you read about their time on Cyprus, notice how Acts 13 begins to use the name Paul.",
+      "Writing to the church in Corinth, Paul counted himself among those who had seen the risen Jesus. He spoke frankly about persecuting the church and gave God’s grace the credit for the work he now did.",
+    ],
+    scriptures: ["Acts 9:1–22", "Acts 13:1–12", "1 Corinthians 15:1–11"],
+  },
+  {
+    name: "John son of Zebedee",
+    dates: "Mark 1 and 10 · Luke 9 · Acts 4 and 8",
+    role: "One of the twelve apostles",
+    summary: "John once wanted to call down fire on a Samaritan village. Later he went to Samaria to pray for new believers.",
+    biography: [
+      "John and his brother James were mending fishing nets with their father Zebedee nearby when Jesus called them. They left the boat and followed Him.",
+      "The brothers once asked Jesus for the seats on either side of Him in His glory. The other ten disciples were indignant. Jesus gathered them all and taught them that anyone who wanted to be great among them must serve the others.",
+      "Luke tells of a Samaritan village that declined to welcome Jesus on His way to Jerusalem. James and John asked whether they should call down fire on the village. Jesus rebuked them.",
+      "Later, John and Peter stood together before the council in Jerusalem and spoke about Jesus. When word reached Jerusalem that people in Samaria had received God’s message, the apostles sent the pair to pray for them. Read those two scenes in Samaria together. What has changed?",
+    ],
+    scriptures: ["Mark 1:16–20", "Mark 10:35–45", "Luke 9:51–56", "Acts 4:13–22", "Acts 8:14–17"],
+  },
+  {
+    name: "Lydia",
+    dates: "Acts 16",
+    role: "Trader and host in Philippi",
+    summary: "Lydia listened to Paul by a river. Her home became a place where believers could gather.",
+    biography: [
+      "Lydia came from Thyatira and traded in purple goods. Acts introduces her in Philippi, where Paul and his companions went outside the city on the Sabbath to look for a place of prayer. They sat down beside the river and spoke with the women gathered there.",
+      "Lydia already worshipped God. As she listened to Paul, the Lord opened her heart to his message. She and her household were baptised. Then she persuaded the travellers to come and stay at her house.",
+      "Lydia’s home appears again at the end of the chapter. After Paul and Silas were released from prison, they went there to meet and encourage other believers before leaving the city.",
+      "What difference might a familiar door and a welcome have made to those two travellers that day?",
+    ],
+    scriptures: ["Acts 16:11–15", "Acts 16:19–24", "Acts 16:35–40"],
+  },
+  {
+    name: "Priscilla",
+    dates: "Acts 18 · Romans 16 · 1 Corinthians 16",
+    role: "Teacher and co-worker of Paul",
+    summary: "Priscilla and Aquila welcomed Paul into their working life and helped a gifted speaker learn more about Jesus.",
+    biography: [
+      "Priscilla and her husband Aquila came to Corinth from Italy after the emperor Claudius ordered Jewish people to leave Rome. There they met Paul. The three shared the trade of tentmaking, and Paul stayed and worked with them.",
+      "The couple travelled with Paul to Ephesus. There they heard Apollos speaking in the synagogue. He knew the Scriptures well and taught about Jesus with enthusiasm, though he knew only about John’s baptism.",
+      "Priscilla and Aquila took Apollos aside and helped him understand God’s way more fully. When he went on to Achaia, believers there benefited from his teaching. Think of a time someone helped you see a familiar passage in a new light. What helped you listen?",
+      "In his letter to Rome, Paul greets Priscilla by the name Prisca. He thanks her and Aquila for risking their lives for him. His letters also tell us that a church gathered in their home.",
+    ],
+    scriptures: ["Acts 18:1–4", "Acts 18:18–19", "Acts 18:24–28", "Romans 16:3–5", "1 Corinthians 16:19"],
+  },
 ];
 
 const messengers: Person[] = [
@@ -135,6 +214,12 @@ const characterThemes: Record<string, string> = {
   Daniel: "Faithfulness in exile",
   Joseph: "Perseverance through suffering",
   Noah: "Obedience before the outcome",
+  "Mary Magdalene": "When Jesus called her by name",
+  Peter: "A second call to follow",
+  Paul: "Grace on the road to Damascus",
+  "John son of Zebedee": "Learning to serve",
+  Lydia: "An open heart and an open home",
+  Priscilla: "Teaching through conversation",
   "Gladys Aylward": "Compassion in action",
   "Billy Graham": "Clarity in proclaiming Christ",
   "Corrie ten Boom": "Courage to forgive",
@@ -154,6 +239,12 @@ const missions: Record<string, string> = {
   Daniel: "To remain faithful to God in exile while serving wisely in public life and bearing witness to the lasting rule of God.",
   Joseph: "To preserve life during famine and turn a story of betrayal into an opportunity for truth, reconciliation, and mercy.",
   Noah: "To walk with God in a corrupt generation, obey His warning, and become a sign of preservation and covenant mercy.",
+  "Mary Magdalene": "To tell the disciples that she had seen the risen Jesus and share the message He gave her.",
+  Peter: "To care for the people Jesus entrusted to him and bear witness to the resurrection.",
+  Paul: "To carry the news of Jesus to people across nations and help new churches grow in faith.",
+  "John son of Zebedee": "To tell others what he had seen and heard with Jesus, and to pray for those receiving the Gospel.",
+  Lydia: "To welcome those who brought the good news of Jesus to Philippi and make room for fellow believers.",
+  Priscilla: "To help others understand the way of God and make a home for a community of believers.",
   "Gladys Aylward": "To carry the Gospel through practical compassion by serving, protecting, and leading vulnerable children and families in China.",
   "Billy Graham": "To proclaim Jesus Christ clearly and widely, inviting people to repentance and faith while keeping the message greater than the messenger.",
   "Corrie ten Boom": "To protect people targeted by persecution and later testify that Christ can sustain suffering and teach the difficult work of forgiveness.",
@@ -178,7 +269,7 @@ export function defaultLearnPeople(kind: "figures" | "messengers"): LearnPersonC
   }));
 }
 
-type ChapterId = "gospel" | "spirit" | "kingdom";
+type ChapterId = "gospel" | "spirit" | "kingdom" | "resurrection" | "neighbour" | "prayer";
 
 type Chapter = Omit<LearnLessonContent, "slug" | "sortOrder"> & { reflection: string };
 
@@ -278,6 +369,102 @@ const chapters: Record<ChapterId, Chapter> = {
     scripture: ["Matthew 6:19–34", "1 John 2:15–17", "Romans 12:1–15", "2 Corinthians 4:16–18", "Revelation 21:1–5"],
     reflection: "As you hear Jesus speak about food and clothing, what help could you offer or ask for this week?",
     prayer: "Father, You know what I need today. Help me to trust You, receive help with gratitude and share what I have with others.",
+  },
+  resurrection: {
+    label: "The Resurrection",
+    kicker: "Chapter four · Easter morning",
+    title: "What the women found at the tomb",
+    introduction: "Early in the morning, a group of women set out with spices they had prepared for Jesus’ body. By the time they returned, they had a message for His friends. Follow the women through Luke’s account of that first Easter morning.",
+    sections: [
+      {
+        heading: "The spices they carried",
+        paragraphs: [
+          "At the end of Luke 23, the women from Galilee watch as Joseph of Arimathea lays Jesus’ body in a tomb. They go home to prepare spices and ointments, then rest on the Sabbath. Their preparations tell us what they expect to find when they return.",
+          "At dawn the stone has been rolled away. The women step inside and find the body gone. Luke describes their confusion and then their fear as two men in dazzling clothes stand beside them.",
+        ],
+      },
+      {
+        heading: "A message they remember",
+        paragraphs: [
+          "The men tell the women that Jesus has risen. They remind them that in Galilee Jesus told them He would be handed over, crucified and raised on the third day. In verse 8 the women remember His words. They turn back to tell the others.",
+          "Luke names Mary Magdalene, Joanna and Mary the mother of James, and tells us other women were with them. The apostles dismiss their account. Peter runs to the tomb, sees the linen strips and goes home still wondering. Where do you recognise your own response in this story?",
+        ],
+      },
+      {
+        heading: "A hope that reaches beyond death",
+        paragraphs: [
+          "Later in the chapter, Jesus stands among His followers. They are frightened, so He shows them His hands and feet and eats in front of them. The Jesus who died on the cross is alive. He sends His friends to carry the news of forgiveness to people of every nation.",
+          "In 1 Corinthians 15, Paul compares Christ’s resurrection to the first part of a harvest. More will follow. Those who belong to Christ share the hope of being raised when He returns. If you are grieving, you can bring both your sorrow and your questions to Him.",
+        ],
+      },
+    ],
+    scripture: ["Luke 24:1–12", "Luke 23:44–56", "John 20:11–18", "Luke 24:36–49", "1 Corinthians 15:12–23"],
+    reflection: "Peter went home wondering. If you could walk with him that morning, what would you want to ask or tell him?",
+    prayer: "Risen Jesus, meet me in my questions. Help me to trust Your promise of life and to sit patiently with those who grieve.",
+  },
+  neighbour: {
+    label: "Love Your Neighbour",
+    kicker: "Chapter five · Mercy in practice",
+    title: "Who stopped on the road to Jericho?",
+    introduction: "A man who knows God’s law asks Jesus who counts as his neighbour. Jesus tells him about a wounded traveller and three people who see him. Listen for the way Jesus changes the question.",
+    sections: [
+      {
+        heading: "Two commands the man already knows",
+        paragraphs: [
+          "The conversation begins with a question about eternal life. Jesus invites the man to say what he reads in the law. His answer brings together two commands from Israel’s Scriptures. Deuteronomy calls people to love God with their whole being. Leviticus calls them to love their neighbour as themselves.",
+          "Jesus affirms the answer and asks the man to live it out. The man wants to justify himself, so he asks where the responsibility to love begins and ends. Jesus takes him to a road between Jerusalem and Jericho.",
+        ],
+      },
+      {
+        heading: "The person who comes near",
+        paragraphs: [
+          "Robbers have stripped a traveller, beaten him and left him close to death. A priest and then a Levite see him. Both cross to the other side. Jesus leaves their reasons unstated. A Samaritan sees the same man and feels compassion.",
+          "Why might a Samaritan surprise Jesus’ listeners? In John 4, a Samaritan woman is astonished that Jesus, a Jewish man, would ask her for water. Here Jesus makes a Samaritan the person whose mercy the expert in the law is invited to imitate.",
+        ],
+      },
+      {
+        heading: "What mercy costs",
+        paragraphs: [
+          "Read verses 34–35 slowly. The Samaritan uses his supplies to dress the wounds, gives the man a ride and spends time caring for him at an inn. He pays the innkeeper to continue that care and offers to cover any extra expense when he returns.",
+          "At the end Jesus asks which traveller acted as a neighbour to the injured man. The answer turns on mercy. Think of someone whose need you have noticed. You might ask what would help, offer a lift or invite another person to share the work.",
+        ],
+      },
+    ],
+    scripture: ["Luke 10:25–37", "Deuteronomy 6:4–9", "Leviticus 19:15–18", "John 4:7–10", "1 John 3:16–18"],
+    reflection: "Whose need have you been tempted to walk past, and what is one act of mercy you could offer this week?",
+    prayer: "Jesus, open my eyes to the person in front of me. Give me the courage to come near, the humility to listen and the patience to follow through.",
+  },
+  prayer: {
+    label: "Learning to Pray",
+    kicker: "Chapter six · The Lord’s Prayer",
+    title: "When you wonder what to say to God",
+    introduction: "One of Jesus’ disciples once asked Him to teach them to pray. If you have ever sat in silence wondering how to begin, you are in good company. In Matthew’s Gospel, Jesus gives His followers words they can use together or alone.",
+    sections: [
+      {
+        heading: "A quiet place to begin",
+        paragraphs: [
+          "Jesus describes people choosing a busy street corner so others will notice them praying. Then He invites His listeners to imagine a room with the door closed. Who is listening there? The Father who sees them in private already knows what they need.",
+          "Jesus also warns against trying to win a hearing by piling up words. Later, in the garden of Gethsemane, Jesus Himself returns to the same words in prayer. You can bring a concern to God again, even when you have nothing new to say.",
+        ],
+      },
+      {
+        heading: "From God’s Kingdom to today’s bread",
+        paragraphs: [
+          "Read verses 9–10 aloud if you can. The prayer begins with our Father. We ask that people honour His name, that His Kingdom come and that His will shape life here on earth. Pause over one situation where you long to see that happen.",
+          "Then Jesus teaches us to ask for bread for today. Notice the word ‘us’. Even behind a closed door we can pray with someone else’s hunger in mind. Name one need of your own and one need of a neighbour.",
+        ],
+      },
+      {
+        heading: "Forgiveness and help",
+        paragraphs: [
+          "The prayer moves from bread to debts. In verses 14–15 Jesus speaks about forgiving people who have wronged us. We can name the harm we have done, ask for mercy and tell God honestly where forgiving someone feels difficult. You can pray about forgiveness while keeping boundaries that protect you.",
+          "Jesus also teaches us to ask for help when we face temptation and evil. If the words run out, pause there. Paul writes in Romans 8 that the Holy Spirit helps us in our weakness and prays for us when we struggle to pray.",
+        ],
+      },
+    ],
+    scripture: ["Matthew 6:5–13", "Luke 11:1–4", "Matthew 6:14–15", "Matthew 26:36–44", "Romans 8:26–27"],
+    reflection: "Which line of the Lord’s Prayer speaks most directly to your life today, and how would you put it in your own words?",
+    prayer: "Father, You know what I need. Help me to speak honestly with You, to remember my neighbours and to follow Your will today.",
   },
 };
 

@@ -8,7 +8,7 @@ function ChapterIndex({ lessons, current }: { lessons: LearnLessonContent[]; cur
   return (
     <nav aria-label="Good News chapters" className="self-start @4xl:sticky @4xl:top-24 @4xl:col-start-2 @4xl:row-start-1">
       <p className="mb-3 hidden text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase @4xl:block">Chapters</p>
-      <ol className="grid grid-cols-[repeat(auto-fit,minmax(30%,1fr))] gap-1 rounded-xl border border-white/10 bg-[var(--bg-secondary)] p-1 @4xl:grid-cols-1 @4xl:p-2">
+      <ol className="grid grid-cols-2 @sm:grid-cols-3 gap-1 rounded-xl border border-white/10 bg-[var(--bg-secondary)] p-1 @4xl:grid-cols-1 @4xl:p-2">
         {lessons.map((lesson, index) => (
           <li key={lesson.slug}>
             <Link
@@ -63,7 +63,7 @@ export function GoodNewsLibrary({ lessons, lessonSlug }: LibraryProps) {
   return (
     <div className="grid gap-6 [overflow-wrap:anywhere] @4xl:grid-cols-[minmax(0,1fr)_16rem] @4xl:gap-10 @5xl:gap-16">
       <ChapterIndex lessons={lessons} current={chapter.slug} />
-      <article id="lesson" tabIndex={-1} className="min-w-0 scroll-mt-24 @4xl:col-start-1 @4xl:row-start-1">
+      <article key={chapter.slug} id="lesson" tabIndex={-1} className="min-w-0 scroll-mt-24 @4xl:col-start-1 @4xl:row-start-1">
         <header>
           {lessonSlug && lessonSlug !== chapter.slug && (
             <p role="status" className="mb-4 text-sm text-[var(--text-secondary)]">That chapter is unavailable. Showing the first chapter instead.</p>

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { XMLParser, XMLValidator } from "fast-xml-parser";
 import assert from "node:assert/strict";
 
 const baseUrl = process.env.GOSPEL_ARROW_BASE_URL ?? "http://localhost:3000";
@@ -85,7 +86,7 @@ test("Learn renders published chapters and honours direct links before hydration
     return;
   }
   assert.equal(chapters.filter(link => link.includes('aria-current="page"')).length, 1);
-  for (const link of chapters.slice(0, 3)) {
+  for (const link of chapters.slice(0, 6)) {
     const path = link.match(/\bhref="(\/learn\?lesson=[a-z0-9-]+)"/)?.[1];
     assert.ok(path, "Missing lesson URL");
     const reading = await publicContent(path);
@@ -116,6 +117,60 @@ for (const section of ["figures", "messengers"]) {
       `No current link for ${path}`);
   });
 }
+
+test("the sitemap contains well-formed XML and usable plan links", async () => {
+  const sitemap = await publicContent("/sitemap.xml");
+  assert.equal(XMLValidator.validate(sitemap), true);
+  const links = new XMLParser().parse(sitemap).urlset.url.map(item => new URL(item.loc));
+  for (const slug of ["meet-jesus", "follow-jesus"]) {
+    assert.ok(links.some(link => link.pathname === "/learn" && link.searchParams.get("section") === "plans"
+      && link.searchParams.get("plan") === slug && link.searchParams.get("day") === "1"), "Unusable plan URL " + slug);
+  }
+});
+
+test("the homepage and daily devotional share a date and a verse", async () => {
+  const [home, daily] = await Promise.all([publicContent("/"), publicContent("/learn?section=daily")]);
+  assert.ok(home.includes('href="/learn?section=daily"'));
+  const time = daily.match(/<time datetime="(\d{4}-\d\d-\d\d)"/i)?.[1];
+  const verse = daily.match(/<blockquote\b[^>]*>([^<]+)<\/blockquote>/)?.[1];
+  assert.ok(time && home.includes(time), "Missing or inconsistent date");
+  assert.ok(verse && home.includes(verse), "Today's verse should match the homepage");
+  for (const text of ["Reflection", "Put it into practice", "A prayer", "World English Bible", "<summary", "<sup"]) {
+    assert.ok(daily.includes(text), "Missing devotional element " + text);
+  }
+});
+
+test("plan links and reading navigation work from the first day through the last", async () => {
+  const plans = await publicContent("/learn?section=plans");
+  for (const [slug, days] of [["meet-jesus", 7], ["follow-jesus", 30]]) {
+    const route = "/learn?section=plans&plan=" + slug + "&day=";
+    const dayLinks = Array.from({ length: days }, (_, i) => (route + (i + 1)).replaceAll("&", "&amp;"));
+    for (const href of dayLinks) assert.ok(plans.includes('href="' + href + '"'), "Missing plan day " + href);
+    for (const n of [1, 2, days]) {
+      const reading = await publicContent(route + n);
+      assert.ok(reading.includes('aria-current="page"') && reading.includes("Put it into practice"));
+      assert.ok(reading.includes("<summary") && reading.includes("<sup"), "Missing full passage");
+      const nav = reading.match(/<nav aria-label="Previous and next readings"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+      assert.ok(nav, "Missing plan navigation");
+      assert.equal(nav.includes('rel="prev"'), n > 1);
+      assert.equal(nav.includes('rel="next"'), n < days);
+      if (n > 1) assert.ok(nav.includes(dayLinks[n - 2]));
+      if (n < days) assert.ok(nav.includes(dayLinks[n]));
+      if (n === 7 && slug === "meet-jesus") assert.ok(nav.includes("follow-jesus&amp;day=8"));
+    }
+  }
+  for (const tail of ["plan=missing", "plan=meet-jesus&day=8", "plan=follow-jesus&day=1&day=2"]) {
+    const body = await publicContent("/learn?section=plans&" + tail);
+    assert.ok(body.includes("That reading is unavailable") && body.includes("Start ") && body.includes("Meet Jesus"));
+  }
+});
+
+test("the expanded Bible library serves the New Testament illustrations", async () => {
+  const response = await fetch(new URL("/new-testament.webp", baseUrl));
+  assert.equal(response.status, 200);
+  assert.ok(response.headers.get("content-type")?.startsWith("image/webp"));
+  assert.equal(Buffer.from(await response.arrayBuffer()).toString("ascii", 8, 12), "WEBP");
+});
 
 test("public pages include launch security headers", async () => {
   const response = await fetch(new URL("/", baseUrl));

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 const places = [
   { title: "Discover", href: "/discover", description: "Explore the talent showcase, personal testimonies, and Christian News Feed." },
-  { title: "Learn", href: "/learn", description: "Explore Biblical Figures, Kingdom Messengers, and lessons for reflection." },
+  { title: "Learn", href: "/learn", description: "Read a daily devotional, follow a Bible reading plan or explore the lives of Biblical Figures and Kingdom Messengers." },
   { title: "Community", href: "/community", description: "Join Fellowship Chat for prayer, conversation, and encouragement." },
 ] as const;
 

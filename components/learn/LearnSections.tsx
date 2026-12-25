@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { GoodNewsLibrary } from "@/components/learn/GoodNewsLibrary";
+import { DailyDevotional, ReadingPlans } from "@/components/learn/Devotional";
 import { HistoryGallery } from "@/components/learn/HistoryGallery";
 import { Spinner } from "@/components/ui/Spinner";
 import { mergePublishedLearnContent, type LearnContentRow } from "@/lib/learn/content";
@@ -9,14 +10,19 @@ import { createClient } from "@/lib/supabase/server";
 
 const sections = {
   "good-news": { label: "The Good News", kind: "lesson" },
+  daily: { label: "Daily devotional" },
+  plans: { label: "Reading plans" },
   figures: { label: "Biblical Figures", kind: "figure", description: "Meet people in the Bible and read the passages that tell their stories." },
   messengers: { label: "Kingdom Messengers", kind: "messenger", description: "Discover how Christians through history have served their neighbours and shared the good news of Jesus." },
 } as const;
 
 type Section = keyof typeof sections;
-type LearnProps = { activeSection: Section; lessonSlug?: string };
+type LearnProps = { activeSection: Section; lessonSlug?: string; plan?: string | string[]; day?: string | string[] };
 
-async function LearnContent({ activeSection, lessonSlug }: LearnProps) {
+async function LearnContent({ activeSection, lessonSlug, plan, day }: LearnProps) {
+  if (activeSection === "daily") return <DailyDevotional />;
+  if (activeSection === "plans") return <ReadingPlans plan={plan} day={day} />;
+
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("get_published_learn_content", {
     requested_kind: sections[activeSection].kind,
@@ -38,27 +44,27 @@ async function LearnContent({ activeSection, lessonSlug }: LearnProps) {
   );
 }
 
-export function LearnSections({ activeSection, lessonSlug }: LearnProps) {
-  // Keep the chapter in the URL while exploring either gallery.
+export function LearnSections({ activeSection, lessonSlug, plan, day }: LearnProps) {
+  // Keep the chapter in the URL while exploring the other sections.
   const lesson = lessonSlug ? { lesson: lessonSlug } : {};
 
   return (
     <div className="@container">
-      <div className={activeSection === "good-news" ? "mx-auto max-w-[45rem] @4xl:max-w-[65rem]" : ""}>
-        <nav aria-label="Learn sections" className="mb-5 grid grid-cols-3 border-b border-white/15 @lg:mb-8 @lg:flex @lg:gap-8">
+      <div className={activeSection !== "figures" && activeSection !== "messengers" ? "mx-auto max-w-[45rem] @4xl:max-w-[65rem]" : ""}>
+        <nav aria-label="Learn sections" className="mb-5 grid grid-cols-6 gap-x-1 border-b border-white/15 @2xl:mb-8 @2xl:flex @2xl:justify-between @4xl:justify-start @4xl:gap-8">
           {(Object.keys(sections) as Section[]).map((section) => (
             <Link
               key={section}
               href={{ pathname: "/learn", query: section === "good-news" ? lesson : { section, ...lesson } }}
               aria-current={activeSection === section ? "page" : undefined}
-              className="flex min-h-12 items-center justify-center border-b-2 border-transparent px-0.5 py-2 text-center text-xs leading-5 font-semibold text-balance text-[var(--text-secondary)] transition-colors hover:text-white aria-[current=page]:border-[var(--accent)] aria-[current=page]:text-[var(--accent-hover)] @sm:text-sm @lg:pb-3 @2xl:text-base"
+              className="col-span-2 flex min-h-12 items-center justify-center border-b-2 border-transparent px-0.5 py-2 text-center text-xs leading-5 font-semibold text-balance text-[var(--text-secondary)] [&:nth-last-child(-n+2)]:col-span-3 transition-colors hover:text-white aria-[current=page]:border-[var(--accent)] aria-[current=page]:text-[var(--accent-hover)] @sm:text-sm @2xl:pb-3 @4xl:text-base"
             >
               {sections[section].label}
             </Link>
           ))}
         </nav>
         <Suspense fallback={<Spinner label={`Loading ${sections[activeSection].label}`} className="mt-6 text-[var(--accent)]" />}>
-          <LearnContent activeSection={activeSection} lessonSlug={lessonSlug} />
+          <LearnContent activeSection={activeSection} lessonSlug={lessonSlug} plan={plan} day={day} />
         </Suspense>
       </div>
     </div>

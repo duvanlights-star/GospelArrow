@@ -2,18 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createClient } from '@supabase/supabase-js';
-import ts from 'typescript';
-
-// Compile TypeScript in memory, mapping any local imports to compiled modules.
-async function moduleUrl(path, imports = {}) {
-  let source = await readFile(new URL(path, import.meta.url), 'utf8');
-  for (const [specifier, url] of Object.entries(imports)) source = source.replaceAll(specifier, url);
-  const { outputText } = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } });
-  return `data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`;
-}
-async function loadModule(path, imports) {
-  return import(await moduleUrl(path, imports));
-}
+import { loadModule, moduleUrl } from './load-module.mjs';
 
 const { effectiveAccountStatus } = await loadModule('../lib/account/status.ts');
 const activityUrl = await moduleUrl('../lib/posts/activity.ts');
@@ -40,6 +29,13 @@ const learnUrl = await moduleUrl('../lib/learn/content.ts');
 const learnContent = await import(learnUrl);
 const { defaultLearnLessons, defaultLearnPeople } = await loadModule('../lib/learn/defaults.ts', { '@/lib/learn/content': learnUrl });
 const { scriptureHref, featuredVerses } = await loadModule('../lib/learn/scripture.ts');
+const devotionUrl = await moduleUrl('../lib/learn/devotions.ts');
+const { devotions, readingPlans } = await import(devotionUrl);
+const { dailyReading, planReading, planHref } = await loadModule('../lib/learn/reading-schedule.ts', { '@/lib/learn/devotions': devotionUrl });
+const webText = await readFile(new URL('../lib/learn/web-readings.json', import.meta.url), 'utf8');
+const { getPassage, devotionVerse } = await loadModule('../lib/learn/readings.ts', {
+  '@/lib/learn/web-readings.json': 'data:text/javascript;base64,' + Buffer.from('export default ' + webText).toString('base64'),
+});
 const now = Date.parse('2026-09-20T12:00:00Z');
 
 test('sign-in keeps local destinations and falls back safely for invalid or recursive destinations', () => {
@@ -295,7 +291,7 @@ test('Scripture links preserve passage ranges and keep editorial text inside the
 
 test('each introductory lesson pairs a reflection with a verse from its opening passage', () => {
   const lessons = defaultLearnLessons();
-  for (const slug of ['gospel', 'spirit', 'kingdom']) {
+  for (const slug of ['gospel', 'spirit', 'kingdom', 'resurrection', 'neighbour', 'prayer']) {
     const lesson = lessons.find(item => item.slug === slug);
     assert.ok(lesson?.reflection?.trim(), `Missing reflection for ${slug}`);
     const [passage] = lesson.scripture;
@@ -306,8 +302,87 @@ test('each introductory lesson pairs a reflection with a verse from its opening 
     const [, chapter, first, last] = range;
     const [source, verse] = quote.verse.split(':');
     assert.equal(source, chapter);
+    assert.ok(getPassage(passage)?.some(v => v.number === verse && v.text.includes(quote.text)), quote.verse);
     assert.ok(Number(verse) >= Number(first) && Number(verse) <= Number(last), `${quote.verse} is outside ${passage}`);
   }
+});
+
+test('every curated passage has exactly the referenced verses and preserves its order', () => {
+  const people = [...defaultLearnPeople('figures'), ...defaultLearnPeople('messengers')];
+  const references = new Set([
+    ...defaultLearnLessons().flatMap(lesson => lesson.scripture),
+    ...people.flatMap(person => person.scriptures),
+    ...devotions.map(day => day.passage),
+  ]);
+  assert.equal(references.size, Object.keys(JSON.parse(webText)).length);
+  for (const reference of references) {
+    const verses = getPassage(reference);
+    assert.ok(verses?.length > 0 && verses.every(v => v.text.trim().length && !v.text.includes('\uFFFD')), reference);
+    assert.equal(getPassage(' ' + reference.replace('–', '-') + ' '), verses);
+    const numbers = verses.map(v => v.number);
+    if (reference === '2 Samuel 11–12') {
+      assert.deepEqual(numbers, [27, 31].flatMap((len, i) => Array.from({ length: len }, (_, j) => (11 + i) + ':' + (j + 1))));
+    } else {
+      const match = /:(\d+)(?:–(\d+))?$/.exec(reference);
+      assert.ok(match || reference === 'Psalm 51', 'Add an expected verse count for ' + reference);
+      const start = match ? Number(match[1]) : 1;
+      const end = match ? Number(match[2] ?? match[1]) : 19;
+      assert.deepEqual(numbers, Array.from({ length: end - start + 1 }, (_, i) => String(start + i)), reference);
+    }
+  }
+  for (const ref of ['John 3:1–999', 'constructor', '__proto__', '']) assert.equal(getPassage(ref), undefined);
+});
+
+test('the resurrection lesson and six New Testament witnesses retain distinct stories and sources', () => {
+  const resurrection = defaultLearnLessons().find(lesson => lesson.slug === 'resurrection');
+  assert.equal(resurrection.scripture[0], 'Luke 24:1–12');
+  assert.match(resurrection.sections.flatMap(section => section.paragraphs).join(' '), /Mary Magdalene/);
+  const figures = defaultLearnPeople('figures');
+  assert.equal(new Set(figures.map(figure => figure.slug)).size, figures.length);
+  for (const slug of ['mary-magdalene', 'peter', 'paul', 'john-son-of-zebedee', 'lydia', 'priscilla']) {
+    const person = figures.find(figure => figure.slug === slug);
+    assert.ok(person && [...person.biography, ...person.additions].filter(p => p.trim()).length >= 3 && person.scriptures.length >= 3, slug);
+  }
+});
+
+test('devotionals follow a continuous UTC cycle through leap days and year boundaries', () => {
+  assert.equal(devotions.length, 30);
+  for (const field of ['slug', 'passage', 'reflection', 'action', 'prayer']) {
+    assert.equal(new Set(devotions.map(item => item[field])).size, 30, field);
+  }
+  for (const item of devotions) {
+    assert.ok(item.title && item.action && item.reflection && item.prayer);
+    const verse = devotionVerse(item);
+    const range = item.endVerse ? item.verse + '–' + item.endVerse : String(item.verse);
+    assert.ok(verse?.text && verse.verse.endsWith(':' + range), item.passage);
+    assert.ok(!/[,;:]$/.test(verse.text), 'Include the rest of the sentence for ' + item.passage);
+  }
+  for (const start of ['2028-02-25', '2026-12-25']) {
+    const dates = Array.from({ length: 31 }, (_, i) => new Date(Date.parse(start) + i * 86400000));
+    const days = dates.map(date => dailyReading(date));
+    assert.equal(new Set(days.slice(0, 30).map(day => day.devotion.slug)).size, 30);
+    assert.equal(days[30].devotion.slug, days[0].devotion.slug);
+    assert.equal(days[0].date, start);
+    assert.deepEqual(days[0], dailyReading(new Date(start + 'T23:59:59.999Z')));
+  }
+});
+
+test('both plans have stable links for every day and reject out-of-range or ambiguous input', () => {
+  assert.deepEqual(readingPlans.map(plan => plan.days.length), [7, 30]);
+  assert.deepEqual(readingPlans[0].days, readingPlans[1].days.slice(0, 7));
+  for (const plan of readingPlans) {
+    assert.equal(planReading(plan.slug)?.number, 1);
+    plan.days.forEach((devotion, i) => {
+      const { query } = planHref(plan, i + 1);
+      const reading = planReading(query.plan, String(query.day));
+      assert.equal(reading?.devotion.slug, devotion.slug);
+    });
+    for (const day of ['', '0', '-1', '1.5', ['1', '2'], '1x', '2e1', String(plan.days.length + 1)]) {
+      assert.equal(planReading(plan.slug, day), null);
+    }
+  }
+  assert.equal(planReading('missing', '1'), null);
+  assert.equal(planReading(['meet-jesus'], '1'), null);
 });
 
 test('built-in figures and messengers each have distinct Scripture readings', () => {

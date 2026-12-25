@@ -3,6 +3,8 @@ import Image from "next/image";
 import { Suspense } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
+import { dailyReading } from "@/lib/learn/reading-schedule";
+import { devotionVerse } from "@/lib/learn/readings";
 import { StoryArtwork } from "@/components/learn/StoryArtwork";
 import { CommunityPostCard } from "@/components/posts/CommunityPostCard";
 import { createClient } from "@/lib/supabase/server";
@@ -41,6 +43,31 @@ function Arrow() {
     <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" className="h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1">
       <path d="M4 12h16M13 5l7 7-7 7" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
+  );
+}
+
+function TodayInScripture() {
+  const { devotion, date, dateLabel } = dailyReading();
+  const verse = devotionVerse(devotion);
+  return (
+    <section className="mt-5 grid items-center gap-3 rounded-2xl border border-[var(--accent)]/25 bg-gradient-to-r from-[#2f2c1c] via-[#242819] to-[#1b231a] px-5 py-5 @lg:px-7 @4xl:grid-cols-[1fr_auto] @4xl:gap-8" aria-labelledby="daily-reading">
+      <div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <h2 id="daily-reading" className="inline-flex items-center gap-2 text-xs font-bold tracking-[0.14em] text-[var(--accent-hover)] uppercase">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" className="h-5 w-5">
+              <path d="M2 17h20M6 17a6 6 0 0 1 12 0M12 3v3M4 8l2 2m12 0 2-2M6 21h12" />
+            </svg>
+            Today in Scripture
+          </h2>
+          <time dateTime={date} className="text-xs text-[var(--text-secondary)]">{dateLabel}</time>
+        </div>
+        <p className="mt-3 max-w-3xl font-serif text-xl leading-relaxed text-[var(--cream)] @lg:text-2xl">{verse?.text ?? devotion.title}</p>
+        <p className="mt-2 text-sm text-[var(--text-secondary)]">{verse?.verse ?? devotion.passage} · World English Bible</p>
+      </div>
+      <Link href="/learn?section=daily" className="group inline-flex min-h-11 items-center gap-2 justify-self-start text-sm font-bold text-[var(--accent-hover)] hover:text-white">
+        Read today’s devotional <Arrow />
+      </Link>
+    </section>
   );
 }
 
@@ -92,6 +119,8 @@ export default function HomePage() {
             </Link>
           ))}
         </nav>
+
+        <TodayInScripture />
 
         <Suspense fallback={<p role="status" className="py-8 text-sm text-[var(--text-secondary)]">Loading gifts and testimonies…</p>}>
           <HomePosts />

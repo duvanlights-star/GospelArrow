@@ -18,6 +18,10 @@ const sections: { id: string; title: string; questions: { id: string; question: 
         answer: <p>You can browse public content without an account. <Link href="/login" className={answerLink}>Sign in with Google</Link> to submit a talent or testimony, comment, react, or participate in Fellowship Chat when those features are available to your account. If you already have an account, choose the same Google account you used before. If you cancelled the sign-in, return to GospelArrow and select “Continue with Google” again.</p>,
       },
       {
+        id: "bible-reading", question: "Where can I start reading the Bible?",
+        answer: <p>Try <Link href="/learn?lesson=gospel" className={answerLink}>The Gospel</Link> or the seven-day <Link href="/learn?section=plans&plan=meet-jesus&day=1" className={answerLink}>Meet Jesus plan</Link>. Select a passage to read it here in the World English Bible. For a shorter visit, open <Link href="/learn?section=daily" className={answerLink}>today’s devotional</Link>. You can bookmark any plan day in your browser without signing in.</p>,
+      },
+      {
         id: "talent-rise", question: "How is Talent Rise different from the talent showcase?",
         answer: <p>The <Link href="/talents" className={answerLink}>talent showcase</Link> contains approved work shared on GospelArrow. <a href="/talent" className={answerLink}>Talent Rise</a> is a separate creative-community preview: its posts, comments, and follows stay in your browser, are not shared with other visitors, and do not use your GospelArrow account. Its sample creators are fictional.</p>,
       },
