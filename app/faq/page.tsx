@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { communityConfig } from "@/lib/discord/community";
 import { AppShell } from "@/components/layout/AppShell";
 
 export const metadata: Metadata = {
   title: "Frequently asked questions",
-  description: "Quick answers about GospelArrow sign-in, posting approval, Fellowship Chat, Discord, and the Talent Rise preview.",
+  description: "Quick answers about GospelArrow sign-in, posting approval, Fellowship Chat and the Talent Rise preview.",
 };
 
 const answerLink = "font-semibold text-[var(--accent-hover)] underline underline-offset-4 hover:text-white";
@@ -14,7 +15,7 @@ const sections: { id: string; title: string; questions: { id: string; question: 
     id: "getting-started", title: "Getting started", questions: [
       {
         id: "sign-in", question: "Do I need an account, and how do I sign in?",
-        answer: <p>You can browse public content without an account. <Link href="/login" className={answerLink}>Sign in with Google</Link> to submit a talent or testimony, comment, react, or participate in Fellowship Chat when those features are available to your account. You do not need a Discord account to use the website chat.</p>,
+        answer: <p>You can browse public content without an account. <Link href="/login" className={answerLink}>Sign in with Google</Link> to submit a talent or testimony, comment, react, or participate in Fellowship Chat when those features are available to your account. If you already have an account, choose the same Google account you used before. If you cancelled the sign-in, return to GospelArrow and select “Continue with Google” again.</p>,
       },
       {
         id: "talent-rise", question: "How is Talent Rise different from the talent showcase?",
@@ -41,12 +42,12 @@ const sections: { id: string; title: string; questions: { id: string; question: 
   {
     id: "chat-and-help", title: "Chat and help", questions: [
       {
-        id: "fellowship-chat", question: "Is Fellowship Chat part of Discord?",
-        answer: <p>No. Fellowship Chat is GospelArrow’s own text chat inside the <Link href="/community" className={answerLink}>Community Forum</Link>. Use your Google sign-in to join the conversation. The optional Discord links are for gatherings, voice rooms, and topic channels hosted separately.</p>,
+        id: "fellowship-chat", question: "How do I join Fellowship Chat?",
+        answer: <p>Open the <Link href="/community" className={answerLink}>Community Forum</Link> and sign in with Google. You can read and join the conversation right here on GospelArrow. Other members can read what you share, so keep private details out of chat.</p>,
       },
       {
         id: "discord-sign-in", question: "Why does a voice-room link ask me to sign in to Discord?",
-        answer: <p>Voice-room links open Discord, not an embedded GospelArrow call. Discord has its own account, server membership, and microphone controls. Your Google sign-in here does not sign you in to Discord. You can leave Discord separate and continue using Fellowship Chat on GospelArrow.</p>,
+        answer: <p>Voice-room links open Discord in a separate tab. Discord has its own account, server membership, and microphone controls. Your Google sign-in here does not sign you in to Discord. You can leave Discord separate and continue using Fellowship Chat on GospelArrow.</p>,
       },
       {
         id: "report-and-contact", question: "How do I report a concern or get help?",
@@ -57,6 +58,7 @@ const sections: { id: string; title: string; questions: { id: string; question: 
 ];
 
 export default function FaqPage() {
+  const { rooms } = communityConfig(process.env);
   return <AppShell><article className="mx-auto max-w-3xl">
     <header>
       <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">A little help</p>
@@ -66,7 +68,7 @@ export default function FaqPage() {
     </header>
     <div className="mt-8 space-y-8">{sections.map((section) => <section key={section.id} id={section.id} aria-labelledby={`${section.id}-title`} className="scroll-mt-24">
       <h2 id={`${section.id}-title`} className="mb-3 text-lg font-bold">{section.title}</h2>
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--bg-secondary)]">{section.questions.map((item) => <details key={item.id} id={item.id} open={item.id === "sign-in"} className="group scroll-mt-24 border-b border-white/10 last:border-b-0">
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[var(--bg-secondary)]">{section.questions.filter(item => item.id !== "discord-sign-in" || rooms.length > 0).map((item) => <details key={item.id} id={item.id} open={item.id === "sign-in"} className="group scroll-mt-24 border-b border-white/10 last:border-b-0">
         <summary className="flex cursor-pointer list-none items-start justify-between gap-4 px-5 py-4 text-sm font-semibold leading-6 transition hover:bg-white/[0.025] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--accent)] [&::-webkit-details-marker]:hidden"><span>{item.question}</span><svg aria-hidden="true" viewBox="0 0 24 24" className="mt-1 h-4 w-4 shrink-0 fill-none stroke-current text-[var(--text-muted)] transition-transform group-open:rotate-180"><path d="m6 9 6 6 6-6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg></summary>
         <div className="px-5 pb-5 text-sm leading-7 text-[var(--text-secondary)]">{item.answer}</div>
       </details>)}</div>

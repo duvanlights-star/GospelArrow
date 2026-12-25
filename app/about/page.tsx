@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 const places = [
   { title: "Discover", href: "/discover", description: "Explore the talent showcase, personal testimonies, and Christian News Feed." },
   { title: "Learn", href: "/learn", description: "Explore Biblical Figures, Kingdom Messengers, and lessons for reflection." },
-  { title: "Community", href: "/community", description: "Join Fellowship Chat for prayer, conversation, and encouragement. Discord rooms open separately." },
+  { title: "Community", href: "/community", description: "Join Fellowship Chat for prayer, conversation, and encouragement." },
 ] as const;
 
 export default function AboutPage() {

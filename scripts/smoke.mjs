@@ -24,14 +24,49 @@ async function publicContent(path) {
 for (const [path, expectedText] of routes) {
   test(`${path} responds with expected public content`, async () => {
     const body = await publicContent(path);
-    assert.match(body, new RegExp(expectedText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"));
+    assert.ok(new RegExp(expectedText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i").test(body), `Missing content on ${path}`);
   });
 }
 
 test("home offers a direct route to the Gospel lesson", async () => {
   const home = await publicContent("/");
+  assert.ok(!/<button\b[^>]*aria-label="Notifications/i.test(home), "Guest should not have a notification menu");
   assert.ok(/<h1\b/i.test(home), "Missing home page heading");
   assert.ok(/<a\b[^>]*\bhref="\/learn\?lesson=gospel"/.test(home), "Missing Gospel lesson link");
+});
+
+test("help and privacy link to real actions without requiring a public address", async () => {
+  const [contact, privacy, faq] = await Promise.all(["/contact", "/privacy", "/faq"].map(publicContent));
+  for (const href of ["/faq#sign-in", "/my-submissions", "/community-guidelines", "/profile", "/privacy"]) {
+    assert.ok(contact.includes('href="' + href + '"'), "Missing help option " + href);
+  }
+  assert.ok(faq.includes('id="sign-in"') && faq.includes('id="fellowship-chat"'));
+  assert.ok(privacy.includes('href="/profile"') && privacy.includes("Data retention"));
+  for (const body of [contact, privacy]) {
+    assert.ok(!body.includes('href="mailto:"') && !body.includes("email above"));
+    assert.ok(!/<input\b[^>]*(?:birth|autocomplete="bday)/i.test(body));
+  }
+});
+
+test("the Community Forum only advertises configured external rooms", async () => {
+  const body = await publicContent("/community");
+  assert.ok(body.includes("Fellowship Chat") && body.includes('href="/faq#fellowship-chat"'));
+  assert.ok(!/No gathering announced yet|your-invite-code|not configured/i.test(body));
+  if (!/href="https:\/\/discord(?:\.gg\/|\.com\/)/.test(body)) {
+    assert.ok(!/Voice rooms|Topic channels|Join Discord/i.test(body));
+  }
+});
+
+test("News has one main heading and story-specific publisher links", async () => {
+  const html = await publicContent("/news");
+  assert.equal((html.match(/<h1\b/gi) ?? []).length, 1);
+  assert.ok(/<h1[^>]*>Christian News Feed<\/h1>/.test(html));
+  for (const [, card] of html.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi)) {
+    if (!card.includes("Original reporting")) continue;
+    const headline = card.match(/<h3\b[^>]*>([^<]+)<\/h3>/)?.[1];
+    const label = card.match(/aria-label="(Original reporting[^"]+)"/)?.[1];
+    assert.ok(headline && label?.includes(headline), "Publisher link must identify the headline");
+  }
 });
 
 // The section and chapter navigations can both link to the current lesson.
@@ -73,6 +108,9 @@ for (const section of ["figures", "messengers"]) {
   test(`${path} marks the requested gallery as current`, async () => {
     const body = await publicContent(path);
     assert.ok(/<h1\b/i.test(body), `Missing heading for ${section}`);
+    if (section === "figures") {
+      assert.ok(!body.includes('aria-label="Read about Abrahame"'), "Abraham’s name is misspelled");
+    }
     const links = body.match(/<a\b[^>]*>/gi) ?? [];
     assert.ok(links.some(link => link.includes(`href="${path}"`) && link.includes('aria-current="page"')),
       `No current link for ${path}`);

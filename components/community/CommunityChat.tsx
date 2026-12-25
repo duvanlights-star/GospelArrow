@@ -293,7 +293,7 @@ export function CommunityChat() {
     <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--teal)]/25 bg-[var(--teal-glow)] text-2xl font-semibold text-[var(--teal)]">#</span>
     <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--teal)]">You are welcome here</p>
     <h2 id="fellowship-chat-heading" className="mt-2 text-3xl font-bold tracking-tight">Fellowship Chat</h2>
-    <p className="mt-3 max-w-md text-sm leading-7 text-[#d3d8cc]">Join the conversation with the same Google sign-in you use across GospelArrow. No separate Discord account is needed.</p>
+    <p className="mt-3 max-w-md text-sm leading-7 text-[#d3d8cc]">Join the conversation with the same Google sign-in you use across GospelArrow.</p>
     <div className="mt-5 flex flex-wrap justify-center gap-2" aria-label="Conversation topics"><span className="rounded-full border border-white/10 bg-white/[0.055] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">Encouragement</span><span className="rounded-full border border-white/10 bg-white/[0.055] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">Prayer</span><span className="rounded-full border border-white/10 bg-white/[0.055] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">Fellowship</span></div>
     <Link href="/login?next=/community" className="mt-6 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[#201b0c] shadow-[0_10px_26px_var(--accent-glow)] transition hover:bg-[var(--accent-hover)]">Sign in to join the conversation</Link>
     </div>
@@ -302,7 +302,7 @@ export function CommunityChat() {
   if (setupRequired) return <section aria-labelledby="fellowship-chat-heading" className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-[var(--bg-secondary)] px-6 text-center">
     <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-glow)] text-2xl text-[var(--accent-hover)]">#</span>
     <h2 id="fellowship-chat-heading" className="mt-5 text-2xl font-bold">Fellowship Chat is almost ready</h2>
-    <p className="mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)]">The secure chat database is waiting for its one-time setup. Discord voice rooms and community channels remain available below.</p>
+    <p className="mt-3 max-w-md text-sm leading-6 text-[var(--text-secondary)]">Please check back later. In the meantime, you can <Link href="/testimonies" className="font-semibold text-[var(--accent-hover)] underline underline-offset-4">read testimonies from the community</Link>.</p>
   </section>;
 
   return <section aria-labelledby="fellowship-chat-heading" className="flex min-h-[560px] min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[var(--bg-secondary)] shadow-[0_20px_60px_rgba(0,0,0,0.16)]">

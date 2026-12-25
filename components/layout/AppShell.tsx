@@ -6,7 +6,6 @@ import { useAccountStatus } from "@/lib/account/use-account-status";
 import { useCallback, useRef, useState } from "react";
 import { ViewTransition } from "react";
 import { AuthControls } from "@/components/auth/AuthControls";
-import { NotificationBell } from "@/components/ui/NotificationBell";
 import { BookIcon, CommunityIcon, HomeIcon, SparkIcon } from "@/components/ui/Icons";
 import { BrandIcon } from "@/components/ui/BrandIcon";
 import { createClient } from "@/lib/supabase/client";
@@ -136,7 +135,7 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
       <div className="min-w-0" inert={menuOpen}>
         <header className={`sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#171b17]/94 px-4 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:gap-4 sm:px-5 md:px-8 ${pageHeader ? "md:min-h-[4.75rem]" : ""}`}>
           <div className="flex min-w-0 items-center gap-3"><button ref={menuButtonRef} type="button" aria-label="Open navigation" aria-controls="primary-navigation-panel" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-2.5 py-1.5 text-lg leading-none text-[var(--text-secondary)] hover:text-white md:hidden">☰</button>{pageHeader ? <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{pageHeader.eyebrow}</p><p className="truncate text-sm font-bold md:text-base">{pageHeader.title}</p><p className="hidden max-w-2xl truncate text-xs text-[var(--text-muted)] sm:block">{pageHeader.description}</p></div> : <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-sm font-bold capitalize">{sectionLabel}</p><p className="truncate text-xs text-[var(--text-muted)]">{sectionDescriptions[sectionKey] ?? "GospelArrow"}</p></div>}</div>
-          <div className="flex shrink-0 items-center gap-2"><Link href="/submit" aria-label="Share a talent or testimony" className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black transition hover:bg-[var(--accent-hover)] sm:px-4"><span aria-hidden="true" className="mr-1">+</span>Share</Link><NotificationBell /><AuthControls isStaff={isStaff} /></div>
+          <div className="flex shrink-0 items-center gap-2"><Link href="/submit" aria-label="Share a talent or testimony" className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black transition hover:bg-[var(--accent-hover)] sm:px-4"><span aria-hidden="true" className="mr-1">+</span>Share</Link><AuthControls isStaff={isStaff} /></div>
         </header>
         {suspensionActive && <p role="status" className="border-b border-red-400/20 bg-red-400/10 px-4 py-3 text-xs leading-6 text-red-200 md:px-8">Your account is suspended. <Link href="/profile#account-appeal" className="font-semibold underline underline-offset-4">View your restriction and appeal options</Link>.</p>}
         <main id="main-content" tabIndex={-1} className="mx-auto min-w-0 max-w-[1500px] scroll-mt-24 p-4 sm:p-5 md:p-8">

@@ -53,7 +53,7 @@ export function NewsCard({ item, onOpen, sectionLabel, variant = "grid" }: { ite
           <span className={`mt-auto inline-flex items-center pt-3 text-xs font-bold text-[var(--accent-hover)] ${compact ? "sm:pt-4" : ""}`}>Open briefing <span className="ml-1.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true">→</span></span>
         </div>
       </button>
-      {item.url !== "#" && <div className="border-t border-white/[0.07] px-4 py-2.5 sm:px-5"><a href={item.url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 truncate text-[11px] font-semibold text-[var(--text-muted)] transition hover:text-white">Original reporting <span className="truncate text-[var(--text-secondary)]">— {item.source}</span> <span aria-hidden="true">↗</span></a></div>}
+      {item.url !== "#" && <div className="border-t border-white/[0.07] px-4 py-2.5 sm:px-5"><a href={item.url} target="_blank" rel="noopener noreferrer" aria-label={`Original reporting — ${item.source}, ${item.title} (opens in a new tab)`} className="inline-flex max-w-full items-center gap-1 truncate text-[11px] font-semibold text-[var(--text-muted)] transition hover:text-white">Original reporting <span className="truncate text-[var(--text-secondary)]">— {item.source}</span> <span aria-hidden="true">↗</span></a></div>}
     </article>
   );
 }

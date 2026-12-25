@@ -3,7 +3,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { CommunityHub } from "@/components/community/CommunityHub";
 import { communityConfig } from "@/lib/discord/community";
 
-export const metadata: Metadata = { title: "Community Forum", description: "Join GospelArrow Fellowship Chat with Google sign-in, plus optional Discord prayer gatherings, events, and voice rooms." };
+export const metadata: Metadata = { title: "Community Forum", description: "Join GospelArrow Fellowship Chat for prayer, conversation and encouragement with other Christians." };
 export const dynamic = "force-dynamic";
 
 export default function CommunityPage() {

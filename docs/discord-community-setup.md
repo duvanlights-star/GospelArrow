@@ -85,14 +85,12 @@ receive the platform's reminder.
 
 When the next date is confirmed, set the four `NEXT_PUBLIC_COMMUNITY_*`
 variables above and redeploy the website. The Community page then shows the
-real title, local date and time, and a direct room link. Remove the title or
-timestamp after the gathering until the next event is announced; the page will
-show an honest “No gathering announced yet” state.
+real title, local date and time, and a direct room link. The gathering only
+appears with a valid server ID, room ID, title and future date. After the
+scheduled start, the next page load hides it. Leave unconfirmed dates blank.
 
-The Community Forum directs members to the server's Events area. Do not display
-invented event times on the website. If the site later needs a live event list,
-add a server-side Discord bot integration with a narrowly scoped token; never
-expose a bot token through a `NEXT_PUBLIC_` environment variable.
+The Community page hides unconfigured Discord links and rooms. Fellowship
+Chat remains available independently.
 
 ## Safety and moderation
 

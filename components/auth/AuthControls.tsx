@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import type { Route } from "next";
 import { useEffect, useId, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
+import { NotificationBell } from "@/components/ui/NotificationBell";
 import { createClient } from "@/lib/supabase/client";
 
 export function AuthControls({ isStaff = false }: { isStaff?: boolean }) {
@@ -88,7 +89,9 @@ export function AuthControls({ isStaff = false }: { isStaff?: boolean }) {
   // My profile opens the member-facing page; its pencil action handles editing.
   const profileHref = `/members/${user.id}` as Route;
   const menuLinkClass = "block rounded-lg px-3 py-2.5 text-sm text-[var(--text-secondary)] hover:bg-white/5 hover:text-white";
-  return <div ref={wrapperRef} className="relative">
+  return <>
+    <NotificationBell key={user.id} userId={user.id} />
+    <div ref={wrapperRef} className="relative">
     <button ref={buttonRef} type="button" aria-label={`Account menu for ${name}`} aria-expanded={menuOpen} aria-controls={menuId} onClick={() => setMenuOpen((open) => !open)} onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); setMenuOpen(true); } }} className="flex items-center gap-2 rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-2 py-1.5 text-xs font-semibold hover:border-white/25">
       {avatar ? <img src={avatar} alt="" onError={(event) => { event.currentTarget.style.display = "none"; event.currentTarget.nextElementSibling?.classList.remove("hidden"); }} className="h-6 w-6 rounded-full" /> : null}
       <span className={`${avatar ? "hidden" : ""} flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-black`}>{name.charAt(0).toUpperCase()}</span>
@@ -105,5 +108,6 @@ export function AuthControls({ isStaff = false }: { isStaff?: boolean }) {
       <div className="border-t border-white/10 pt-1"><button type="button" onClick={() => void signOut()} disabled={signingOut} className={`${menuLinkClass} w-full text-left disabled:opacity-60`}>{signingOut ? "Signing out…" : "Sign out"}</button></div>
       {signOutError && <p role="alert" className="px-3 py-2 text-xs leading-5 text-red-300">{signOutError}</p>}
     </div>}
-  </div>;
+    </div>
+  </>;
 }

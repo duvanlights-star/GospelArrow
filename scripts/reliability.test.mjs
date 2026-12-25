@@ -22,6 +22,8 @@ const { loadPublicPosts, loadHomePosts, loadHomepageFeaturedPost } = await loadM
   '@/lib/posts/activity': activityUrl,
 });
 const { communityConfig, discordId, discordInvite } = await loadModule('../lib/discord/community.ts');
+const { safeLoginDestination } = await loadModule('../lib/auth/destination.ts');
+const { normalizePublicInfo } = await loadModule('../lib/site-public-info.ts');
 const chatPreference = await loadModule('../lib/discord/chat-preference.ts');
 const revisionSql = await readFile(new URL('../supabase/post-revision-workflow.sql', import.meta.url), 'utf8');
 const learnSql = await readFile(new URL('../supabase/learn-content.sql', import.meta.url), 'utf8');
@@ -39,6 +41,22 @@ const learnContent = await import(learnUrl);
 const { defaultLearnLessons, defaultLearnPeople } = await loadModule('../lib/learn/defaults.ts', { '@/lib/learn/content': learnUrl });
 const { scriptureHref, featuredVerses } = await loadModule('../lib/learn/scripture.ts');
 const now = Date.parse('2026-09-20T12:00:00Z');
+
+test('sign-in keeps local destinations and falls back safely for invalid or recursive destinations', () => {
+  for (const dest of ['/community', '/submit?type=testimony', '/profile#account-appeal', '/my-submissions', '/learn?lesson=gospel', '/posts/story-1']) {
+    assert.equal(safeLoginDestination(dest), dest);
+  }
+  for (const dest of [undefined, '', '//example.org', 'https://example.org', '/\\example.org', '/%2fother', '/auth/callback', '/login?next=/login', '/api/health', '/../login']) {
+    assert.equal(safeLoginDestination(dest), '/');
+  }
+});
+
+test('public contact requires an explicit address and never infers it from an account', () => {
+  assert.equal(normalizePublicInfo(null).contact_email, '');
+  assert.equal(normalizePublicInfo({ email: 'private@example.org' }).contact_email, '');
+  assert.equal(normalizePublicInfo({ contact_email: '  team@example.org  ' }).contact_email, 'team@example.org');
+  assert.equal(normalizePublicInfo({ contact_email: 'team@example.org?cc=another@example.org' }).contact_email, '');
+});
 
 test('chat auto-loading is off during server rendering', () => {
   assert.equal(chatPreference.getServerChatAutoLoad(), false);
@@ -222,7 +240,7 @@ test('Discord IDs reject placeholders, URLs, and malformed values', () => {
 test('Discord invite links allow only approved HTTPS destinations', () => {
   assert.equal(discordInvite('https://discord.gg/abc123'), 'https://discord.gg/abc123');
   assert.equal(discordInvite('https://discord.com/invite/abc123'), 'https://discord.com/invite/abc123');
-  for (const value of ['http://discord.gg/test', 'https://discord.gg.evil.test/test', 'javascript:alert(1)', 'https://user:pass@discord.gg/test', 'https://discord.com/channels/123/456']) assert.equal(discordInvite(value), null);
+  for (const value of ['https://discord.gg/your-invite-code', 'http://discord.gg/test', 'https://discord.gg.evil.test/test', 'javascript:alert(1)', 'https://user:pass@discord.gg/test', 'https://discord.com/channels/123/456']) assert.equal(discordInvite(value), null);
 });
 test('community configuration is opt-in, excludes invalid IDs, and deduplicates channels', () => {
   const futureGatheringAt = new Date(Date.now() + 86_400_000).toISOString();
@@ -233,6 +251,10 @@ test('community configuration is opt-in, excludes invalid IDs, and deduplicates 
   assert.equal(config.nextGathering?.title, 'Evening prayer');
   assert.equal(config.nextGathering?.startsAt, futureGatheringAt);
   assert.equal(communityConfig({}).serverId, null);
+  for (const key of ['NEXT_PUBLIC_COMMUNITY_NEXT_GATHERING_ROOM_ID', 'NEXT_PUBLIC_COMMUNITY_NEXT_GATHERING_AT', 'NEXT_PUBLIC_COMMUNITY_NEXT_GATHERING_TITLE', 'NEXT_PUBLIC_DISCORD_SERVER_ID']) {
+    assert.equal(communityConfig({ ...env, [key]: '' }).nextGathering, null);
+  }
+  assert.equal(communityConfig({ ...env, NEXT_PUBLIC_COMMUNITY_NEXT_GATHERING_AT: '2020-01-01T12:00:00Z' }).nextGathering, null);
   assert.equal(communityConfig({ NEXT_PUBLIC_COMMUNITY_NEXT_GATHERING_TITLE: 'Missing date' }).nextGathering, null);
   assert.equal(communityConfig({ NEXT_PUBLIC_COMMUNITY_NEXT_GATHERING_TITLE: 'Old event', NEXT_PUBLIC_COMMUNITY_NEXT_GATHERING_AT: '2020-01-01T12:00:00Z' }).nextGathering, null);
 });
@@ -297,6 +319,17 @@ test('built-in figures and messengers each have distinct Scripture readings', ()
       assert.equal(new Set(person.scriptures.map(scriptureHref)).size, person.scriptures.length, person.name);
     }
   }
+});
+
+test('Abraham’s story explains the change of name and the outcome for Isaac', () => {
+  const abraham = defaultLearnPeople('figures').find(person => person.slug === 'abraham');
+  assert.equal(abraham?.name, 'Abraham');
+  assert.ok(abraham.scriptures.includes('Genesis 17:1–8'));
+  assert.ok(abraham.scriptures.includes('Genesis 22:1–18'));
+  const story = [...abraham.biography, ...abraham.additions].join(' ');
+  assert.match(story, /Abram\b[^.]+name Abraham/);
+  assert.match(story, /Isaac was spared/);
+  assert.match(story, /provided a ram/);
 });
 
 test('Learn saves multi-word Bible references, reflections and paragraph breaks without blank entries', () => {

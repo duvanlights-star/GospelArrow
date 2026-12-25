@@ -1,38 +1,93 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { Spinner } from "@/components/ui/Spinner";
+import type { Metadata, Route } from "next";
+import Image from "next/image";
+import Link from "next/link";
 import { BrandIcon } from "@/components/ui/BrandIcon";
+import { safeLoginDestination } from "@/lib/auth/destination";
+import { GoogleSignIn } from "./GoogleSignIn";
 
-export default function LoginPage() {
-  const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
+export const metadata: Metadata = {
+  title: "Sign in",
+  description: "Sign in to GospelArrow to share your work, tell your story or join Fellowship Chat.",
+  robots: { index: false },
+};
 
-  useEffect(() => {
-    const reason = new URLSearchParams(window.location.search).get("reason");
-    if (reason) setError(`Google sign-in could not be completed: ${reason}`);
-  }, []);
+type LoginQuery = { next?: string | string[]; error?: string | string[] };
+type LoginIntent = { title: string; description: string; back?: { href: Route; label: string } };
 
-  function closeLogin() {
-    if (window.history.length > 1) router.back();
-    else router.push("/");
+function loginIntent(next: string): LoginIntent {
+  const [path, query] = next.split("#")[0].split("?");
+  switch (path) {
+    case "/submit": {
+      const type = new URLSearchParams(query).get("type");
+      if (type === "testimony") return {
+        title: "Sign in to share your testimony",
+        description: "After signing in, you can write your story and choose what you feel comfortable sharing publicly.",
+        back: { href: "/testimonies", label: "Back to testimonies" },
+      };
+      return {
+        title: type === "talent" ? "Sign in to share your gift" : "Sign in to share a gift or testimony",
+        description: "After signing in, you can tell the community about your work or share a story of faith.",
+        back: { href: "/talents", label: "Back to the talent showcase" },
+      };
+    }
+    case "/community":
+      return {
+        title: "Sign in to join Fellowship Chat",
+        description: "Return to the community to join a conversation, share a prayer request or encourage someone.",
+        back: { href: "/community", label: "Back to Community" },
+      };
+    case "/my-submissions":
+      return { title: "Sign in to view your submissions", description: "Check the status of your posts and read feedback from the moderation team." };
+    case "/profile":
+      return { title: "Sign in to manage your profile", description: "Update your details and choose what other members can see." };
+    case "/admin":
+    case "/admin/settings":
+      return { title: "Sign in to the admin dashboard", description: "Use the Google account linked to your GospelArrow staff access." };
+    default:
+      return { title: "Sign in to GospelArrow", description: "Join Fellowship Chat, share a gift or testimony, and encourage other members." };
   }
+}
 
-  async function signInWithGoogle() {
-    setLoading(true);
-    setError(null);
-    const supabase = createClient();
-    const next = new URLSearchParams(window.location.search).get("next") || "/";
-    document.cookie = `gospelarrow-oauth-next=${encodeURIComponent(next)}; Max-Age=600; Path=/; SameSite=Lax`;
-    const { error: signInError } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (signInError) { setError(signInError.message); setLoading(false); }
-  }
+export default async function LoginPage({ searchParams }: { searchParams: Promise<LoginQuery> }) {
+  const { next, error } = await searchParams;
+  const destination = safeLoginDestination(typeof next === "string" ? next : null);
+  const intent = loginIntent(destination);
+  const back = intent.back ?? { href: "/", label: "Back to GospelArrow" };
 
-  return <main onPointerDown={(event) => { if (event.target === event.currentTarget) closeLogin(); }} className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-primary)] p-4 sm:p-6"><div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=1800&q=82')] bg-cover bg-center opacity-20" /><div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#111710]/95 via-[#111710]/80 to-[#3c321c]/65" /><section className="relative grid w-full max-w-4xl overflow-hidden rounded-[2rem] border border-white/15 bg-[var(--bg-secondary)]/95 shadow-[0_30px_100px_rgba(0,0,0,0.45)] backdrop-blur-xl md:grid-cols-[0.9fr_1.1fr]"><div className="relative hidden min-h-[540px] overflow-hidden md:block"><div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1000&q=88')] bg-cover bg-center" /><div className="absolute inset-0 bg-gradient-to-t from-[#1b211a] via-[#1b211a]/25 to-transparent" /><div className="absolute inset-x-0 bottom-0 p-8"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--accent-hover)]">A community of faith</p><p className="ga-display mt-3 text-3xl leading-tight text-white">Bring your story. Discover your purpose. Grow alongside others.</p></div></div><div className="relative p-7 sm:p-9 md:p-10"><button type="button" aria-label="Close sign-in page" title="Close" onClick={closeLogin} className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full text-3xl leading-none text-[var(--text-muted)] transition hover:bg-white/10 hover:text-white">×</button><BrandIcon className="h-14 w-14 rounded-2xl border border-[#f7d778]/25 shadow-[0_8px_24px_var(--accent-glow)]" priority /><p className="mt-6 text-xs font-bold uppercase tracking-[0.18em] text-[var(--accent)]">Welcome back</p><h1 className="mt-2 text-3xl font-extrabold tracking-tight">Sign in to GospelArrow</h1><p className="mt-3 text-sm leading-7 text-[var(--text-secondary)]">Share your gifts, encourage others, and join meaningful fellowship with one secure account.</p><div className="mt-6 space-y-2 text-sm text-[var(--text-secondary)]"><p className="flex items-center gap-2"><span className="text-[var(--teal)]">✓</span> Join Fellowship Chat</p><p className="flex items-center gap-2"><span className="text-[var(--teal)]">✓</span> Submit talents and testimonies</p><p className="flex items-center gap-2"><span className="text-[var(--teal)]">✓</span> Save your community profile</p></div><button type="button" onClick={signInWithGoogle} disabled={loading} className="mt-7 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3.5 font-bold text-gray-900 shadow-[0_10px_28px_rgba(0,0,0,0.2)] transition hover:-translate-y-0.5 hover:bg-[#fffaf0] disabled:cursor-wait disabled:opacity-60">{loading ? <><Spinner label="Connecting to Google" /> Connecting...</> : "Continue with Google"}</button>{error && <p role="alert" className="mt-4 rounded-lg bg-red-400/10 p-3 text-sm text-red-300">{error}</p>}<p className="mt-6 text-xs leading-5 text-[var(--text-muted)]">One Google sign-in gives you access to the website chat and the rest of GospelArrow. Discord remains optional.</p></div></section></main>;
+  return (
+    <main className="flex min-h-dvh items-center justify-center p-4 sm:p-6">
+      <section className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-white/15 bg-[var(--bg-secondary)] shadow-[0_30px_90px_rgba(0,0,0,0.35)] md:grid-cols-[0.9fr_1.1fr]">
+        <div className="relative hidden min-h-[32rem] md:block">
+          <Image src="/valley-at-dawn.webp" alt="" fill sizes="(max-width: 767px) 1px, 405px" className="object-cover object-[82%_center]" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#101d12] via-[#131c14]/45 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 p-8">
+            <p className="text-xs font-bold tracking-[0.18em] text-[var(--accent-hover)] uppercase">A community of faith</p>
+            <p className="ga-display mt-3 text-4xl leading-tight text-white">Discover gifts. Share faith. <em className="block text-[#ffdb81]">Grow together.</em></p>
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-col justify-center px-5 py-5 sm:px-10 sm:py-7">
+          <Link href={back.href} replace className="inline-flex min-h-11 items-center gap-2 self-start text-sm font-medium text-[var(--text-secondary)] hover:text-white">
+            <span aria-hidden="true">←</span> {back.label}
+          </Link>
+          <div className="mt-5 flex items-center gap-3">
+            <BrandIcon className="h-11 w-11 rounded-xl" />
+            <p className="text-xl font-extrabold tracking-tight">Gospel<span className="text-[var(--accent)]">Arrow</span></p>
+          </div>
+          <h1 className="ga-display mt-5 text-3xl leading-tight text-[var(--cream)] sm:text-4xl">{intent.title}</h1>
+          <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">{intent.description}</p>
+          <GoogleSignIn key={destination} destination={destination} failed={error === "auth"} />
+          <Link href="/discover" className="mt-2 inline-flex min-h-11 items-center justify-center text-sm font-semibold text-[var(--accent-hover)] hover:underline">
+            Browse as a guest
+          </Link>
+          <nav aria-label="Help and policies" className="mt-5 flex flex-wrap justify-between gap-x-3 border-t border-white/10 pt-2 text-sm text-[var(--text-secondary)]">
+            <Link href="/faq#sign-in" className="py-3 hover:text-white hover:underline">Sign-in help</Link>
+            <Link href="/contact" className="py-3 hover:text-white hover:underline">Contact</Link>
+            <Link href="/privacy" className="py-3 hover:text-white hover:underline">Privacy</Link>
+            <Link href="/terms" className="py-3 hover:text-white hover:underline">Terms</Link>
+          </nav>
+        </div>
+      </section>
+    </main>
+  );
 }

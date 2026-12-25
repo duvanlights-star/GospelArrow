@@ -52,6 +52,9 @@ for (const [type, listing] of [["talent", "talents"], ["testimony", "testimonies
     assert.ok(expected.size === items.length, "Duplicate posts in the public API.");
     assert.ok(links.length === expected.size && new Set(links).size === links.length && links.every(path => expected.has(path)),
       "The public API and rendered post links differ.");
+    for (const [, card] of markup.matchAll(/<a\b[^>]*\shref="\/(?:talents|testimonies)\/[^"/?#]+"[^>]*>([\s\S]*?)<\/a>/gi)) {
+      assert.ok(/<h2\b/.test(card), "Each post title should be a second-level heading on its listing.");
+    }
     if (!items.length) {
       assert.ok(markup.includes(`No ${listing} have been shared yet.`), "Missing the public empty state.");
     }

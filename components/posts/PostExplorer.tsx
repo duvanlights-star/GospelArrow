@@ -115,7 +115,7 @@ export function PostExplorer({ type, communityPosts = [], hasMore = false, nextO
 
       {items.length > 0 ? (
         <div aria-busy={pending} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {items.map((post) => <CommunityPostCard key={post.id} post={post} type={type} />)}
+          {items.map((post) => <CommunityPostCard key={post.id} post={post} type={type} heading="h2" />)}
         </div>
       ) : !pending && !error && (
         <div className="ga-empty">

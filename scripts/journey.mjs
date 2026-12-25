@@ -15,6 +15,34 @@ test("login page is available for visitors", async () => {
   assert.match(body, /Continue with Google/i);
 });
 
+test("sign-in explains the requested action and offers help and a guest route", async () => {
+  for (const [next, heading, back] of [
+    ["/submit?type=testimony", "Sign in to share your testimony", "/testimonies"],
+    ["/submit?type=talent", "Sign in to share your gift", "/talents"],
+    ["/community", "Sign in to join Fellowship Chat", "/community"],
+  ]) {
+    const { response, body } = await request("/login?next=" + encodeURIComponent(next));
+    assert.equal(response.status, 200);
+    const html = body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+    assert.ok(html.includes(heading), "Missing sign-in context for " + next);
+    for (const path of [back, "/faq#sign-in", "/contact", "/privacy", "/terms", "/discover"]) {
+      assert.ok(html.includes('href="' + path + '"'), "Missing sign-in link " + path);
+    }
+  }
+});
+
+test("cancelled sign-in preserves the intended page and offers a retry", async () => {
+  const next = "/submit?type=testimony";
+  const { response } = await request("/auth/callback?next=" + encodeURIComponent(next));
+  assert.ok([302, 303, 307].includes(response.status));
+  const retry = new URL(response.headers.get("location"), baseUrl);
+  assert.equal(retry.pathname, "/login");
+  assert.equal(retry.searchParams.get("next"), next);
+  assert.equal(retry.searchParams.get("error"), "auth");
+  const { body } = await request(retry.pathname + retry.search);
+  assert.ok(body.includes('role="alert"') && body.includes("Continue with Google"));
+});
+
 test("protected submission page redirects visitors to login", async () => {
   const { response, body } = await request("/submit?type=talent");
   const location = response.headers.get("location") ?? "";
