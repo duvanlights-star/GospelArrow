@@ -22,7 +22,7 @@ async function compile(file) {
 }
 
 for (const name of ["community/studies", "learn/devotions", "learn/guidance", "learn/journeys", "learn/library", "learn/practice-progress",
-  "learn/return", "learn/weeks", "study/pairs", "explore/care", "learning/dashboard", "learning/milestones", "learning/preview"]) {
+  "learn/return", "learn/weeks", "study/pairs", "explore/care", "learning/dashboard", "learning/milestones", "learning/preview", "learning/plan"]) {
   modules["@/lib/" + name] = await loadModule("../lib/" + name + ".ts");
 }
 const { journeys, journeyPath } = modules["@/lib/learn/journeys"];
@@ -45,6 +45,7 @@ for (const name of ["learn/ReadingControls", "learning/DailyPractice", "learning
   modules["@/components/" + name] = await compile("components/" + name + ".tsx");
 }
 const { Journey } = await compile("components/learning/Journey.tsx");
+const { LearningPath } = await compile("components/learning/LearningPath.tsx");
 const { ContinueStudy, GuidedJourneys } = await compile("components/learning/GuidedJourneys.tsx");
 const { SuggestedReading } = modules["@/components/learning/DailyPractice"];
 
@@ -69,6 +70,7 @@ test("study shortcuts resolve every completion pattern to the first gap and only
     }
     const url = new URL(html.match(/href="([^"]+)"/)[1], "https://example.test");
     assert.equal(url.pathname, "/community/studies");
+    assert.equal(url.hash, "#study-session");
     assert.deepEqual([...url.searchParams], [["group", path.slug], ["session", String(next)]]);
     const result = studySelection(url.searchParams.get("group"), url.searchParams.get("session"));
     assert.equal(result.group.title, path.title);
@@ -99,7 +101,7 @@ test("the three guided journeys and My Day resume each of the 32 combinations of
     reading = { ready: true, state: { ...emptyLibrary, completed } };
     const full = render(GuidedJourneys, guides);
     const compact = render(GuidedJourneys, today);
-    const href = '/learn/journeys?journey=' + path.slug + '&stage=' + (next || 1);
+    const href = '/learn/journeys?journey=' + path.slug + '&stage=' + (next || 1) + '#journey-stage';
     assert.ok(full.includes(href));
     assert.ok(full.includes(path.title + " · </span>" + completed.length + " of 5 stages complete"));
     assert.equal((full.match(/Undo<span/g) ?? []).length, completed.length);
@@ -144,10 +146,10 @@ test("radio choices lead directly to the right path, preserving pace and prevent
   assert.deepEqual(pathPreview.read(), { prefs });
   const html = render(Journey, overview);
   assert.match(html, /value="service" checked=""|checked="" value="service"/);
-  assert.match(html.slice(html.indexOf("</fieldset>")), /^[^<]*(?:(?!<button|<input|<a ).)*<a [^>]*href="\/learn\/path#path-name"/s);
+  assert.match(html.slice(html.indexOf("</fieldset>")), /^[^<]*(?:(?!<button|<input|<a ).)*<a [^>]*href="\/learn\/path\?continue=1#path-name"/s);
   const target = () => {
     const suggestion = nodes(SuggestedReading(overview)).find(node => typeof node.type === "function");
-    return nodes(suggestion.type(suggestion.props)).find(node => node.props.href === "/learn/path#path-name");
+    return nodes(suggestion.type(suggestion.props)).find(node => node.props.href === "/learn/path?continue=1#path-name");
   };
   let prevented = false;
   reading.busy = true;
@@ -157,6 +159,40 @@ test("radio choices lead directly to the right path, preserving pace and prevent
   reading.busy = false;
   target().props.onNavigate({});
   assert.deepEqual(pathPreview.read(), { prefs, focus: "service", reading: tracks[3].sessions[0].id });
+});
+
+test("a fresh recommendation URL resolves the same saved passage after finishing any focus, without a preview", () => {
+  pathPreview.reset();
+  const { paths } = modules["./paths"];
+  for (const focus of tracks) {
+    const target = tracks.find(track => track !== focus).sessions[3];
+    reading = { ready: true, state: {
+      ...emptyLibrary, focus: focus.id, completed: focus.sessions.map(item => item.id), saved: [target.id],
+    } };
+    const dashboard = render(SuggestedReading, { ...overview, compact: true });
+    const href = dashboard.match(/href="([^"]+)"/)[1];
+    assert.equal(href, "/learn/path?continue=1#path-name");
+    assert.ok(dashboard.includes(target.title));
+    const next = render(LearningPath, { paths, continueReading: true });
+    assert.ok(next.includes(">" + target.title + "</h3>"));
+    assert.ok(next.includes("Reading 4 · "));
+    assert.ok(next.includes('id="path-name"'));
+    assert.ok(render(LearningPath, { paths }).includes(">" + focus.sessions[0].title + "</h3>"));
+    assert.equal(pathPreview.read(), null);
+  }
+});
+
+test("continuation waits for the current account and offers retry before suggesting a passage", () => {
+  const { paths } = modules["./paths"];
+  const props = { paths, continueReading: true };
+  reading = { ready: false, state: { ...emptyLibrary, focus: "hope" }, scope: "account" };
+  assert.match(render(LearningPath, props), /Loading library/);
+  reading.error = "Unable to load progress";
+  const failed = render(LearningPath, props);
+  assert.match(failed, /Reload library/);
+  assert.doesNotMatch(failed, /Through the valley|An afternoon with Jesus/);
+  reading = { ready: true, state: emptyLibrary };
+  assert.match(render(LearningPath, props), /An afternoon with Jesus/);
 });
 
 test("all six saved readings beyond the paths remain available even after completing all 24 focus readings", () => {
@@ -190,6 +226,7 @@ test("My library keeps removal and undo alongside the same two choices for a sha
   // Isolate the reading lists from the unrelated community and achievement panels.
   const omit = () => null;
   Object.assign(modules, {
+    "@/components/courses/ResumeCourse": { ResumeCourse: omit },
     "@/components/learn/WeekProgress": { NextActivity: omit, WeekLibrary: omit },
     "@/components/posts/Bookmarks": { SavedPosts: omit },
     "@/components/learn/Achievements": { AchievementSummary: omit, StudyLibrary: omit },

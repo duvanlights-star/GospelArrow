@@ -4,16 +4,18 @@ import { FaithInAction } from "@/components/learning/FaithInAction";
 import Form from "next/form";
 import Link from "next/link";
 import { PassagePicker } from "@/components/explore/PassagePicker";
+import { GuideLanguageProvider } from "@/components/explore/GuideLanguages";
 import { VerseExplorer } from "@/components/explore/VerseExplorer";
 import { AppShell } from "@/components/layout/AppShell";
 import { translatedPath } from "@/lib/courses/language";
 import { careNotes } from "@/lib/explore/care";
 import { studies } from "@/lib/explore/checks";
 import { studyLanguages } from "@/lib/explore/languages";
-import { library } from "@/lib/study/readings";
-import { catalogue, exploreSelection } from "@/lib/explore/library";
-import { languages, localeIds } from "@/lib/gospel/languages";
+import { translatedChecks } from "@/lib/explore/translated-checks";
+import { catalogue, exploreSelection, guidedMatches } from "@/lib/explore/library";
+import { isLanguage, languages, localeIds } from "@/lib/gospel/languages";
 import { absoluteUrl } from "@/lib/seo";
+import { comparisonPath, testamentPairs } from "@/lib/study/pairs";
 
 const title = "Scripture explorer";
 const description = "Read a passage of the World English Bible closely, trace words between verses and explore guided questions about the text.";
@@ -46,15 +48,16 @@ function ReadingLamp() {
   </svg>;
 }
 
-type Query = { passage?: string | string[]; verse?: string | string[] };
+type Query = { passage?: string | string[]; verse?: string | string[]; lang?: string | string[] };
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<Query> }) {
-  const { passage, verse } = await searchParams;
+  const { passage, verse, lang } = await searchParams;
+  const language = typeof lang === "string" && isLanguage(lang) ? lang : undefined;
   const { key, invalidPassage, invalidVerse, initialIndex, reading, lesson, theme, sections, comparison, relatedLesson } = exploreSelection(passage, verse);
   const devotional = devotions.find(entry => entry.passage === reading.reference);
   const study = studies[reading.reference];
-  const wider = !study && library.find(candidate => studies[candidate.reference] && reading.book === candidate.book &&
-    reading.verses.every(verse => candidate.verses.some(row => row.reference === verse.reference)));
+  const across = testamentPairs.find(item => item.left === reading.reference || item.right === reading.reference);
+  const matches = !study ? guidedMatches(reading) : undefined;
   const lessons = lesson && localeIds.map(lang => ({
     lang, name: languages[lang].name, dir: languages[lang].dir,
     href: translatedPath(lang, lesson.course, lesson.number),
@@ -74,11 +77,24 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       </header>
       {invalidPassage && <p role="status" className="mb-4 text-[var(--accent-hover)]">We couldn’t find that passage in this collection. Showing {reading.reference} instead.</p>}
       {invalidVerse && !invalidPassage && <p role="status" className="mb-4 text-[var(--accent-hover)]">That verse link didn’t match a single verse in this passage. We opened the reading at the first verse.</p>}
-      <PassagePicker key={key} current={key} options={catalogue} />
-      <VerseExplorer key={key + ":" + initialIndex} reading={reading} sections={sections} theme={theme}
-        study={study} note={careNotes[reading.reference]} lessons={lessons} wider={wider ? wider.reference : undefined}
-        guides={study ? studyLanguages(reading.reference, lesson) : undefined}
-        initialIndex={initialIndex} url={url} />
+      <GuideLanguageProvider key={language ?? "default"} linked={language}>
+        <PassagePicker key={key} current={key} options={catalogue} />
+        <VerseExplorer key={key + ":" + initialIndex} reading={reading} sections={sections} theme={theme}
+          study={study} note={careNotes[reading.reference]} lessons={lessons} matchesByVerse={matches}
+          guides={study ? studyLanguages(reading.reference, lesson).map(guide => ({
+            ...guide, check: translatedChecks[reading.reference][guide.locale],
+          })) : undefined}
+          initialIndex={initialIndex} url={url} />
+      </GuideLanguageProvider>
+      {across && <section className="mt-6 max-w-3xl rounded-2xl border border-[var(--teal)]/30 p-5 leading-7">
+        <p className="text-sm font-bold text-[var(--teal)]">Old and New Testaments</p>
+        <h2 className="ga-display mt-1 text-2xl text-[var(--cream)]">{across.title}</h2>
+        <p className="mt-2">{across.context}</p>
+        <Link prefetch={false} href={comparisonPath(across.left, across.right)}
+          className="mt-2 inline-flex min-h-11 items-center font-bold text-[var(--teal)] underline underline-offset-4">
+          Compare {across.left} and {across.right} →
+        </Link>
+      </section>}
       {devotional && <FaithInAction reading={devotional.slug} />}
       <nav aria-labelledby="keep-exploring" className="mt-8 border-t border-[var(--border-subtle)] pt-6">
         <h2 id="keep-exploring" className="ga-display text-2xl text-[var(--cream)]">Keep exploring</h2>

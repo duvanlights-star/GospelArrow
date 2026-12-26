@@ -63,6 +63,42 @@ export const pairs = [
   },
 ] as const;
 
+// Read each passage on its own terms before following the shared theme.
+export const testamentPairs = [
+  {
+    title: "Who gets a good seat?", left: "Leviticus 19:15–18", right: "James 2:1–5",
+    context: "Leviticus speaks to Israel about fair judgment and loving a neighbour. James places two visitors in a gathering and asks his readers to listen to the welcome each one receives.",
+    question: "How do rich and poor people appear in each reading? How could a welcome team offer everyone a real choice of where to sit?",
+  },
+  {
+    title: "When prayer is hard", left: "Psalm 13:1–6", right: "Romans 8:26–27",
+    context: "The psalm opens with a repeated question and ends in song. Paul writes to believers in Rome about the Spirit’s help when they have no words for prayer.",
+    question: "What can the singer put into words? What does Paul say about prayer when words fail? Leave room for either experience in a quiet moment today.",
+  },
+  {
+    title: "Love at the door", left: "Isaiah 58:6–10", right: "1 John 3:16–18",
+    context: "Isaiah challenges people who fast while others go hungry. The letter of John asks what happens when someone with resources sees a person in need.",
+    question: "Which needs are named in each passage? What is one way to ask what would help before offering something?",
+  },
+  {
+    title: "Learning to love a neighbour", left: "Deuteronomy 6:4–9", right: "Luke 10:25–37",
+    context: "Moses calls Israel to love God in the ordinary rhythms of home and travel. In Luke, a lawyer names love for God and neighbour before Jesus tells a story set on a road.",
+    question: "Where could a family speak about love in the first reading? Where does the Samaritan practise it in the second? Choose one ordinary place to start.",
+  },
+  {
+    title: "Time to listen", left: "Proverbs 15:1–4", right: "James 1:19–25",
+    context: "The proverbs set two kinds of reply beside each other. James writes to a community about listening, speaking and putting the word into practice.",
+    question: "What can a reply change, and what must a listener still do? How might you make time to hear someone before answering today?",
+  },
+  {
+    title: "A promise for creation", left: "Genesis 9:8–17", right: "Revelation 21:1–5",
+    context: "After the flood, God speaks to Noah and his family about a covenant with living creatures. In Revelation, John describes a vision of a new heaven and a new earth.",
+    question: "What does God promise in each scene? Notice what the rainbow signifies and what the voice says about tears. How could you care for a neighbour who is grieving?",
+  },
+] as const;
+
+export const studyPairs = [...pairs, ...testamentPairs];
+
 export function passageKey(reference: string) {
   return reference.toLowerCase().replace(/[^a-z0-9]+/g, "-");
 }

@@ -1302,3 +1302,52 @@ test("phase15 memorisation preserves the selected span and translated links keep
   const full = await courseHtml("/explore?passage=mark-10-35-45&verse=mark-10-45");
   for (const lang of localeIds) assert.ok(full.includes('href="' + translatedPath(lang, "jesus", 2) + '#verse-45"'), lang);
 });
+
+test("phase17 a free theme stays undated, dated returns are explicit and the archive covers both cycles", async () => {
+  const page = await courseHtml("/learn/review?period=week&theme=still-waters&note=private-example");
+  assert.ok(page.includes("Undated weekly review") && page.includes("Browse all 24 themes"));
+  assert.ok(page.includes("When you come back") && page.includes('id="earlier-step"'));
+  assert.ok(!page.includes("private-example"));
+  for (const label of ["week", "month"]) {
+    const list = page.split('aria-labelledby="' + label + '-themes"')[1].split("</nav>")[0];
+    assert.equal(list.match(/href="\/learn\/review\?period=\w+&theme=[a-z-]+"/g).length, 12);
+  }
+  const dated = [...page.matchAll(/href="(\/learn\/review\?period=week&theme=[a-z-]+&start=(\d{4}-\d{2}-\d{2}))"/g)];
+  assert.equal(dated.length, 3);
+  const revisit = await courseHtml(dated[1][1]);
+  assert.ok(revisit.includes('dateTime="' + dated[1][2] + '"') && revisit.includes("&start=" + dated[1][2]));
+});
+
+test("phase17 every translated check can be reached from a language link with the correct verse and a clean return URL", async () => {
+  const { translatedChecks } = await loadModule("../lib/explore/translated-checks.ts");
+  const { checkLabels } = await loadModule("../lib/explore/check-labels.ts");
+  for (const lang of localeIds.slice(1)) {
+    const path = "/explore?passage=romans-16-3-5&verse=romans-16-4&lang=" + lang;
+    const html = await courseHtml(path + "&notes=private-example");
+    const check = translatedChecks["Romans 16:3–5"][lang];
+    for (const value of [checkLabels[lang].title, check.question, ...check.choices, checkLabels[lang].check]) assert.ok(html.includes(value), lang + " " + value);
+    assert.ok(textDownloads(html).some(text => text.endsWith(path) && !text.includes("private-example") &&
+      [check.question, ...check.choices, check.explanation].every(part => text.includes(part))));
+    const lesson = await courseHtml(translatedPath(lang, "promise", 1));
+    assert.ok(lesson.includes('href="/explore?passage=genesis-12-1-9&lang=' + lang + '#understanding"'));
+  }
+  const invalid = await courseHtml("/explore?passage=romans-16-3-5&lang=es&lang=ar");
+  assert.ok(invalid.includes("Check your understanding") && !invalid.includes("undefined.txt"));
+});
+
+test("phase17 overlapping passages, pastoral alternatives and six cross-Testament connections", async () => {
+  const page = await courseHtml("/explore?passage=john-20-1-18&verse=john-20-16");
+  assert.ok(page.includes('href="/explore?passage=john-20-11-18&verse=john-20-16"'));
+  for (const [verse, alternative] of [["genesis-39-12", "genesis-39-21"], ["matthew-18-6", "matthew-18-5"]]) {
+    const html = await courseHtml("/learn/memorise?verse=" + verse);
+    assert.ok(html.includes("Before you practise") && html.includes("/learn/memorise?verse=" + alternative + "&passage="));
+  }
+  const { testamentPairs, comparisonPath } = await loadModule("../lib/study/pairs.ts");
+  for (const pair of testamentPairs) {
+    const path = comparisonPath(pair.left, pair.right);
+    const [left, right, desk] = await Promise.all([
+      courseHtml("/explore?passage=" + scriptureKey(pair.left)), courseHtml("/explore?passage=" + scriptureKey(pair.right)), courseHtml(path),
+    ]);
+    assert.ok(left.includes(path) && right.includes(path) && desk.includes(pair.context) && desk.includes(pair.question), pair.title);
+  }
+});

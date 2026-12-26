@@ -72,7 +72,9 @@ export function promptsFor(slug: string) {
 
 export type ReflectionGuide = {
   title: string; slug: string; passage: string; prayer: string; prompts: readonly string[];
-  review?: { label: string; period: "week" | "month" };
+  review?: { label: string; period: "week" | "month"; start?: string; activity: string; followUp: string };
+  weekLabel?: string;
+  returnUrl?: string;
 };
 
 export function promptLabels(guide: ReflectionGuide) {
@@ -81,13 +83,17 @@ export function promptLabels(guide: ReflectionGuide) {
 
 // Called only by the download button. Do not send personal text to a URL,
 // analytics, the account library or browser storage.
-export function reflectionText(guide: ReflectionGuide, notes: string[]) {
+export function reflectionText(guide: ReflectionGuide, notes: string[], previousStep = "") {
   return [
-    guide.review ? "GospelArrow · Spiritual growth review · " + guide.review.label : "GospelArrow · Weekly reflections",
+    guide.review ? "GospelArrow · Spiritual growth review · " + guide.review.label
+      : "GospelArrow · Weekly reflections" + (guide.weekLabel ? " · " + guide.weekLabel : ""),
     guide.title, guide.passage, "",
+    ...(guide.review && previousStep.trim() ? ["A step from an earlier review", previousStep.trim(), ""] : []),
     ...guide.prompts.flatMap((question, i) => [
       promptLabels(guide)[i], question, notes[i]?.trim() || "________________________________________", "",
     ]),
     guide.review ? "A prayer" : "A prayer for the week", guide.prayer,
+    ...(guide.review ? ["", "An optional activity", guide.review.activity, "", "When you come back", guide.review.followUp] : []),
+    ...(guide.returnUrl ? ["", "Open these questions with blank answers", guide.returnUrl] : []),
   ].join("\r\n");
 }

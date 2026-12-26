@@ -23,15 +23,15 @@ function VerseText({ verses, number }: Pick<Passage, "verses"> & { number: strin
 const words = {
   en: { choose: "Choose a verse to discuss", all: "All verses", verse: "Verse" },
   es: { choose: "Elige un versículo", all: "Todos los versículos", verse: "Versículo",
-    explore: "Explorar en inglés", memorise: "Memorizar en inglés", check: "Comprobar la comprensión en inglés" },
+    explore: "Explorar en inglés", memorise: "Memorizar en inglés", check: "Comprobar la comprensión" },
   pt: { choose: "Escolha um versículo", all: "Todos os versículos", verse: "Versículo",
-    explore: "Explorar em inglês", memorise: "Memorizar em inglês", check: "Verificar a compreensão em inglês" },
+    explore: "Explorar em inglês", memorise: "Memorizar em inglês", check: "Verificar a compreensão" },
   fr: { choose: "Choisissez un verset", all: "Tous les versets", verse: "Verset",
-    explore: "Explorer en anglais", memorise: "Mémoriser en anglais", check: "Vérifier sa compréhension en anglais" },
+    explore: "Explorer en anglais", memorise: "Mémoriser en anglais", check: "Vérifier sa compréhension" },
   sw: { choose: "Chagua mstari", all: "Mistari yote", verse: "Mstari",
-    explore: "Chunguza kwa Kiingereza", memorise: "Kariri kwa Kiingereza", check: "Pima uelewa wako kwa Kiingereza" },
+    explore: "Chunguza kwa Kiingereza", memorise: "Kariri kwa Kiingereza", check: "Pima uelewa wako" },
   ar: { choose: "اختر آية", all: "جميع الآيات", verse: "الآية",
-    explore: "استكشف بالإنجليزية", memorise: "احفظ الآية بالإنجليزية", check: "تحقّق من فهمك بالإنجليزية" },
+    explore: "استكشف بالإنجليزية", memorise: "احفظ الآية بالإنجليزية", check: "تحقّق من فهمك" },
 };
 
 function VerseChooser({ verses, number, locale }: Pick<Passage, "verses"> & { number: string; locale: keyof typeof words }) {
@@ -71,9 +71,9 @@ export function TranslatedPassage({ passage, verses, heading, locale }: Passage 
       <VerseText verses={verses} number={number} />
     </details>
     <div className={links}>
-      <Link prefetch={false} href={explorePath(passage, reference)}>{ui.explore} · <bdi lang="en" dir="ltr">{reference ?? passage}</bdi></Link>
+      <Link prefetch={false} href={`${explorePath(passage, reference)}&lang=${locale}`}>{ui.explore} · <bdi lang="en" dir="ltr">{reference ?? passage}</bdi></Link>
       {reference && <Link prefetch={false} href={memorisePath(passage, reference)}>{ui.memorise}</Link>}
-      <Link prefetch={false} href={checkPath(passage, reference)}>{ui.check}</Link>
+      <Link prefetch={false} href={`${explorePath(passage, reference)}&lang=${locale}#understanding`}>{ui.check}</Link>
     </div>
   </>;
 }

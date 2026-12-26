@@ -154,3 +154,32 @@ export const monthlyThemes: ReviewTheme[] = [
     "What could you practise together with someone who wants to learn with you?",
   ] },
 ];
+
+// Pair the reading's small action with a question to take into the next
+// review. These are invitations, independent of anything a reader writes.
+export const followUps: Record<string, string> = {
+  "come-and-see": "When you next have a quiet minute, what would you like to ask Jesus?",
+  "still-waters": "Looking back at that difficult moment, what kind of company or rest would help next time?",
+  "room-to-listen": "What did you learn by giving the other person time to answer?",
+  "grace-at-work": "How did that small task fit with the time and energy you had?",
+  "a-shared-table": "What difference does the welcome Jesus gives at the table make to your prayer for mercy?",
+  "quiet-prayer": "Which ordinary part of your day might give you a little privacy to pray again?",
+  "gentle-words": "When you reread your request, what sounded clear and what still needed care?",
+  "one-body": "What made asking for help easier or harder than you expected?",
+  "giving-comfort": "How might you offer continued care while leaving the other person room to choose?",
+  "bread-to-share": "What did you learn about the needs nearby, and what is within your means now?",
+  "called-by-name": "Which words from Mary’s encounter with Jesus would you like to remember?",
+  "all-things-new": "Would another time or a smaller act of care suit the week ahead?",
+  "close-to-the-vine": "Which teaching of Jesus would you like to return to as the decision unfolds?",
+  "tears-for-a-friend": "When grief comes to mind again, would quiet, prayer or a trusted person’s company help?",
+  "after-the-mirror": "What did asking whether you understood reveal about the disagreement?",
+  "after-breakfast": "What kind of welcome could you offer without asking someone to explain their absence?",
+  "a-long-wait": "If you prayed those two lines again, which words would you keep or change?",
+  "justice-in-small-decisions": "How could the person’s view change the next decision you make together?",
+  "the-busy-house": "What did you notice when you paused before starting the task?",
+  "words-to-carry": "Which part of the verse came back to you, and when would you like to read it again?",
+  "the-best-seat": "What could help a visitor feel free to choose where to sit next time?",
+  "the-clothes-tabitha-made": "Which detail of that person’s care could inspire something you do for someone else?",
+  "your-part-in-peace": "Which boundary can help you pursue peace safely, even if the other person responds poorly?",
+  "on-the-mountain": "What question would you like to bring to a future conversation about Jesus?",
+};

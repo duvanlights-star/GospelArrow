@@ -24,7 +24,7 @@ export function ContinueStudy({ paths }: { paths: PracticePath[] }) {
   const active = ready && progressFor(paths, state.completed).active;
   if (!active) return null;
   const { path, next } = active;
-  return <Link href={{ pathname: "/community/studies", query: { group: path.slug, session: next } }} prefetch={false}
+  return <Link href={{ pathname: "/community/studies", query: { group: path.slug, session: next }, hash: "study-session" }} prefetch={false}
     className="mt-3 flex min-h-11 w-full min-w-0 flex-col justify-center border-t border-white/15 pt-3 text-sm [overflow-wrap:anywhere] hover:underline">
     <span className="text-xs leading-5 text-[var(--text-secondary)]">Continue group study · Session {next} of {path.ids.length}</span>
     <strong className="text-[var(--teal)]">{path.title} →</strong>
@@ -51,7 +51,7 @@ export function GuidedJourneys({ paths, compact = false }: { paths: PracticePath
             <span className="sr-only">{path.title} · </span>{count} of {path.ids.length} stages complete
           </p>
         </div>}
-        <Link prefetch={false} href={journeyHref(path.slug, next || 1)} className={link}>
+        <Link prefetch={false} href={{ ...journeyHref(path.slug, next || 1), hash: "journey-stage" }} className={link}>
           {!ready ? "Open journey" : finished ? "Revisit journey" : count ? "Resume at stage " + next : "Start journey"}
           <span className="sr-only"> · {path.title}</span><span aria-hidden="true">&nbsp;→</span>
         </Link>
@@ -61,7 +61,7 @@ export function GuidedJourneys({ paths, compact = false }: { paths: PracticePath
           </summary>
           <ul className="divide-y divide-white/10 rounded-xl bg-black/10 px-3">
             {path.ids.map((id, i) => state.completed.includes(id) && <li key={id} className="flex flex-wrap justify-between gap-x-3">
-              <Link prefetch={false} href={journeyHref(path.slug, i + 1)} className={link}>
+              <Link prefetch={false} href={{ ...journeyHref(path.slug, i + 1), hash: "journey-stage" }} className={link}>
                 Stage {i + 1}<span className="sr-only"> · {path.title}</span>
               </Link>
               <button type="button" aria-disabled={busy} onClick={event => {

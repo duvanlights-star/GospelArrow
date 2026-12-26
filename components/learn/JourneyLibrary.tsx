@@ -33,7 +33,7 @@ export function JourneyLink({ path, compact = false }: { path: PracticePath; com
   return (
     <div className="mt-auto">
       <JourneyProgress path={path} />
-      <Link prefetch={false} href={journeyHref(path.slug, ready && next ? next : 1)}
+      <Link prefetch={false} href={{ ...journeyHref(path.slug, ready && next ? next : 1), hash: ready && count ? "journey-stage" : undefined }}
         className={compact ? textLink : `${goldButton} mt-4 w-full`}>
         {label}<span className="sr-only"> · {path.title}</span><span aria-hidden="true">→</span>
       </Link>
@@ -75,7 +75,7 @@ export function JourneyStageIndex({ path, stage, titles }: StageProps & { titles
             <li key={id}>
               <Link
                 prefetch={false}
-                href={journeyHref(path.slug, i + 1)}
+                href={{ ...journeyHref(path.slug, i + 1), hash: "journey-stage" }}
                 aria-current={stage === i + 1 ? "step" : undefined}
                 aria-label={`Stage ${i + 1} · ${titles[i]}${done ? " · completed" : ""}`}
                 className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-transparent text-sm font-semibold text-[var(--text-secondary)] hover:bg-white/5 aria-[current=step]:border-[var(--accent)]/50 aria-[current=step]:bg-[var(--accent-glow)] aria-[current=step]:text-[var(--accent-hover)] @4xl:justify-start @4xl:p-2"
@@ -108,11 +108,11 @@ export function JourneyStageActions({ path, stage, closing }: StageProps & { clo
         )}
       </div>
       <nav aria-label="Previous and next stages" className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-        {stage > 1 && <Link className={textLink} rel="prev" href={journeyHref(path.slug, stage - 1)}>← Previous stage</Link>}
+        {stage > 1 && <Link className={textLink} rel="prev" href={{ ...journeyHref(path.slug, stage - 1), hash: "journey-stage" }}>← Previous stage</Link>}
         {!last ? (
-          <Link className={`${goldButton} ml-auto`} rel="next" href={journeyHref(path.slug, stage + 1)}>Next stage →</Link>
+          <Link className={`${goldButton} ml-auto`} rel="next" href={{ ...journeyHref(path.slug, stage + 1), hash: "journey-stage" }}>Next stage →</Link>
         ) : returnToGap ? (
-          <Link className={goldButton} href={journeyHref(path.slug, next)}>Return to stage {next} →</Link>
+          <Link className={goldButton} href={{ ...journeyHref(path.slug, next), hash: "journey-stage" }}>Return to stage {next} →</Link>
         ) : (
           <Link className={goldButton} href={journeyCatalogue}>All journeys →</Link>
         )}

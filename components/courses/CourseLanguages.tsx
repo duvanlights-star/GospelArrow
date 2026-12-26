@@ -5,6 +5,8 @@ import { languages, localeIds, type GuideLanguage } from "@/lib/gospel/languages
 import { cataloguePath, translatedPath } from "@/lib/courses/language";
 import type { CourseId } from "@/lib/courses/curriculum";
 import { useCourseVerse } from "./useCourseVerse";
+import { RememberLanguage } from "./RememberLanguage";
+import { studyLanguage } from "@/lib/courses/study-language";
 
 export function CourseLanguages({ locale, study, numbers = [] }: {
   locale: GuideLanguage; study?: { course: CourseId; lesson: number }; numbers?: readonly string[];
@@ -13,7 +15,7 @@ export function CourseLanguages({ locale, study, numbers = [] }: {
   return <nav aria-label={languages[locale].choose} className="print:hidden">
     <div className="grid grid-cols-3 gap-x-1 text-[.8rem] font-semibold text-[var(--text-secondary)] min-[26rem]:text-sm sm:flex sm:flex-wrap sm:gap-x-5">
       {localeIds.map(id => <Link key={id} lang={id} hrefLang={id} dir={languages[id].dir} aria-current={id === locale ? "page" : undefined}
-        prefetch={false} href={{
+        prefetch={false} onNavigate={() => studyLanguage.select(id)} href={{
           pathname: study ? translatedPath(id, study.course, study.lesson) : cataloguePath(id),
           hash: study && number ? "verse-" + number : undefined,
         }}
@@ -21,5 +23,6 @@ export function CourseLanguages({ locale, study, numbers = [] }: {
         {languages[id].name}
       </Link>)}
     </div>
+    <RememberLanguage key={locale} locale={locale} />
   </nav>;
 }

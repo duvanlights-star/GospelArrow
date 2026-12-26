@@ -3,7 +3,7 @@ import { lessonPath } from "@/lib/courses/paths";
 import { devotions } from "@/lib/learn/devotions";
 import { paths } from "@/lib/learning/paths";
 import { comparisonPath, pairs, passageKey } from "@/lib/study/pairs";
-import { library } from "@/lib/study/readings";
+import { library, type Reading } from "@/lib/study/readings";
 import { needs, supportGuide } from "@/lib/support/guides";
 import { discoveries } from "./discoveries";
 
@@ -35,6 +35,16 @@ export const catalogue = library.map(({ reference, book }) => ({
   course: lessons.get(reference)?.course,
   companion: companions.has(reference), support: supportReadings.has(reference),
 }));
+
+// The same verse can sit inside a shorter study or a wider reading.
+// Match full verse references, including chapter changes, on the server.
+export function guidedMatches(reading: Reading) {
+  const candidates = library.filter(item => item.book === reading.book && item !== reading &&
+    Object.hasOwn(discoveries, item.reference));
+  return reading.verses.map(verse => candidates
+    .filter(item => item.verses.some(line => line.reference === verse.reference))
+    .map(item => item.reference));
+}
 
 export function exploreSelection(value?: string | string[], verse?: string | string[]) {
   const found = typeof value === "string" ? byKey.get(value) : undefined;

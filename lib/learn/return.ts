@@ -40,8 +40,9 @@ export function resumeActivity(paths: ReturnPaths, state: ReadingState): ReturnA
       if (!next) continue;
       const unit = kind === "step" ? "Step" : kind === "journey" ? "Stage" : "Session";
       const base = kind === "step" ? "/learn?section=challenges&challenge=" : kind === "journey" ? "/learn/journeys?journey=" : "/community/studies?group=";
+      const target = kind === "journey" ? "#journey-stage" : kind === "study" ? "#study-session" : "";
       return { title: path.title, detail: unit + " " + next + " of " + path.ids.length,
-        href: base + path.slug + "&" + unit.toLowerCase() + "=" + next };
+        href: base + path.slug + "&" + unit.toLowerCase() + "=" + next + target };
     }
     if (kind === "devotion" && paths.plans.some(plan => plan.ids.includes(id))) {
       // The same mark can come from Today, a learning path or either plan.

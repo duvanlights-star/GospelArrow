@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { CopyText } from "@/components/courses/CopyText";
-import { comparisonPath, pairs, passageKey } from "@/lib/study/pairs";
+import { comparisonPath, studyPairs as pairs, passageKey } from "@/lib/study/pairs";
 import type { Reading, Result, Verse, studyStart, matchPattern } from "@/lib/study/readings";
 import { studySheet } from "@/lib/study/sheet";
 import { careForVerse, careNotes } from "@/lib/explore/care";

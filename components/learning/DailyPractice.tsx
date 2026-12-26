@@ -54,7 +54,7 @@ function Suggestion({ reading, track, finishedFocus, saved, done, compact, busy 
           : "The next unfinished reading in your library focus."}
       </p>}
     </div>
-    <Link href="/learn/path#path-name" prefetch={false} aria-disabled={busy}
+    <Link href="/learn/path?continue=1#path-name" prefetch={false} aria-disabled={busy}
       onNavigate={event => {
         if (busy) return event.preventDefault();
         pathPreview.update({ focus: track.id, reading: reading.id });

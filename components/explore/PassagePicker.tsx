@@ -3,9 +3,11 @@
 import Form from "next/form";
 import { useState } from "react";
 import type { catalogue } from "@/lib/explore/library";
+import { useGuideLanguage } from "./GuideLanguages";
 
 export function PassagePicker({ options, current }: { options: typeof catalogue; current: string }) {
   const [filter, setFilter] = useState("");
+  const [language] = useGuideLanguage();
   const [value, setValue] = useState(current);
   const books = [...new Set(options.map(item => item.book))];
   const guided = options.filter(item => item.theme);
@@ -21,6 +23,7 @@ export function PassagePicker({ options, current }: { options: typeof catalogue;
 
   return <Form action="/explore" prefetch={false}
     className="ga-surface grid items-end gap-3 rounded-2xl p-4 text-sm font-bold text-[var(--text-secondary)] @md:grid-cols-2 @2xl:grid-cols-[1fr_1.2fr_auto] @2xl:gap-5">
+    {language !== "en" && <input type="hidden" name="lang" value={language} />}
     <label className="min-w-0">Book or theme
       <select className={field} value={filter} onChange={event => setFilter(event.target.value)}>
         <option value="">All {options.length} passages</option>

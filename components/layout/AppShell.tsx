@@ -133,7 +133,7 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
         </nav>
       </aside>
       <div className="min-w-0" inert={menuOpen}>
-        <header className={`sticky top-0 z-20 flex min-h-16 items-center justify-between gap-1.5 min-[400px]:gap-2 border-b border-white/[0.07] bg-[#171b17]/94 px-2.5 min-[400px]:px-4 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:gap-4 sm:px-5 md:px-8 ${pageHeader ? "md:min-h-[4.75rem]" : ""}`}>
+        <header className={`sticky top-0 z-20 flex min-h-14 items-center justify-between gap-1.5 min-[400px]:gap-2 border-b border-white/[0.07] bg-[#171b17]/94 px-2.5 min-[400px]:px-4 py-1.5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:gap-4 sm:px-5 md:px-8 md:py-2 ${pageHeader ? "md:min-h-[4.75rem]" : "md:min-h-16"}`}>
           <div className="flex min-w-0 items-center gap-3"><button ref={menuButtonRef} type="button" aria-label="Open navigation" aria-controls="primary-navigation-panel" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[var(--bg-tertiary)] text-lg leading-none text-[var(--text-secondary)] hover:text-white md:hidden">☰</button>{pageHeader ? <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{pageHeader.eyebrow}</p><p className="truncate text-sm font-bold md:text-base">{pageHeader.title}</p><p className="hidden max-w-2xl truncate text-xs text-[var(--text-muted)] sm:block">{pageHeader.description}</p></div> : <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-sm font-bold capitalize">{sectionLabel}</p><p className="truncate text-xs text-[var(--text-muted)]">{sectionDescriptions[sectionKey] ?? "GospelArrow"}</p></div>}</div>
           <div className="flex shrink-0 items-center gap-1.5 min-[400px]:gap-2">
             <AccessibilityButton />
@@ -145,6 +145,16 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
             <AuthControls key={account?.user.id} account={account} isStaff={isStaff} />
           </div>
         </header>
+        <nav aria-label="Mobile navigation" className="grid grid-cols-[1fr_1fr_1fr_1fr_1.25fr] gap-0.5 border-b border-white/10 bg-[#151915] px-1 py-1 md:hidden print:hidden">
+          {mobileLinks.map(([icon, label, href]) => {
+            const active = isNavigationActive(pathname, href);
+            return <Link key={href} href={href} aria-current={pathname === href ? "page" : active ? "true" : undefined}
+              prefetch={href === "/today" ? false : null}
+              className={`flex min-h-[44px] min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center text-[clamp(10px,0.6875rem,3.5vw)] font-semibold [overflow-wrap:anywhere] transition ${active ? "bg-[var(--accent-glow)] text-[var(--accent-hover)]" : "text-[var(--text-secondary)] hover:bg-white/5 hover:text-white"}`}>
+              <NavigationIcon name={icon} /><span>{label}</span>
+            </Link>;
+          })}
+        </nav>
         {suspensionActive && <p role="status" className="border-b border-red-400/20 bg-red-400/10 px-4 py-3 text-xs leading-6 text-red-200 md:px-8">Your account is suspended. <Link href="/profile#account-appeal" className="font-semibold underline underline-offset-4">View your restriction and appeal options</Link>.</p>}
         <main id="main-content" tabIndex={-1} className="mx-auto min-w-0 max-w-[1500px] scroll-mt-24 p-4 sm:p-5 md:p-8">
           {showDiscoverBackLink && <Link href="/discover" className="mb-5 inline-block text-xs font-semibold text-[var(--text-secondary)] hover:text-white">← Back to Discover</Link>}
@@ -152,7 +162,7 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
             <ViewTransition default="none" enter="page-enter" exit="page-exit"><div key={pathname}>{children}</div></ViewTransition>
           </StaffContext.Provider>
         </main>
-        <footer className="mx-auto border-t border-white/[0.07] bg-black/10 px-4 py-7 pb-28 text-xs text-[var(--text-muted)] sm:px-5 md:px-8 md:pb-7">
+        <footer className="mx-auto border-t border-white/[0.07] bg-black/10 px-4 py-7 pb-[calc(1.75rem+env(safe-area-inset-bottom))] text-xs text-[var(--text-muted)] sm:px-5 md:px-8 md:pb-7">
           <div className="flex max-w-5xl flex-col justify-between gap-5 sm:flex-row sm:items-start">
             <div><p className="font-bold text-[var(--text-secondary)]">Gospel<span className="text-[var(--accent)]">Arrow</span></p><p className="mt-1">Discover gifts. Share faith. Grow together.</p></div>
             <nav aria-label="Footer navigation" className="space-y-3">
@@ -173,9 +183,6 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
           </div>
         </footer>
       </div>
-      <nav aria-label="Mobile navigation" inert={menuOpen} className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-[1fr_1fr_1fr_1fr_1.25fr] rounded-2xl border border-white/[0.08] bg-[#151915]/97 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl md:hidden">
-        {mobileLinks.map(([icon, label, href]) => { const active = isNavigationActive(pathname, href); return <Link key={href} href={href} aria-current={pathname === href ? "page" : active ? "true" : undefined} prefetch={href === "/today" ? false : null} className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center text-[clamp(10px,0.625rem,3.5vw)] [overflow-wrap:anywhere] font-semibold transition ${active ? "bg-[var(--accent-glow)] text-[var(--accent-hover)]" : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"}`}><NavigationIcon name={icon} /><span>{label}</span></Link>; })}
-      </nav>
     </div>
   );
 }

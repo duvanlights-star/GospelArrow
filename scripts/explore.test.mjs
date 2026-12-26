@@ -30,7 +30,7 @@ const { serviceFor } = await loadModule('../lib/learning/service.ts');
 const { weeks } = await loadModule('../lib/learn/weeks.ts');
 const discoveryUrl = await moduleUrl('../lib/explore/discoveries.ts');
 const { discoveries } = await import(discoveryUrl);
-const { catalogue, exploreSelection } = await loadModule('../lib/explore/library.ts', {
+const { catalogue, exploreSelection, guidedMatches } = await loadModule('../lib/explore/library.ts', {
   '@/lib/study/readings': readingsUrl, '@/lib/study/pairs': pairUrl,
   '@/lib/courses/curriculum': courseUrl, '@/lib/courses/paths': await moduleUrl('../lib/courses/paths.ts'),
   './discoveries': discoveryUrl, '@/lib/learn/devotions': devotionsUrl,
@@ -403,9 +403,29 @@ test('all 62 checks cite the matching WEB evidence and each course links to six 
   }
 });
 
+test('every overlapping verse offers only guided texts that contain that exact verse', async () => {
+  const { library } = await import(readingsUrl);
+  const guided = library.filter(item => Object.hasOwn(studies, item.reference));
+  let matches = 0;
+  for (const reading of library.filter(item => !Object.hasOwn(studies, item.reference))) {
+    const links = guidedMatches(reading);
+    for (const [i, line] of reading.verses.entries()) {
+      const expected = guided.filter(item => item.verses.some(row => row.reference === line.reference));
+      assert.deepEqual(links[i], expected.map(item => item.reference), line.reference);
+      if (links[i].length) matches++;
+    }
+  }
+  assert.ok(matches >= 30);
+  const john = exploreSelection('john-20-1-18', 'john-20-16');
+  const links = guidedMatches(john.reading);
+  assert.ok(links[john.initialIndex].includes('John 20:11–18'));
+  assert.deepEqual(links[0], []);
+});
+
 test('reading notes carry the same context from a sensitive verse into the whole passage', () => {
   for (const [verse, cue] of [['micah-6-7', 'answer in verse 8'], ['genesis-22-2', 'Isaac is spared'], ['2-samuel-11-15', 'David is held responsible'],
-    ['acts-2-36', 'blaming Jewish people'], ['1-peter-4-8', 'covering up harm']]) {
+    ['acts-2-36', 'blaming Jewish people'], ['1-peter-4-8', 'covering up harm'],
+    ['genesis-39-12', 'Responsibility for coercion'], ['matthew-18-6', 'welcome in verse 5']]) {
     const memory = memorySelection(verse);
     assert.ok(careNotes[memory.passage.reference].includes(cue));
     assert.equal(memory.guidance, careNotes[memory.passage.reference]);

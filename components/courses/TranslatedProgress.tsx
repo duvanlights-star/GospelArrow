@@ -7,6 +7,7 @@ import { lessonList, nextLesson, reviews, reviewDate, type CourseAction, type Co
 import { localNumber } from "@/lib/discipleship/labels";
 import type { CourseId } from "@/lib/courses/curriculum";
 import { tracker } from "./CourseTracker";
+import { studyLanguage } from "@/lib/courses/study-language";
 
 const fallback = () => null;
 const button = "inline-flex min-h-11 items-center rounded-xl border border-[var(--teal)]/40 bg-[var(--teal-glow)] px-4 py-2 text-start font-bold text-[var(--teal)] hover:border-current";
@@ -44,6 +45,7 @@ export function TranslatedProgress({ locale, titles, study }: {
   function change(action: CourseAction) {
     if (!current || !state) return;
     const updated = tracker.change(current.key, action, mark);
+    if (updated && action !== "undo") studyLanguage.select(locale);
     if (action === "review") focusAfterUpdate.current = updated ? "review" : "summary";
     setChanged(!updated);
   }

@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { ReadingProvider } from "@/components/learn/ReadingProvider";
 import { DailyProgress, SuggestedReading, WeeklyPractice } from "@/components/learning/DailyPractice";
 import { ContinueStudy, GuidedJourneys } from "@/components/learning/GuidedJourneys";
+import { ResumeCourse } from "@/components/courses/ResumeCourse";
 import { Sunrise } from "@/components/learning/Sunrise";
 import { DueReviews } from "@/components/memory/DueReviews";
 import { dailyReading } from "@/lib/learn/reading-schedule";
@@ -49,6 +50,7 @@ export default async function Today() {
             <h2 className={heading}>Continue learning</h2>
             <SuggestedReading tracks={tracks} outside={outsidePaths} compact />
             <ContinueStudy paths={groupStudies} />
+            <ResumeCourse />
           </section>
           <section className="@container/scripture ga-light-panel relative isolate overflow-hidden rounded-3xl p-5 text-[#213925] @xl:p-7 @4xl:col-start-1 @4xl:row-start-1 [&_:focus-visible]:outline-[#245133]!" aria-labelledby="daily-passage">
             <Sunrise />

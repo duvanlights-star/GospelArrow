@@ -223,7 +223,7 @@ export const devotions: Devotion[] = [
     title: "Who gets the best seat?",
     passage: "James 2:1–5",
     verse: 5,
-    reflection: "Two visitors walk into a gathering. Before either has said a word, their clothes have decided where each will sit. James asks his readers to see how quickly they have judged people whom God values. What do people learn about our faith in their first few minutes with us?",
+    reflection: "Two visitors walk into a gathering. Before either has said a word, the people welcoming them judge them by their clothes. One gets a good seat. The other is told to stand or sit by a footstool. James asks his readers to see how quickly they have judged people whom God values. What do people learn about our faith in their first few minutes with us?",
     action: "At your next gathering, introduce yourself to someone standing alone and offer them a seat beside you.",
     prayer: "Lord Jesus, help me notice when appearances shape my welcome. Give me the grace to make room for others.",
   },

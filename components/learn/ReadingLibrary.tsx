@@ -7,6 +7,7 @@ import type { AchievementCatalogue } from "@/lib/learn/achievement-catalogue";
 import { AchievementSummary, StudyLibrary } from "@/components/learn/Achievements";
 import { OutreachLibrary } from "@/components/community/OutreachLibrary";
 import Link from "next/link";
+import { ResumeCourse } from "@/components/courses/ResumeCourse";
 import { JourneyLibrary } from "@/components/learn/JourneyLibrary";
 import { SavedEvents } from "@/components/community/GroupPreferences";
 import { useState } from "react";
@@ -151,8 +152,9 @@ export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edite
         <Link href="/learn/memorise" prefetch={false} className={link}>Review saved verses</Link> in this browser.
       </p>
       <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-        <Link href="/courses" prefetch={false} className={link}>Resume a deeper Bible course</Link> or review a lesson. Course marks are kept separately in this browser.
+        <Link href="/courses" prefetch={false} className={link}>Browse all Bible courses</Link> or review a lesson. Course marks are kept separately in this browser.
       </p>
+      <ResumeCourse />
       {ready && <div className="mt-4 overflow-hidden rounded-xl bg-[var(--teal-glow)]"><NextActivity paths={returnPaths} /></div>}
       {ready && <AchievementSummary catalogue={catalogueData} />}
       {ready && <div className="mt-6 grid items-start gap-7 @4xl:grid-cols-[1.25fr_1fr] @5xl:gap-10">

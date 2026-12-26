@@ -105,7 +105,7 @@ export function StudyLibrary({ catalogue }: Props) {
         {paths.map(path => {
           const { next, count } = pathProgress(path, state.completed);
           return <li key={path.slug}>
-            <Link prefetch={false} className="group flex flex-wrap items-center justify-between gap-2 py-3" href={{ pathname: "/community/studies", query: { group: path.slug, session: next || 1 } }}>
+            <Link prefetch={false} className="group flex flex-wrap items-center justify-between gap-2 py-3" href={{ pathname: "/community/studies", query: { group: path.slug, session: next || 1 }, hash: "study-session" }}>
               <span><strong className="block">{path.title}</strong><span className={note}>{count} of {path.ids.length} sessions complete</span></span>
               <span className={link}>{next ? "Resume at session " + next : "Revisit study"} →</span>
             </Link>

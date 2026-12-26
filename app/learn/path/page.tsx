@@ -9,7 +9,10 @@ const url = absoluteUrl("/learn/path");
 export const metadata = { title, description, alternates: { canonical: url },
   openGraph: { title, description, url }, twitter: { title, description, card: "summary" } };
 
-export default function PathPage() {
+type Props = { searchParams: Promise<{ continue?: string | string[] }> };
+
+export default async function PathPage({ searchParams }: Props) {
+  const continueReading = (await searchParams).continue === "1";
   return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Six readings at your pace" }}>
     <article className="@container mx-auto max-w-[74rem] [overflow-wrap:anywhere]">
       <header className="mb-5 flex items-center justify-between gap-5">
@@ -35,7 +38,7 @@ export default function PathPage() {
           <path d="M80 41q9-2 14 6 3-10 13-11m-2-9q6 0 10 5 5-7 10-7" fill="none" stroke="#ffe8b6" strokeWidth="2.5" strokeLinecap="round" />
         </svg>
       </header>
-      <LearningPath paths={paths} />
+      <LearningPath paths={paths} continueReading={continueReading} />
     </article>
   </AppShell>;
 }

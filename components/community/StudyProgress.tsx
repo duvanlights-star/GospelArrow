@@ -19,7 +19,8 @@ export function StudyProgress({ path, catalogue = false }: { path: PracticePath;
       </p>
       {catalogue && (
         <Link prefetch={false} className={`${goldButton} mt-3 w-full`}
-          href={{ pathname: "/community/studies", query: { group: path.slug, session: ready && next ? next : 1 } }}>
+          href={{ pathname: "/community/studies", query: { group: path.slug, session: ready && next ? next : 1 },
+            hash: ready && count ? "study-session" : undefined }}>
           {label}<span className="sr-only"> · {path.title}</span><span aria-hidden="true">→</span>
         </Link>
       )}

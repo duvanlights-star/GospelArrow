@@ -9,13 +9,30 @@ const button = "inline-flex min-h-11 items-center justify-center rounded-xl bord
 export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
   const blank = () => guide.prompts.map(() => "");
   const [notes, setNotes] = useState<string[]>(blank);
+  const [previousStep, setPreviousStep] = useState("");
   const stages = promptLabels(guide);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState(false);
   const [cleared, setCleared] = useState(false);
   const restoreClear = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const filled = notes.some(value => value.length > 0);
+  const nextStep = useRef<HTMLTextAreaElement>(null);
+  const { review } = guide;
+  const last = guide.prompts.length - 1;
+  const filled = previousStep.length > 0 || notes.some(value => value.length > 0);
+  const canSuggest = !notes[last];
+
+  function edited() {
+    setCleared(false);
+    setConfirm(false);
+  }
+
+  function fillStep(text: string) {
+    if (!text.trim() || !canSuggest) return;
+    setNotes(previous => previous[last] ? previous : previous.map((entry, i) => i === last ? text.trim() : entry));
+    edited();
+    nextStep.current?.focus();
+  }
 
   function cancelClear() {
     restoreClear.current = true;
@@ -24,6 +41,7 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
 
   function clear() {
     setNotes(blank());
+    setPreviousStep("");
     setError(false);
     setConfirm(false);
   }
@@ -31,7 +49,7 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
   function download() {
     setError(false);
     try {
-      const file = new Blob(["\uFEFF", reflectionText(guide, notes)], { type: "text/plain;charset=utf-8" });
+      const file = new Blob(["\uFEFF", reflectionText(guide, notes, previousStep)], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(file);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -58,14 +76,34 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
         <span className="mb-1 block text-sm font-bold text-[var(--teal)]">{index + 1} · {stages[index]}</span>
         {prompt}
       </label>
+      {review && index === last && <div className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm leading-6">
+        <p className="font-bold text-[var(--accent-hover)]">An optional activity · {guide.passage}</p>
+        <p>{review.activity}</p>
+        <button type="button" className={button} disabled={!canSuggest} onClick={() => fillStep(review.activity)}>Use this idea</button>
+        <details className="border-t border-white/10">
+          <summary className="min-h-11 cursor-pointer py-3 font-bold text-[var(--teal)]">Carry a step forward</summary>
+          <label htmlFor="earlier-step" className="block font-semibold">A step from an earlier review</label>
+          <p id="step-help" className="mt-1 text-[var(--text-secondary)]">Type a step you remember or paste it from your own copy. Keep it, adapt it or let it go. It will be included in any copy you download.</p>
+          <input type="text" id="earlier-step" aria-describedby="step-help notes-help" maxLength={2400}
+            autoComplete="off" autoCorrect="off" spellCheck={false} value={previousStep}
+            onChange={event => { setPreviousStep(event.target.value); edited(); }}
+            className="ga-control my-3 min-h-11 w-full rounded-xl px-3 text-base" />
+          <button type="button" className={button} disabled={!canSuggest || !previousStep.trim()}
+            onClick={() => fillStep(previousStep)}>Use as my next step</button>
+        </details>
+        <p className="text-[var(--text-secondary)]">{canSuggest ? "Either option fills the empty box below. You can edit it." : "Your next step is below. Edit it directly or empty the box to use a suggestion."}</p>
+      </div>}
       <textarea className="ga-control mt-3 block w-full resize-y rounded-xl p-3 text-base leading-7" id={"reflection-" + index}
+        ref={index === last ? nextStep : undefined}
         rows={3} maxLength={2400} autoComplete="off" autoCorrect="off" spellCheck={false} aria-describedby="notes-help"
         value={notes[index]} onChange={event => {
           const value = event.target.value;
           setNotes(previous => previous.map((entry, i) => i === index ? value : entry));
-          setCleared(false);
-          setConfirm(false);
+          edited();
         }} />
+      {review && index === last && <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+        <strong className="block text-[var(--teal)]">When you come back</strong>{review.followUp}
+      </p>}
     </div>)}
     <p className="mt-5 text-sm leading-6 text-[var(--text-secondary)]">The text file includes all the questions and any notes you wrote. Anyone with access to the file can read it.</p>
     <div className="mt-3 flex flex-wrap items-center gap-3">

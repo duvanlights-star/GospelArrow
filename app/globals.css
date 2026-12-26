@@ -26,9 +26,9 @@
 
 html, body { min-height: 100%; }
 
-/* Allow keyboard focus to scroll clear of the fixed mobile navigation. */
+/* Keep native page scrolling and leave room for the sticky toolbar. */
 @media (width < 48rem) {
-  html:has(.ga-app-shell) { scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  html:has(.ga-app-shell) { scroll-padding-block: 4rem 0.75rem; }
 }
 
 :root[data-ga-large] { font-size: 115%; }

@@ -94,7 +94,7 @@ function JourneyReader({ journey, stage }: { journey: Journey; stage: number }) 
         <JourneyStageIndex path={path} stage={stage} titles={journey.stages.map(item => item.title)} />
         <article key={path.ids[stage - 1]} className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
           <p className={eyebrow}>Stage {stage} of {journey.stages.length}</p>
-          <h2 className="ga-display mt-2 mb-5 text-3xl text-[var(--cream)] @lg:text-4xl">{current.title}</h2>
+          <h2 id="journey-stage" tabIndex={-1} className="ga-display mt-2 mb-5 scroll-mt-12 text-3xl text-[var(--cream)] md:scroll-mt-32 @lg:text-4xl">{current.title}</h2>
           <FeaturedScripture reference={devotion.passage} excerpt={devotionVerse(devotion)} />
           <p className="ga-reading-copy mt-5 leading-7 text-[var(--text-secondary)] @lg:text-lg @lg:leading-8">{current.reflection}</p>
           <section className="mt-6 rounded-2xl border border-[var(--teal)]/20 bg-[var(--teal)]/[0.065] p-5">

@@ -1,26 +1,39 @@
 "use client";
 
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useState, useSyncExternalStore } from "react";
+import { RememberLanguage } from "@/components/courses/RememberLanguage";
+import { studyLanguage } from "@/lib/courses/study-language";
+import { isLanguage, type GuideLanguage } from "@/lib/gospel/languages";
 import { Listen } from "@/components/gospel/Listen";
 import type { StudyLanguage } from "@/lib/explore/languages";
+import type { TranslatedCheck } from "@/lib/explore/translated-checks";
+import { checkLabels } from "@/lib/explore/check-labels";
 import type { Reading } from "@/lib/study/readings";
 import { passageKey } from "@/lib/study/pairs";
 
-// Keep the choice across passage changes and plain reading in this explorer.
-// The language never needs to be written to a profile, storage or shared link.
-const LanguageChoice = createContext<[string, (language: string) => void] | null>(null);
+const LanguageChoice = createContext<[GuideLanguage, (language: string) => void] | null>(null);
 
-export function GuideLanguageProvider({ children }: { children: React.ReactNode }) {
-  const choice = useState("en");
-  return <LanguageChoice.Provider value={choice}>{children}</LanguageChoice.Provider>;
+export function GuideLanguageProvider({ children, linked }: { children: React.ReactNode; linked?: GuideLanguage }) {
+  const active = useSyncExternalStore(studyLanguage.subscribe, studyLanguage.active, () => "en" as const);
+  const [override, setOverride] = useState(linked);
+  function choose(code: string) {
+    if (!isLanguage(code)) return;
+    setOverride(undefined);
+    studyLanguage.select(code);
+  }
+  return <LanguageChoice.Provider value={[override ?? active, choose]}>{children}</LanguageChoice.Provider>;
 }
 
-export function GuideLanguages({ guides, reading, verseUrl }: {
-  guides: StudyLanguage[]; reading: Reading; verseUrl: string;
-}) {
+export function useGuideLanguage() {
   const choice = useContext(LanguageChoice);
   if (!choice) throw new Error("Missing Explorer language provider");
-  const [language, setLanguage] = choice;
+  return choice;
+}
+
+export function GuideLanguages({ guides, reading, verseUrl, answer }: {
+  guides: (StudyLanguage & { check: TranslatedCheck })[]; reading: Reading; verseUrl: string; answer: number;
+}) {
+  const [language, setLanguage] = useGuideLanguage();
   const guide = guides.find(item => item.locale === language);
   const text = guide && [guide.reference, ...(guide.note ? [guide.note] : []), guide.question, guide.reflection];
   const file = guide && text && [
@@ -28,7 +41,10 @@ export function GuideLanguages({ guides, reading, verseUrl }: {
     ...text.slice(1), guide.edition.url,
     guide.bible + " · World English Bible", reading.reference,
     ...reading.verses.map(verse => verse.number + "  " + verse.text),
-    verseUrl,
+    checkLabels[guide.locale].title, guide.check.question,
+    guide.check.choices.map(choice => "○ " + choice).join("\r\n"),
+    checkLabels[guide.locale].check, guide.check.choices[answer], guide.check.explanation,
+    verseUrl + "&lang=" + guide.locale,
   ].join("\r\n\r\n");
 
   return <section aria-label="Study languages" id="study-languages" className="mt-4 max-w-3xl scroll-mt-24">
@@ -36,11 +52,19 @@ export function GuideLanguages({ guides, reading, verseUrl }: {
       Study questions
       <select className="ga-control min-h-11 min-w-0 max-w-full rounded-xl px-3 text-base text-[var(--cream)]"
         lang={guide?.locale ?? "en"} dir={guide?.dir ?? "ltr"}
-        value={language} onChange={event => setLanguage(event.target.value)}>
+        value={language} onChange={event => {
+          const next = event.target.value;
+          if (!isLanguage(next)) return;
+          setLanguage(next);
+          const link = new URL(verseUrl);
+          if (next !== "en") link.searchParams.set("lang", next);
+          window.history.replaceState(null, "", link.pathname + link.search);
+        }}>
         <option value="en">English</option>
         {guides.map(item => <option key={item.locale} value={item.locale} dir={item.dir} lang={item.locale}>{item.name}</option>)}
       </select>
     </label>
+    <RememberLanguage key={language} locale={language} />
     <p role="status" aria-atomic="true" className="sr-only" lang={guide?.locale ?? "en"} dir={guide?.dir ?? "ltr"}>
       {guide ? guide.heading + " · " + guide.reference : ""}
     </p>

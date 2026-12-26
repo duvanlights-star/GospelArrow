@@ -21,11 +21,11 @@ const select = state => resumeActivity(paths,state);
 test('the most recently progressed unfinished activity wins, including after undo', () => {
   const older = complete(emptyLibrary, paths.journeys[1].ids[0]);
   const step = complete(older, paths.studies[2].ids[0]);
-  assert.equal(select(step).href, '/community/studies?group=letters&session=2');
+  assert.equal(select(step).href, '/community/studies?group=letters&session=2#study-session');
   const done = paths.studies[2].ids.slice(1).reduce(complete, step);
-  assert.equal(select(done).href, '/learn/journeys?journey=gratitude&stage=2');
+  assert.equal(select(done).href, '/learn/journeys?journey=gratitude&stage=2#journey-stage');
   const undone = updateReading(done, { kind:'completed', id: paths.studies[2].ids[1], enabled:false });
-  assert.equal(select(undone).href, '/community/studies?group=letters&session=2');
+  assert.equal(select(undone).href, '/community/studies?group=letters&session=2#study-session');
   assert.equal(select(updateReading(undone, {kind:'reset'})), null);
 });
 
@@ -43,11 +43,11 @@ test('each weekly guide resumes at its first gap, saves independently and keeps 
 });
 
 test('each challenge, journey and study has a real next URL', () => {
-  for (const [tracks, prefix, key] of [[paths.challenges,'/learn?section=challenges&challenge=', 'step'],
-    [paths.journeys,'/learn/journeys?journey=', 'stage'], [paths.studies,'/community/studies?group=', 'session']]) {
+  for (const [tracks, prefix, key, hash] of [[paths.challenges,'/learn?section=challenges&challenge=', 'step', ''],
+    [paths.journeys,'/learn/journeys?journey=', 'stage', '#journey-stage'], [paths.studies,'/community/studies?group=', 'session', '#study-session']]) {
     for (const path of tracks) {
       const current = complete(emptyLibrary, path.ids[1]);
-      assert.equal(select(current).href, prefix + path.slug + '&' + key + '=1');
+      assert.equal(select(current).href, prefix + path.slug + '&' + key + '=1' + hash);
       assert.equal(select(path.ids.reduce(complete,emptyLibrary)),null);
     }
   }
@@ -82,7 +82,7 @@ test('a later devotional leaves Meet Jesus untouched and shared marks never over
   const partial = complete(complete(emptyLibrary, short.ids[0]), long.ids[11]);
   assert.equal(select(partial).plans.length, 2);
   const study = complete(partial, paths.studies[0].ids[0]);
-  assert.equal(select(study).href, '/community/studies?group=mark&session=2');
+  assert.equal(select(study).href, '/community/studies?group=mark&session=2#study-session');
   const done = long.ids.reduce(complete, study);
   assert.equal(select(done).href, select(study).href);
   const undone = updateReading(done, { kind: 'completed', id: short.ids[2], enabled: false });

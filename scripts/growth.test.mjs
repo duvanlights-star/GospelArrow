@@ -77,11 +77,115 @@ test("revisited themes retain their week or month on screen and in the private d
     const now = new Date(time);
     const { themes } = growthReview(period, now, devotions);
     assert.deepEqual(themes.map(item => item.label), labels);
-    for (const { slug, label } of themes) {
-      const { guide } = growthReview(period, now, devotions, slug);
-      assert.equal(guide.review.label, label);
-      assert.ok(reflections.reflectionText(guide, []).split("\r\n")[0].endsWith(label));
+    for (const { slug, label, href, start } of themes) {
+      const target = new URL(href, "https://example.invalid");
+      assert.equal(target.search, "?period=" + period + "&theme=" + slug + "&start=" + start);
+      for (const reopened of [now, new Date("2032-01-03T00:00:00Z")]) {
+        const { guide, invalidStart } = growthReview(period, reopened, devotions, slug, start);
+        assert.equal(invalidStart, false);
+        assert.equal(guide.review.label, label);
+        assert.equal(guide.review.start, start);
+        const download = reflections.reflectionText({ ...guide, returnUrl: target.href }, []);
+        assert.ok(download.split("\r\n")[0].endsWith(label));
+        assert.ok(download.endsWith(target.href));
+      }
     }
+  }
+});
+
+test("the archive opens every weekly and monthly theme without inferring an earlier date", () => {
+  const now = new Date("2026-12-28T15:00:00Z");
+  const { archive } = growthReview("week", now, devotions);
+  const actions = new Set(), followUps = new Set();
+  for (const kind of ["week", "month"]) {
+    assert.equal(archive[kind].length, 12);
+    for (const { slug, title, passage, href } of archive[kind]) {
+      const { guide, reading } = growthReview(kind, now, devotions, slug);
+      assert.equal(href, "/learn/review?period=" + kind + "&theme=" + slug);
+      assert.equal(guide.passage, passage);
+      assert.equal(guide.title, title);
+      assert.equal(guide.review.start, undefined);
+      assert.equal(guide.review.label, kind === "week" ? "Undated weekly review" : "Undated monthly review");
+      assert.equal(guide.review.activity, reading.action);
+      assert.match(guide.review.followUp, /\?$/);
+      actions.add(guide.review.activity);
+      followUps.add(guide.review.followUp);
+      const file = reflections.reflectionText(guide, []);
+      assert.ok(file.includes(guide.review.activity) && file.includes(guide.review.followUp));
+      assert.doesNotMatch(file, /Week of |2026|2027/);
+    }
+  }
+  assert.equal(actions.size, 24);
+  assert.equal(followUps.size, 24);
+  const psalm = growthReview("week", now, devotions, "still-waters");
+  assert.equal(psalm.guide.passage, "Psalm 23:1–6");
+  assert.equal(psalm.guide.review.label, "Undated weekly review");
+});
+
+test("a dated review needs a real UTC period start that matches the public schedule", () => {
+  const now = new Date("2027-01-15T00:00Z");
+  for (const [period, slug, invalid] of [
+    ["week", "still-waters", ["2026-12-21", "2026-12-29", "2027-03-22", ["2026-12-28"]]],
+    ["month", "close-to-the-vine", ["2026-12-01", "2027-01-02", "2028-01-01", ["2027-01-01", "2027-01-01"]]],
+  ]) {
+    const undated = growthReview(period, now, devotions, slug);
+    for (const start of [...invalid, "", "private-example", "2026-13-01", "2026-02-29", "2026-12-28T00:00:00Z"]) {
+      const selected = growthReview(period, now, devotions, slug, start);
+      assert.ok(selected.invalidStart);
+      assert.deepEqual(selected.guide, undated.guide);
+      assert.equal(selected.href, undated.href);
+    }
+  }
+});
+
+test("dated pages link both ways and free themes stay undated in both downloads", async () => {
+  const jsx = (type, props) => ({ type, props });
+  const modules = {
+    "react/jsx-runtime": { jsx, jsxs: jsx }, "next/link": { __esModule: true, default: "a" },
+    "@/components/layout/AppShell": { AppShell: "shell" },
+    "@/components/learning/ReflectionNotes": { ReflectionNotes: "questions" },
+    "@/components/learning/FaithInAction": { FaithInAction: "service" },
+    "@/lib/learn/weeks": { weeks }, "@/lib/learn/devotions": { devotions },
+    "@/lib/learn/readings": { getPassage: ref => web[ref] }, "@/lib/explore/care": { careNotes },
+    "@/lib/learning/review": { growthReview }, "@/lib/learning/reflections": reflections,
+    "@/lib/study/pairs": await loadModule("../lib/study/pairs.ts"),
+    "@/lib/seo": { absoluteUrl: path => new URL(path, "https://example.invalid").href },
+  };
+  async function renderPage(file) {
+    const source = await readFile(new URL("../app/learn/" + file + "/page.tsx", import.meta.url), "utf8");
+    const js = ts.transpileModule(source, { compilerOptions: {
+      jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
+    } }).outputText;
+    const exports = {};
+    new Function("exports", "require", js)(exports, name => modules[name]);
+    const flatten = node => Array.isArray(node) ? node.flatMap(flatten) : node?.props ? [node, ...flatten(node.props.children)] : [];
+    return async path => {
+      const { searchParams } = new URL(path, "https://example.invalid");
+      const query = { ...Object.fromEntries(searchParams), notes: "private-example" };
+      const nodes = flatten(await exports.default({ searchParams: Promise.resolve(query) }));
+      assert.ok(!JSON.stringify(nodes).includes("private-example"));
+      const guide = nodes.find(node => node.type === "questions").props.guide;
+      const links = nodes.filter(node => node.type === "a").map(node => node.props);
+      return { guide, links, download: reflections.reflectionText(guide, []) };
+    };
+  }
+  const review = await renderPage("review");
+  const reflect = await renderPage("reflections");
+  const current = await review("/learn/review");
+  const dated = current.links.filter(link => link.href.includes("&start=") && link.href.startsWith("/learn/review?"));
+  const archive = current.links.filter(link => link.href.startsWith("/learn/review?") && link.href.includes("&theme=") && !link.href.includes("&start="));
+  assert.equal(dated.length, 3);
+  assert.equal(new Set(archive.map(link => link.href)).size, 24);
+  for (const { href } of [...dated, ...archive.filter(link => link.href.endsWith("still-waters"))]) {
+    const page = await review(href);
+    const next = page.links.find(link => link.href.startsWith("/learn/reflections?")).href;
+    const weekly = await reflect(next);
+    assert.ok(weekly.links.some(link => link.href === href), "reflection returns to " + href);
+    assert.ok(page.download.endsWith("https://example.invalid" + href));
+    assert.ok(weekly.download.endsWith("https://example.invalid" + next));
+    assert.equal(page.guide.passage, weekly.guide.passage);
+    if (href.includes("&start=")) assert.ok(weekly.download.includes(page.guide.review.label));
+    else assert.ok(page.download.includes("Undated") && weekly.download.includes("Undated"));
   }
 });
 
@@ -139,7 +243,7 @@ test("every offline daily study contains the complete public WEB passage and cit
   }
 });
 
-test("all 72 blank and filled TXT files are generated locally, cancelled clear preserves notes and object URLs are revoked", async () => {
+test("all blank, filled and earlier-step TXT files stay local, preserve drafts on cancel and revoke object URLs", async () => {
   const code = await readFile(new URL("../components/learning/ReflectionNotes.tsx", import.meta.url), "utf8");
   const guard = await readFile(new URL("../components/learning/DraftGuard.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(guard + code, /localStorage|sessionStorage|fetch\(|<form|navigator\.share|console\.|supabase|data:text/);
@@ -162,7 +266,10 @@ test("all 72 blank and filled TXT files are generated locally, cancelled clear p
   new Function("exports","require","document","window",js)(exports, key => modules[key], doc, { setTimeout(cb) { queue.push(cb); } });
   const flatten = node => Array.isArray(node) ? node.flatMap(flatten) : node?.props ? [node, ...flatten(node.props.children)] : [];
   const all = weeks.map(week => ({ ...week, prompts: reflections.promptsFor(week.slug), passage: devotions.find(item => item.slug === week.devotion).passage }));
-  for (const period of ["week", "month"]) for (const date of cycle(period)) all.push(growthReview(period, date, devotions).guide);
+  for (const period of ["week", "month"]) for (const date of cycle(period)) {
+    const { guide, href } = growthReview(period, date, devotions);
+    all.push({ ...guide, returnUrl: new URL(href, "https://example.invalid").href });
+  }
   for (const guide of all) {
     states = [];
     function view() { i = 0; return flatten(exports.ReflectionNotes({guide})); }
@@ -194,6 +301,42 @@ test("all 72 blank and filled TXT files are generated locally, cancelled clear p
     assert.ok(focusedHeading);
     assert.ok(view().some(x => x.props.role === "status" && x.props.children === "Notes cleared."));
     assert.ok(fields().every(x => x.props.value === ""));
+    const earlier = () => view().find(x => x.props.id === "earlier-step");
+    if (!guide.review) {
+      assert.equal(earlier(), undefined);
+      continue;
+    }
+    const privateStep = "Earlier goal · خاص";
+    assert.equal(earlier().type, "input");
+    assert.equal(earlier().props.autoComplete, "off");
+    assert.equal(earlier().props.spellCheck, false);
+    assert.equal(earlier().props.name, undefined);
+    earlier().props.onChange({ target: { value: privateStep } });
+    const guard = view().find(node => node.type === "guard");
+    assert.ok(guard, "a previous step by itself needs a warning");
+    guard.props.download();
+    const [url] = files.at(-1);
+    const text = await resolveObjectURL(url).text();
+    assert.ok(text.includes(privateStep));
+    assert.ok(text.endsWith(guide.returnUrl) && !guide.returnUrl.includes(privateStep));
+    queue.shift()();
+    let focused = false;
+    fields().at(-1).props.ref.current = { focus() { focused = true; } };
+    const suggest = button(/^Use this idea/);
+    button(/^Use as my next step/).props.onClick();
+    assert.ok(focused);
+    assert.equal(fields().at(-1).props.value, privateStep);
+    fields().at(-1).props.onChange({ target: { value: "A new plan" } });
+    assert.ok(button(/^Use this idea/).props.disabled && button(/^Use as my next step/).props.disabled);
+    suggest.props.onClick();
+    assert.equal(fields().at(-1).props.value, "A new plan", "stale suggestion cannot overwrite an edit");
+    fields().at(-1).props.onChange({ target: { value: "" } });
+    button(/^Use this idea/).props.onClick();
+    assert.equal(fields().at(-1).props.value, guide.review.activity);
+    button(/^Clear/).props.onClick();
+    button(/^Yes/).props.onClick();
+    assert.equal(earlier().props.value, "");
+    assert.ok(!view().some(x => x.type === "guard"));
   }
-  assert.equal(files.length, 72);
+  assert.equal(files.length, 72 + 24);
 });

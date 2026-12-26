@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
+import { recommend } from "@/lib/learning/dashboard";
 import { pathPreview } from "@/lib/learning/preview";
 import { type Path } from "@/lib/learning/paths";
 import { defaults, parsePreferences, planText, preferenceKey, progress, settings, type Preferences } from "@/lib/learning/plan";
@@ -27,13 +28,19 @@ function snapshot() {
   try { return window.localStorage.getItem(preferenceKey); } catch { return null; }
 }
 
-export function LearningPath({ paths }: { paths: Path[] }) {
+export function LearningPath({ paths, continueReading = false }: { paths: Path[]; continueReading?: boolean }) {
   const { state, ready, busy, setFocus } = useReading();
   const raw = useSyncExternalStore(subscribe, snapshot, () => null);
   const stored = parsePreferences(raw);
   const [notice, setNotice] = useState("");
   const preview = useSyncExternalStore(pathPreview.subscribe, pathPreview.read, () => null);
-  const path = paths.find(item => item.id === (preview?.focus ?? state.focus)) ?? paths[0];
+  // Reloads and new tabs don't inherit the dashboard's in-memory selection.
+  // A generic link can recover it from the current reader's own library.
+  const [libraryChosen, setLibraryChosen] = useState(false);
+  const resume = continueReading && !libraryChosen && !preview?.focus;
+  const suggested = resume && ready ? recommend(paths, state) : null;
+  const focus = preview?.focus ?? suggested?.track.id ?? state.focus;
+  const path = paths.find(item => item.id === focus) ?? paths[0];
   const prefs = preview?.prefs ?? stored ?? defaults;
   const remembered = stored?.minutes === prefs.minutes && stored.setting === prefs.setting;
 
@@ -83,15 +90,22 @@ export function LearningPath({ paths }: { paths: Path[] }) {
           : <Link className={link} href="/learn?section=library">My library</Link>}
         {!remembered && <button className={link} onClick={() => remember(false)}>Remember time and company in this browser</button>}
         {stored && <button className={link} onClick={() => remember(true)}>Reset time and company</button>}
-        {preview && <button className={link} disabled={busy} onClick={() => { pathPreview.reset(); setNotice("Returned to your library choices."); }}>Return to my library choices</button>}
+        {(preview || (suggested && focus !== state.focus)) && <button className={link} disabled={busy} onClick={() => {
+          setLibraryChosen(true);
+          pathPreview.reset();
+          setNotice("Returned to your library choices.");
+        }}>Return to my library choices</button>}
         <span role="status">{notice}</span>
       </div>
       <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">Your preview follows you between study tools until you reload. Anyone using this browser can see remembered time and company.</p>
       <div className="mt-1">
-        <ReadingStatus errorsOnly />
+        {(!resume || ready) && <ReadingStatus errorsOnly />}
       </div>
     </div>
-    <Sessions key={path.id} path={path} prefs={prefs} picked={preview?.reading} />
+    {resume && !ready ? <section id="path-name" tabIndex={-1} className="mt-6 min-h-[65vh] scroll-mt-32">
+      <ReadingStatus announce />
+      <Link href="/learn/path" className={link}>Browse the learning paths</Link>
+    </section> : <Sessions key={path.id} path={path} prefs={prefs} picked={preview?.reading ?? suggested?.reading?.id} />}
     <nav aria-label="Practise together" className="mt-5 flex flex-wrap gap-x-6 text-sm">
       <Link prefetch={false} href="/today" className={link}>My Day with God</Link>
       <Link prefetch={false} href="/learn/journey" className={link}>My discipleship journey</Link>

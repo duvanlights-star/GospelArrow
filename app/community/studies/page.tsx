@@ -82,7 +82,7 @@ function SessionIndex({ group, number }: { group: StudyGroup; number: number }) 
       <ol className="mt-3 grid grid-cols-3 gap-1 @4xl:grid-cols-1">
         {group.sessions.map((session, index) => (
           <li key={session.devotion}>
-            <Link href={studyHref(group.slug, index + 1)} prefetch={false}
+            <Link href={{ ...studyHref(group.slug, index + 1), hash: "study-session" }} prefetch={false}
               aria-current={number === index + 1 ? "step" : undefined}
               className="flex min-h-11 items-center justify-center gap-1 rounded-lg border border-transparent text-xs font-semibold text-[var(--text-secondary)] hover:bg-white/5 aria-[current=step]:border-[var(--accent)]/50 aria-[current=step]:bg-[var(--accent-glow)] aria-[current=step]:text-[var(--accent-hover)] @sm:gap-2 @sm:text-sm @4xl:justify-start @4xl:p-2">
               <span><span className="@4xl:sr-only">Session </span>{index + 1}</span>
@@ -132,7 +132,7 @@ function SessionReader({ group, number, current }: Selection) {
         <SessionIndex group={group} number={number} />
         <article key={id} className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
           <p className={eyebrow}>Session {number} of {group.sessions.length}</p>
-          <h2 className="ga-display mt-2 text-3xl text-[var(--cream)] @lg:text-4xl">{current.title}</h2>
+          <h2 id="study-session" tabIndex={-1} className="ga-display mt-2 scroll-mt-12 text-3xl text-[var(--cream)] md:scroll-mt-32 @lg:text-4xl">{current.title}</h2>
           <p className={copy}>{current.observe}</p>
           <StudyPassage passage={passage} />
           <h3 className="mt-6 text-lg font-bold">A closer look</h3>
@@ -150,9 +150,9 @@ function SessionReader({ group, number, current }: Selection) {
             <Link className={link} href={planHref(plan, day)}>Read the related devotional →</Link>
           </div>
           <nav aria-label="Previous and next sessions" className="mt-5 flex flex-wrap items-center justify-between gap-x-5 border-t border-white/10 pt-3">
-            {number > 1 && <Link className={link} rel="prev" href={studyHref(group.slug, number - 1)}>← Previous session</Link>}
+            {number > 1 && <Link className={link} rel="prev" href={{ ...studyHref(group.slug, number - 1), hash: "study-session" }}>← Previous session</Link>}
             {number < group.sessions.length ? (
-              <Link className={`${link} ml-auto`} rel="next" href={studyHref(group.slug, number + 1)}>Next session →</Link>
+              <Link className={`${link} ml-auto`} rel="next" href={{ ...studyHref(group.slug, number + 1), hash: "study-session" }}>Next session →</Link>
             ) : (
               <Link className={link} href={catalogue}>All Bible studies →</Link>
             )}

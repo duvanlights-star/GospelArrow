@@ -4,6 +4,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { Journey, JourneyVerses } from "@/components/learning/Journey";
 import { WeeklyPractice } from "@/components/learning/DailyPractice";
 import { ContinueStudy, GuidedJourneys } from "@/components/learning/GuidedJourneys";
+import { ResumeCourse } from "@/components/courses/ResumeCourse";
 import { WeekLandscape } from "@/components/learn/WeekLandscape";
 import { groupStudies, guidedJourneys, outsidePaths, readingList, tracks } from "@/lib/learning/overview";
 import { references } from "@/lib/memory/selection";
@@ -36,6 +37,7 @@ export default async function JourneyPage() {
       <div className="mt-3 grid items-start gap-7 @lg:mt-6 @4xl:grid-cols-[minmax(0,1.35fr)_minmax(16rem,1fr)]">
         <Journey tracks={tracks} readings={readingList} outside={outsidePaths}>
           <ContinueStudy paths={groupStudies} />
+          <ResumeCourse />
         </Journey>
         <div className="grid min-w-0 gap-6">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 @lg:p-5">

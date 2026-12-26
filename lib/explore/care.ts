@@ -1,6 +1,8 @@
 // Editorial notes for readers encountering a difficult line on its own.
 // The keys are the full readings that contain the surrounding events.
 export const careNotes: Partial<Record<string, string>> = {
+  "Genesis 39:7–23": "Joseph refuses repeated sexual pressure from someone with power over him. The accusation that follows is false. Responsibility for coercion belongs to the person who uses it. You can skip this reading or turn to verse 21, where Joseph finds kindness in prison.",
+  "Matthew 18:5–6": "Jesus welcomes a child and gives a severe warning about causing harm. The millstone is a warning, never an instruction to hurt yourself or anyone else. You can focus on the welcome in verse 5.",
   "Micah 6:6–8": "The speaker’s question about a firstborn child in verse 7 is part of a series of increasingly costly offers. It gives no permission to harm a child. Read the answer in verse 8 about justice, mercy and walking humbly with God.",
   "Genesis 22:1–18": "Genesis 22:1 introduces a test of Abraham. In verses 11–14 the angel stops him, Isaac is spared and a ram is offered in his place. This account gives no one permission to harm a child.",
   "2 Samuel 11–12": "These chapters describe an abuse of royal power, violence and the death of a child. In 2 Samuel 11:27 and 12:7–9, David is held responsible for his actions. Take a pause or choose another reading if you wish.",

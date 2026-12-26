@@ -10,6 +10,7 @@ import {
 } from "@/lib/courses/progress";
 
 import { tracker } from "./CourseTracker";
+import { studyLanguage } from "@/lib/courses/study-language";
 const serverSnapshot = () => null;
 const titles: Record<CourseId, string> = {
   promise: "Abraham and Sarah", jesus: "The way of Jesus", church: "Life together in Christ",
@@ -89,7 +90,9 @@ export function CourseProgress({ course, lesson }: Props) {
 
   function change(action: CourseAction) {
     if (!current || !state) return;
-    setChanged(!tracker.change(current.key, action, mark));
+    const updated = tracker.change(current.key, action, mark);
+    if (updated && action !== "undo") studyLanguage.select("en");
+    setChanged(!updated);
     if (action === "review") review.current?.focus({ preventScroll: true });
   }
 

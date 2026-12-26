@@ -69,6 +69,8 @@ export default async function Memorise({ searchParams }: Props) {
               <p className="mt-1">{guidance}</p>
               <div className="flex flex-wrap gap-x-5 font-bold text-[#25513b] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
                 {id === "micah-6-7" && <Link prefetch={false} href="/learn/memorise?verse=micah-6-8&passage=micah-6-6-8#verse">Practise Micah 6:8 →</Link>}
+                {id.startsWith("genesis-39-") && id !== "genesis-39-21" && <Link prefetch={false} href="/learn/memorise?verse=genesis-39-21&passage=genesis-39-7-23#verse">Practise Genesis 39:21 →</Link>}
+                {id === "matthew-18-6" && <Link prefetch={false} href="/learn/memorise?verse=matthew-18-5&passage=matthew-18-5-6#verse">Practise Matthew 18:5 →</Link>}
                 <a href="#choose">Choose another verse</a>
               </div>
             </aside>}

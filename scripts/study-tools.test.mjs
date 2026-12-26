@@ -6,7 +6,7 @@ import { loadModule, moduleUrl } from "./load-module.mjs";
 const data = await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8");
 const source = JSON.parse(data);
 const pairsModule = await moduleUrl("../lib/study/pairs.ts");
-const { pairs, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
+const { pairs, studyPairs, testamentPairs, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
 const care = await moduleUrl("../lib/explore/care.ts");
 const { careNotes, careForVerse } = await import(care);
 const { studySheet } = await loadModule("../lib/study/sheet.ts", { "@/lib/explore/care": care });
@@ -19,7 +19,7 @@ const search = (term, book = "", whole = true) => searchVerses(matchPattern(term
 const { courses } = await loadModule("../lib/courses/curriculum.ts");
 
 test("the initial comparison ships only two passages, book names and the reference catalogue", () => {
-  for (const pair of pairs) {
+  for (const pair of studyPairs) {
     const query = { left: passageKey(pair.left), right: passageKey(pair.right) };
     const initial = studyStart(query);
     assert.deepEqual(initial, {
@@ -76,6 +76,17 @@ test("numbered books stay separate even for identical chapter and verse numbers"
   assert.equal(refs("John 3").length, 17);
   assert.equal(refs("Mark 10:42–45").length, 4);
   assert.equal(refs("2 Samuel 11:27").length, 1);
+});
+
+test("six additional Old and New Testament comparisons connect twelve distinct guided studies", async () => {
+  const { studies } = await loadModule("../lib/explore/checks.ts");
+  assert.equal(testamentPairs.length, 6);
+  assert.equal(new Set(studyPairs.map(pair => pair.title)).size, 18);
+  assert.equal(new Set(testamentPairs.flatMap(p => [p.left, p.right])).size, 12);
+  for (const { left, right, question, context } of testamentPairs) {
+    assert.ok(studies[left] && studies[right]);
+    assert.ok(question.includes("?") && context.length > 80);
+  }
 });
 
 test("every deeper lesson opens its own related passage and explanatory comparison", () => {

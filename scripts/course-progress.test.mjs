@@ -229,6 +229,38 @@ test('blocked storage keeps choices in memory without claiming persistence or ov
 // Render the translated controls against the same fake tabs and real tracker
 // used above. Preserve refs across renders, including an open confirmation.
 const language = await loadModule('../lib/courses/language.ts');
+const { createStudyLanguage } = await loadModule('../lib/courses/study-language.ts', {
+  '@/lib/gospel/languages': await moduleUrl('../lib/gospel/languages.ts'),
+});
+
+test('a visit remembers only a validated language and persistent storage is opt-in and reversible', () => {
+  const storage = () => {
+    const data = new Map();
+    return { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value), removeItem: key => data.delete(key) };
+  };
+  const localStorage = storage();
+  const newTab = () => {
+    const host = { localStorage, sessionStorage: storage() };
+    return createStudyLanguage(() => host);
+  };
+  const tab = newTab();
+  tab.select('es');
+  assert.equal(tab.active(), 'es');
+  assert.equal(tab.saved(), null);
+  assert.equal(newTab().active(), 'en');
+  assert.ok(tab.remember('ar', true));
+  assert.equal(newTab().active(), 'ar');
+  assert.equal(tab.remember('__proto__', true), false);
+  tab.select('bad');
+  assert.equal(tab.active(), 'ar');
+  assert.ok(tab.remember('ar', false));
+  assert.equal(newTab().active(), 'en');
+  const blocked = createStudyLanguage(() => { throw new Error('Storage disabled'); });
+  blocked.select('fr');
+  assert.equal(blocked.active(), 'fr');
+  assert.equal(blocked.remember('fr', true), false);
+  assert.equal(blocked.saved(), null);
+});
 const labels = await loadModule('../lib/discipleship/labels.ts');
 const source = await readFile(new URL('../components/courses/TranslatedProgress.tsx', import.meta.url), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: {
@@ -255,6 +287,7 @@ function translated(tab, locale, study) {
     react, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'next/link': { default: 'a' },
     '@/lib/courses/progress': progress, '@/lib/courses/language': language,
     '@/lib/discipleship/labels': labels, './CourseTracker': { tracker: tab.store },
+    '@/lib/courses/study-language': { studyLanguage: { select(code) { assert.equal(code, locale); } } },
   };
   const exports = {};
   new Function('exports', 'require', compiled)(exports, name => imports[name]);
