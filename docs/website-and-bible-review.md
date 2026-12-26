@@ -1,5 +1,13 @@
 # GospelArrow website and Bible editorial review
 
+## Prayer groups, events and journeys
+
+The three groups share their slugs with the journeys and weekly schedule. The first reading of each journey anchors the corresponding prayer guide. Review Scripture in context and keep practical steps optional. Avoid asking anyone to disclose personal or third-party circumstances.
+
+Use the event occurrence’s UTC date in saved items, invitations and calendar files. Local dates can differ. The calendar describes self-guided prayer times without promising a live host. Check an ended invitation, a time-zone change, a skipped stage and a removed saved event before release.
+
+Group messages use their own channels. Membership is private and independent of reading progress. Reply links stay in the same room and the text of the original is never copied into the reply. Run the chat and membership tests alongside the public page checks. See [the migration guide](../supabase/MIGRATION_GUIDE.md) for the transactional database checks.
+
 ## Bible quizzes and discipleship challenges
 
 Each topic in `lib/learn/practice.ts` pairs five questions with a five-step challenge. Check each answer and explanation against the full World English Bible reading. Keep each practice optional, specific and safe to try privately. The prayer and discussion come from the linked devotional. When the reading changes, review all three together.

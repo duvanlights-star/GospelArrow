@@ -1,3 +1,4 @@
+import { eventOccurrence, prayerSchedule } from "@/lib/community/events";
 import { starterId } from "@/lib/community/conversation";
 
 const publicTopics = new Set(["meeting-jesus", "prayer-and-faith", "loving-neighbours"]);
@@ -7,6 +8,15 @@ const publicTopics = new Set(["meeting-jesus", "prayer-and-faith", "loving-neigh
 export function invitationPath(path: string) {
   const [route, query] = path.split("#", 1)[0].split("?");
   const params = new URLSearchParams(query);
+  if (route === "/community/events") {
+    const event = eventOccurrence(params.get("event"), params.get("date"));
+    return event?.path ?? route;
+  }
+  if (route === "/learn/journeys" || route === "/community/groups") {
+    const field = route === "/learn/journeys" ? "journey" : "group";
+    const slug = params.get(field);
+    return prayerSchedule.some(item => item.group === slug) ? route + "?" + field + "=" + slug : route;
+  }
   if (route === "/community") {
     const discussion = params.get("discuss");
     if (discussion && /^(lesson|devotion):[a-z0-9-]{1,80}$/.test(discussion)) {

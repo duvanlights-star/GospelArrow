@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { GatherTogether } from "@/components/community/GatherTogether";
 import { CommunityChat } from "@/components/community/CommunityChat";
 import type { CommunityConfig } from "@/lib/discord/community";
 import type { ReadingDiscussion } from "@/lib/learn/discussion";
@@ -97,6 +98,7 @@ export function CommunityHub({ config, discussion, initialStarter }: {
         <h1 className="ga-display text-3xl text-[var(--cream)] sm:text-4xl">A place to belong</h1>
         <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">Bring your questions about faith. You’re welcome to start by listening.</p>
       </header>
+      <GatherTogether compact />
       <CommunityChat discussion={discussion} initialStarter={initialStarter} />
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3 text-xs leading-6 text-[var(--text-muted)]">
         <p className="max-w-2xl">Other members can read your messages. Keep personal details and confidential prayer requests private.</p>

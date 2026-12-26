@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
 import { StoryArtwork } from "@/components/learn/StoryArtwork";
+import { GatherTogether } from "@/components/community/GatherTogether";
 import { CommunityPostCard } from "@/components/posts/CommunityPostCard";
 import { PostActivity } from "@/components/posts/PostCardStats";
 import { createClient } from "@/lib/supabase/server";
@@ -157,6 +158,7 @@ export default function HomePage() {
           <StartingPoints />
         </div>
 
+        <GatherTogether />
         <Suspense fallback={<p role="status" className="py-8 text-sm text-[var(--text-secondary)]">Loading gifts and testimonies…</p>}>
           <HomePosts />
         </Suspense>

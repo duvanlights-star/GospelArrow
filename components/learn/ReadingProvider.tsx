@@ -143,7 +143,7 @@ function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: R
       } else {
         setVersion({ state: updateReading(version.state, action), revision: 0 });
         setTemporary(true);
-        setError("Browser storage is unavailable. New changes last only while you stay in Learn.");
+        setError("Browser storage is unavailable. New changes last only until you leave this section.");
       }
     } finally {
       writing.current = false;

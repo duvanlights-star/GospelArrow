@@ -7,7 +7,7 @@ import type { planHref } from "@/lib/learn/reading-schedule";
 const storageLabels = {
   guest: "Saved in this browser",
   account: "Saved to your account",
-  session: "Kept only while you stay in Learn",
+  session: "Kept only until you leave this section",
 };
 
 const toggleStyle = "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-white/15 px-2 transition-colors hover:bg-white/5 aria-pressed:border-[var(--accent)]/50 aria-pressed:bg-[var(--accent-glow)] aria-pressed:text-[var(--accent-hover)] aria-disabled:cursor-wait @sm:px-3";

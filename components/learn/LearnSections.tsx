@@ -29,6 +29,7 @@ const sections = {
 } as const;
 
 type Section = keyof typeof sections;
+const navigation = { ...sections, journeys: { label: "Journeys", short: "Journeys" } };
 type LearnProps = { activeSection: Section; lessonSlug?: string; plan?: string | string[]; day?: string | string[]; quiz?: string | string[]; challenge?: string | string[]; step?: string | string[] };
 
 async function LearnContent({ activeSection, lessonSlug, plan, day, quiz, challenge, step }: LearnProps) {
@@ -98,17 +99,17 @@ export function LearnSections(props: LearnProps) {
   return (
     <div className="@container">
       <div className={activeSection !== "figures" && activeSection !== "messengers" ? "mx-auto max-w-[45rem] @4xl:max-w-[65rem]" : ""}>
-        <nav aria-label="Learn sections" className="mb-6 grid grid-cols-4 gap-x-0.5 border-b border-white/15 @3xl:mb-8 @3xl:flex @3xl:justify-between">
-          {(Object.keys(sections) as Section[]).map((section) => (
+        <nav aria-label="Learn sections" className="mb-6 grid grid-cols-3 gap-x-0.5 border-b border-white/15 @3xl:mb-8 @3xl:flex @3xl:justify-between">
+          {(Object.keys(navigation) as (keyof typeof navigation)[]).map((section) => (
             <Link
               key={section}
-              aria-label={sections[section].label}
-              href={{ pathname: "/learn", query: section === "good-news" ? lesson : { section, ...lesson } }}
+              aria-label={navigation[section].label}
+              href={section === "journeys" ? "/learn/journeys" : { pathname: "/learn", query: section === "good-news" ? lesson : { section, ...lesson } }}
               aria-current={activeSection === section ? "page" : undefined}
               className="flex min-h-11 min-w-0 items-center justify-center border-b-2 border-transparent px-0.5 py-2 text-center text-[0.6875rem] leading-4 [overflow-wrap:anywhere] @min-[21rem]:text-xs font-semibold text-balance text-[var(--text-secondary)] transition-colors hover:text-white aria-[current=page]:border-[var(--accent)] aria-[current=page]:text-[var(--accent-hover)] @sm:text-sm @3xl:pb-3 @4xl:text-[0.8125rem] @5xl:text-sm"
             >
-              <span className="@4xl:hidden">{sections[section].short}</span>
-              <span className="hidden @4xl:inline">{sections[section].label}</span>
+              <span className="@5xl:hidden">{navigation[section].short}</span>
+              <span className="hidden @5xl:inline">{navigation[section].label}</span>
             </Link>
           ))}
         </nav>

@@ -36,6 +36,12 @@ function loginIntent(next: string): LoginIntent {
         description: "Save readings and continue on another device. Guest choices stay in this browser and remain separate from your account.",
         back: { href: next as Route, label: "Back to Learn" },
       };
+    case "/community/groups":
+      return {
+        title: "Sign in to visit a prayer group",
+        description: "Return to the group after signing in. You can decide then whether to join its conversation.",
+        back: { href: next as Route, label: "Back to prayer groups" },
+      };
     case "/community":
       return {
         title: "Sign in to join Fellowship Chat",

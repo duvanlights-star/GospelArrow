@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { JourneyLibrary } from "@/components/learn/JourneyLibrary";
+import { SavedEvents } from "@/components/community/GroupPreferences";
 import { useState } from "react";
 import { LibraryPractice } from "@/components/learn/PracticeControls";
 import type { PracticePath } from "@/lib/learn/practice-progress";
@@ -81,7 +83,7 @@ function ClearLibrary() {
   const [confirm, setConfirm] = useState(false);
   return confirm ? (
     <div className="rounded-xl border border-[var(--coral)]/40 p-4">
-      <p className={note}>Clear all saves, reading progress, quiz and challenge completions and preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone.</p>
+      <p className={note}>Clear saved readings and events, reading and journey progress, quiz and challenge completions and preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone. Your prayer groups are unchanged.</p>
       <div className="mt-2 flex gap-5">
         <button type="button" className={`${link} min-h-11`} onClick={() => setConfirm(false)}>Cancel</button>
         <button type="button" className="min-h-11 text-sm font-bold text-[var(--coral)]" disabled={busy} onClick={() => { setConfirm(false); reset(); }}>Yes, clear library</button>
@@ -96,7 +98,8 @@ function ClearLibrary() {
 
 export function ReadingLibrary({ items, paths, edited, lessonsUnavailable, challenges, quizzes }: LibraryProps) {
   const { state, scope, ready, busy, setFocus, setLargeText } = useReading();
-  const { saved, focus, largeText } = state;
+  const { focus, largeText } = state;
+  const saved = state.saved.filter(id => !id.startsWith("event:"));
   const completed = state.completed.filter(id => id.startsWith("devotion:") || id.startsWith("lesson:"));
   const catalogue = new Map(items.map(item => [item.id, item]));
   const selected = readingFocuses.find(option => option.id === focus)!;
@@ -134,6 +137,8 @@ export function ReadingLibrary({ items, paths, edited, lessonsUnavailable, chall
             {saved.length ? <ReadingList kind="saved" ids={saved} catalogue={catalogue} lessonsUnavailable={lessonsUnavailable} /> :
               <p className={`${note} mt-2`}>Choose Save on a <Link className={link} href="/learn">Gospel lesson</Link> or <Link className={link} href="/learn?section=daily">daily devotional</Link> to keep it here.</p>}
           </section>
+          <JourneyLibrary />
+          <SavedEvents />
           <LibraryPractice challenges={challenges} quizzes={quizzes} />
           {completed.length > 0 && (
             <details className="border-t border-white/10 pt-2">
@@ -167,7 +172,7 @@ export function ReadingLibrary({ items, paths, edited, lessonsUnavailable, chall
             </label>
             <p className={note}>Use larger type for Scripture, reflections and prayers.</p>
           </div>
-          {(saved.length > 0 || state.completed.length > 0 || largeText || focus !== "explore") && <ClearLibrary />}
+          {(state.saved.length > 0 || state.completed.length > 0 || largeText || focus !== "explore") && <ClearLibrary />}
         </div>
       </div>}
     </section>

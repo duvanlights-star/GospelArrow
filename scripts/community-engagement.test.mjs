@@ -6,6 +6,7 @@ const conversations = await moduleUrl('../lib/community/conversation.ts');
 const { starters, starterId, conversationPrompt, starterDraft } = await import(conversations);
 const { copyInvitation, invitationPath } = await loadModule('../lib/community/invitations.ts', {
   '@/lib/community/conversation': conversations,
+  '@/lib/community/events': await moduleUrl('../lib/community/events.ts'),
 });
 const { safeLoginDestination } = await loadModule('../lib/auth/destination.ts');
 const { quizzes, challenges } = await loadModule('../lib/learn/practice.ts');

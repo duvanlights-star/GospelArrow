@@ -288,3 +288,94 @@ test("public prayer and encouragement invitations open the correct question with
     assert.ok(!page.includes("Use question") && !page.includes('id="fellowship-message"'));
   }
 });
+
+const { journeys } = await loadModule("../lib/learn/journeys.ts");
+const { prayerSchedule, eventOccurrence } = await loadModule("../lib/community/events.ts");
+
+test("home, Discover, Community and sitemap expose Phase 6, without indexing private data", async () => {
+  const links = ["/community/groups", "/community/events", "/learn/journeys"];
+  for (const page of ["/", "/community", "/discover"]) {
+    const html = await publicContent(page);
+    for (const target of links) assert.ok(html.includes('href="' + target + '"'), page + " missing " + target);
+  }
+  const sitemap = await publicContent("/sitemap.xml");
+  const urls = new XMLParser().parse(sitemap).urlset.url.map(item => new URL(item.loc));
+  const paths = urls.map(url => url.pathname + url.search);
+  for (const path of links) assert.ok(paths.includes(path));
+  for (const { group } of prayerSchedule) {
+    assert.ok(paths.includes("/community/groups?group=" + group));
+    assert.ok(paths.includes("/learn/journeys?journey=" + group));
+  }
+  assert.ok(!paths.some(path => path.includes("event=") || path.includes("stage=") || path.includes("reply_to")));
+});
+
+test("prayer group previews offer Scripture and a weekly date while keeping chat and membership private", async () => {
+  const directory = visible(await publicContent("/community/groups"));
+  for (const { group, title, passage } of prayerSchedule) {
+    const path = "/community/groups?group=" + group;
+    assert.ok(directory.includes(title) && directory.includes('href="' + path + '"'));
+    const html = visible(await publicContent(path));
+    for (const expected of [title, passage, "World English Bible", "Copy group link", "Community guidelines",
+      "/learn/journeys?journey=" + group, "/community/events?event=" + group + "&date="]) {
+      assert.ok(html.includes(expected), group + " is missing " + expected);
+    }
+    assert.ok(!/Confirm leave|Leave group|Message for |<textarea|author_id|reply_to/.test(html));
+    const login = visible(await publicContent("/login?next=" + encodeURIComponent(path)));
+    assert.ok(login.includes("Sign in to visit a prayer group") && login.includes('href="' + path + '"'));
+  }
+});
+
+test("each prayer time has a matching 15-minute calendar download and datelink", async () => {
+  const html = visible(await publicContent("/community/events"));
+  const files = [...html.matchAll(/href="data:text\/calendar;charset=utf-8,([^"]+)"/g)];
+  assert.equal(files.length, 3);
+  const seen = new Set();
+  for (const [, value] of files) {
+    const ics = decodeURIComponent(value).replaceAll("\r\n ", "");
+    assert.ok(ics.startsWith("BEGIN:VCALENDAR") && ics.endsWith("END:VCALENDAR\r\n"));
+    const url = new URL(ics.match(/\r\nURL:([^\r\n]+)/)[1]);
+    const event = eventOccurrence(url.searchParams.get("event"), url.searchParams.get("date"));
+    assert.ok(event && event.path === url.pathname + url.search);
+    assert.ok(!url.hash && !url.username && !url.password);
+    seen.add(event.group);
+    const fmt = time => time.slice(0, 19).replace(/[-:]/g, "") + "Z";
+    assert.ok(ics.includes("DTSTART:" + fmt(event.startsAt)) && ics.includes("DTEND:" + fmt(event.endsAt)));
+    assert.equal(Date.parse(event.endsAt) - Date.parse(event.startsAt), 900000);
+    const invited = visible(await publicContent(event.path));
+    for (const text of ["Your invitation", event.title, event.passage, event.read, event.pray, event.respond,
+      "/community/groups?group=" + event.group, "Copy invite"]) assert.ok(invited.includes(text), "Missing " + text);
+  }
+  assert.equal(seen.size, prayerSchedule.length);
+});
+
+test("all journey stages carry the intended reading, practice, prayer and group discussion", async () => {
+  const catalogue = visible(await publicContent("/learn/journeys"));
+  for (const journey of journeys) {
+    const base = "/learn/journeys?journey=" + journey.slug;
+    assert.ok(catalogue.includes(journey.title) && catalogue.includes('href="' + base + '&stage=1"'));
+    for (const [i, stage] of journey.stages.entries()) {
+      const path = i === 0 ? base : base + "&stage=" + (i + 1);
+      const html = visible(await publicContent(path));
+      const day = sourceDays.find(day => day.slug === stage.devotion);
+      for (const text of [journey.title, stage.title, stage.reflection, stage.practice, stage.prayer,
+        day.passage, "Mark complete", "Copy journey link", "/community?discuss=devotion%3A" + day.slug,
+        "/community/groups?group=" + journey.slug]) assert.ok(html.includes(text), path + " missing " + text);
+      assert.equal((html.match(/aria-current="step"/g) ?? []).length, 1);
+    }
+  }
+});
+
+test("invalid rooms, stages and calendar invitations recover with a public alternative", async () => {
+  for (const [path, expected] of [
+    ["/community/groups?group=unknown", "That prayer group is unavailable"],
+    ["/community/groups?group=peace&group=peace", "That prayer group is unavailable"],
+    ["/learn/journeys?journey=peace&stage=6", "That journey or stage is unavailable"],
+    ["/learn/journeys?journey=gratitude&stage=2&stage=3", "That journey or stage is unavailable"],
+    ["/community/events?event=peace&date=2026-02-31", "That invitation doesn’t match"],
+    ["/community/events?event=peace&date=2024-01-02", "This prayer time has ended"],
+  ]) {
+    const html = visible(await publicContent(path));
+    assert.ok(html.includes(expected), "Missing fallback on " + path);
+    assert.ok(!html.includes("<textarea"));
+  }
+});

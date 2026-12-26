@@ -54,8 +54,20 @@ const sections: { id: string; title: string; questions: { id: string; question: 
   {
     id: "chat-and-help", title: "Chat and help", questions: [
       {
+        id: "prayer-groups", question: "Who can see a prayer group?",
+        answer: <><p>Anyone can read the prayer and Scripture. To see the conversation, visit <Link href="/community/groups" className={answerLink}>Prayer groups</Link>, choose a group, sign in and select Join this prayer group. Any active member can join. Other members of that group, including those who join later, and moderators can read messages.</p><p className="mt-2">Use Reply to respond to a message in that conversation. Select Send when you’re ready. Leave names and private details out. To leave, choose Leave group and confirm. Messages stay there unless you delete them before leaving.</p></>,
+      },
+      {
+        id: "prayer-calendar", question: "How do weekly prayer times work?",
+        answer: <p>Choose a time in the <Link href="/community/events" className={answerLink}>prayer calendar</Link>. Anyone can follow the 15-minute guide. The gatherings are self-guided and attendance varies. Save event keeps the date in My library. Download .ics lets you add that one date to your own calendar. Neither action joins a group or publishes an attendance list.</p>,
+      },
+      {
+        id: "journeys", question: "How do I start a spiritual growth journey?",
+        answer: <p>Choose a theme in <Link href="/learn/journeys" className={answerLink}>Spiritual growth journeys</Link>. Each of the five stages includes a Bible passage, reflection, practice and prayer. You can skip a stage and return from My library. Completing a stage leaves your reading plan progress unchanged.</p>,
+      },
+      {
         id: "fellowship-chat", question: "How do I join Fellowship Chat?",
-        answer: <p>Open the <Link href="/community" className={answerLink}>Community Forum</Link> and sign in with Google. You can read and join the conversation right here on GospelArrow. Choose Discuss in Fellowship Chat on a reading to open its question. You can also choose Prayer or Encouragement. Use question adds the prompt to an empty draft for you to edit. Select Send or press Enter to post. Use Shift+Enter for a new line. Other members can read what you share, so keep private details out of chat.</p>,
+        answer: <p>Open the <Link href="/community" className={answerLink}>Community Forum</Link> and sign in with Google. You can read and join the conversation right here on GospelArrow. Choose Discuss in Fellowship Chat on a reading to open its question. You can also choose Prayer or Encouragement. Use question adds the prompt to an empty draft for you to edit. Select Send to post. Enter also sends a new Fellowship Chat message. For replies and prayer group messages, use the Send button. Shift+Enter adds a new line. Other members can read what you share, so keep private details out of chat.</p>,
       },
       {
         id: "discord-sign-in", question: "Why does a voice-room link ask me to sign in to Discord?",
