@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { BookIcon, CommunityIcon, PencilIcon, HeartIcon, ListIcon, SparkIcon } from "@/components/ui/Icons";
+import { BookIcon, Globe, CommunityIcon, PencilIcon, HeartIcon, ListIcon, SparkIcon } from "@/components/ui/Icons";
 
 export const metadata: Metadata = {
   title: "Discover",
@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 };
 
 const places = [
+  { title: "The Gospel in six languages", href: "/gospel", description: "Meet Jesus through five Bible readings. Listen, save a text copy or read with a friend.", Icon: Globe },
   { title: "This week’s Bible guide", href: "/learn/week", description: "Explore a passage through reading, prayer and one act of love. Return at your own pace.", Icon: BookIcon },
   { title: "Encourage someone", href: "/community/encourage", description: "Explore a testimony or gift and find words for a thoughtful reply.", Icon: HeartIcon },
   { title: "My library", href: "/learn?section=library", description: "Resume an activity or revisit a community post you saved.", Icon: ListIcon },

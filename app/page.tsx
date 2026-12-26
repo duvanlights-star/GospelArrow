@@ -1,3 +1,4 @@
+import { LanguageLinks } from "@/components/gospel/LanguageLinks";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";
@@ -84,6 +85,9 @@ function Welcome() {
             Read testimonies
           </Link>
         </div>
+      </div>
+      <div className="border-t border-white/10 bg-[#0f1b14] px-5 py-1.5 @min-[26rem]:px-7 @min-[41rem]:px-[clamp(2rem,4cqw,3.75rem)]">
+        <LanguageLinks />
       </div>
     </section>
   );

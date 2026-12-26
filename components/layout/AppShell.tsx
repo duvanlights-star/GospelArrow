@@ -5,7 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useAccountStatus } from "@/lib/account/use-account-status";
 import { useCallback, useEffect, useRef, useState, ViewTransition } from "react";
 import { AuthControls } from "@/components/auth/AuthControls";
-import { BookIcon, CommunityIcon, HomeIcon, SparkIcon } from "@/components/ui/Icons";
+import { AccessibilityButton } from "@/components/layout/Accessibility";
+import { BookIcon, Globe, CommunityIcon, HomeIcon, SparkIcon } from "@/components/ui/Icons";
 import { BrandIcon } from "@/components/ui/BrandIcon";
 import { StaffContext, useShellAccount } from "@/components/auth/useShellAccount";
 import { useDialogFocus } from "@/lib/use-dialog-focus";
@@ -84,32 +85,49 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
   const sectionKey = pathname.split("/")[1] ?? "";
   const sectionLabels: Record<string, string> = { "": "Home", discover: "Discover", learn: "Learn", community: "Community", talents: "Talent showcase", testimonies: "Testimonies", news: "Christian News Feed", "my-submissions": "My submissions", faq: "Help & FAQ" };
   const sectionLabel = sectionLabels[sectionKey] ?? sectionKey.replaceAll("-", " ");
-  const sectionDescriptions: Record<string, string> = { "": "Welcome to GospelArrow", discover: "Gifts, stories, and news", learn: "Grow in faith", community: "Conversation and encouragement" };
+  const sectionDescriptions: Record<string, string> = { "": "Welcome to GospelArrow", discover: "Gifts, stories, and news", gospel: "Read in six languages", learn: "Grow in faith", community: "Conversation and encouragement" };
   const showDiscoverBackLink = ["/talents", "/testimonies", "/news"].includes(pathname);
   return (
     <div className={`ga-app-shell min-h-screen md:grid ${sidebarCollapsed ? "md:grid-cols-[76px_1fr]" : "md:grid-cols-[248px_1fr]"}`}>
       <a href="#main-content" inert={menuOpen} className="sr-only z-[100] rounded-lg bg-[var(--accent)] px-5 py-3 font-bold text-black focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       {menuOpen && <button type="button" aria-label="Close navigation" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-black/60 md:hidden" />}
       <aside ref={navigationRef} id="primary-navigation-panel" role={menuOpen ? "dialog" : undefined} aria-modal={menuOpen || undefined} aria-label={menuOpen ? "Site navigation" : undefined} tabIndex={-1} className={`fixed inset-y-0 left-0 z-40 flex w-[min(280px,calc(100vw-1rem))] flex-col overflow-y-auto border-r border-white/[0.07] bg-[linear-gradient(180deg,#181d18_0%,#171b17_56%,#131713_100%)] p-5 shadow-[16px_0_50px_rgba(0,0,0,0.14)] transition-[width,transform] duration-300 md:visible md:sticky md:top-0 md:h-screen md:min-h-0 md:w-auto md:translate-x-0 md:overflow-visible ${menuOpen ? "visible translate-x-0" : "invisible -translate-x-full"} ${sidebarCollapsed ? "md:p-3" : ""}`}>
-        <div className={`mb-10 flex items-center ${sidebarCollapsed ? "md:justify-center" : "justify-between"}`}>
-        <Link href="/" title={sidebarCollapsed ? "GospelArrow home" : undefined} className={`flex items-center gap-3 px-2 ${sidebarCollapsed ? "md:px-0" : ""}`}>
-          <BrandIcon className="h-10 w-10 shrink-0 rounded-[0.9rem] border border-[#f7d778]/25 shadow-[0_8px_24px_rgba(201,162,39,0.18)]" priority />
-          <span className={`text-xl font-extrabold tracking-tight ${sidebarCollapsed ? "md:hidden" : ""}`}>Gospel<span className="text-[var(--accent)]">Arrow</span></span>
+        <div className={`mb-8 flex shrink-0 items-center justify-between ${sidebarCollapsed ? "md:justify-center" : ""}`}>
+        <Link href="/" aria-label="GospelArrow home" title={sidebarCollapsed ? "GospelArrow home" : undefined} className="flex min-w-0 items-center gap-2">
+          <BrandIcon className="size-[38px] shrink-0 rounded-[0.9rem] border border-[#f7d778]/25 shadow-[0_8px_24px_rgba(201,162,39,0.18)]" priority />
+          <span className={`truncate text-[19px] font-extrabold tracking-tight ${sidebarCollapsed ? "md:hidden" : ""}`}>Gospel<span className="text-[var(--accent)]">Arrow</span></span>
         </Link>
         <button type="button" aria-label="Close navigation" onClick={closeMenu} className="rounded-lg border border-white/15 px-3 py-2 text-lg text-[var(--text-secondary)] md:hidden">×</button>
         <button type="button" aria-label={sidebarCollapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"} title={sidebarCollapsed ? "Expand navigation sidebar" : "Collapse navigation sidebar"} onClick={() => setSidebarCollapsed((value) => !value)} className="absolute right-[-13px] top-8 z-50 hidden h-7 w-7 items-center justify-center rounded-full border border-white/15 bg-[var(--bg-elevated)] text-[var(--text-secondary)] shadow-lg transition hover:border-[var(--accent)] hover:bg-[var(--bg-tertiary)] hover:text-[var(--accent-hover)] md:inline-flex"><svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4 fill-none stroke-current stroke-2"><path d={sidebarCollapsed ? "m9 18 6-6-6-6" : "m15 18-6-6 6-6"} strokeLinecap="round" strokeLinejoin="round" /></svg></button>
         </div>
-        <nav aria-label="Primary navigation" className="space-y-1">
+        <nav aria-label="Primary navigation" className="-mx-1.5 shrink-0 space-y-1 px-1.5 py-1.5 md:min-h-0 md:shrink md:overflow-y-auto">
           {platformLinks.map(([icon, label, href]) => {
             const active = isNavigationActive(pathname, href);
-            return <Link key={href} href={href} onClick={closeMenu} aria-label={label} aria-current={pathname === href ? "page" : active ? "true" : undefined} title={sidebarCollapsed ? label : undefined} className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${sidebarCollapsed ? "md:min-h-12 md:justify-center md:px-2" : ""} ${active ? "border border-white/[0.07] bg-white/[0.045] text-[var(--accent-hover)] shadow-[inset_3px_0_var(--accent)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-white/[0.035] hover:text-white"}`}><span className={`flex shrink-0 items-center justify-center ${sidebarCollapsed ? "md:h-10 md:w-10" : "h-6 w-5"}`}><NavigationIcon name={icon} /></span><span className={sidebarCollapsed ? "md:hidden" : ""}>{label}</span></Link>
+            return <Link key={href} href={href} onClick={closeMenu} aria-label={label} aria-current={pathname === href ? "page" : active ? "true" : undefined} title={sidebarCollapsed ? label : undefined} className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${sidebarCollapsed ? "md:min-h-12 md:justify-center md:px-2" : ""} ${active ? "border border-white/[0.07] bg-white/[0.045] text-[var(--accent-hover)] shadow-[inset_3px_0_var(--accent)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-white/[0.035] hover:text-white"}`}><span className="flex h-6 w-5 shrink-0 items-center justify-center"><NavigationIcon name={icon} /></span><span className={sidebarCollapsed ? "md:hidden" : ""}>{label}</span></Link>
           })}
+          <div className="pt-3">
+            <Link href="/gospel" onClick={closeMenu} prefetch={false}
+              aria-current={pathname === "/gospel" ? "page" : undefined} aria-label="Gospel in 6 languages"
+              title={sidebarCollapsed ? "Gospel in 6 languages" : undefined}
+              className={`flex min-h-12 items-center gap-3 rounded-xl border border-[var(--accent)]/25 bg-[var(--accent)]/[.075] px-3 py-2.5 text-sm font-semibold text-[var(--accent-hover)] hover:border-[var(--accent)] aria-[current=page]:bg-[var(--accent-glow)] ${sidebarCollapsed ? "md:justify-center md:px-1" : ""}`}>
+              <Globe />
+              <span className={sidebarCollapsed ? "md:hidden" : "text-balance"}>Gospel in 6 languages</span>
+            </Link>
+          </div>
         </nav>
       </aside>
       <div className="min-w-0" inert={menuOpen}>
-        <header className={`sticky top-0 z-20 flex min-h-16 items-center justify-between gap-2 border-b border-white/[0.07] bg-[#171b17]/94 px-4 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:gap-4 sm:px-5 md:px-8 ${pageHeader ? "md:min-h-[4.75rem]" : ""}`}>
-          <div className="flex min-w-0 items-center gap-3"><button ref={menuButtonRef} type="button" aria-label="Open navigation" aria-controls="primary-navigation-panel" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="rounded-lg border border-white/10 bg-[var(--bg-tertiary)] px-2.5 py-1.5 text-lg leading-none text-[var(--text-secondary)] hover:text-white md:hidden">☰</button>{pageHeader ? <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{pageHeader.eyebrow}</p><p className="truncate text-sm font-bold md:text-base">{pageHeader.title}</p><p className="hidden max-w-2xl truncate text-xs text-[var(--text-muted)] sm:block">{pageHeader.description}</p></div> : <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-sm font-bold capitalize">{sectionLabel}</p><p className="truncate text-xs text-[var(--text-muted)]">{sectionDescriptions[sectionKey] ?? "GospelArrow"}</p></div>}</div>
-          <div className="flex shrink-0 items-center gap-2"><Link href="/submit" aria-label="Share a talent or testimony" className="rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black transition hover:bg-[var(--accent-hover)] sm:px-4"><span aria-hidden="true" className="mr-1">+</span>Share</Link><AuthControls key={account?.user.id} account={account} isStaff={isStaff} /></div>
+        <header className={`sticky top-0 z-20 flex min-h-16 items-center justify-between gap-1.5 min-[400px]:gap-2 border-b border-white/[0.07] bg-[#171b17]/94 px-2.5 min-[400px]:px-4 py-2 shadow-[0_8px_30px_rgba(0,0,0,0.12)] backdrop-blur-xl sm:gap-4 sm:px-5 md:px-8 ${pageHeader ? "md:min-h-[4.75rem]" : ""}`}>
+          <div className="flex min-w-0 items-center gap-3"><button ref={menuButtonRef} type="button" aria-label="Open navigation" aria-controls="primary-navigation-panel" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)} className="inline-flex size-[44px] shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[var(--bg-tertiary)] text-lg leading-none text-[var(--text-secondary)] hover:text-white md:hidden">☰</button>{pageHeader ? <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--accent)]">{pageHeader.eyebrow}</p><p className="truncate text-sm font-bold md:text-base">{pageHeader.title}</p><p className="hidden max-w-2xl truncate text-xs text-[var(--text-muted)] sm:block">{pageHeader.description}</p></div> : <div className="hidden min-w-0 min-[480px]:block"><p className="truncate text-sm font-bold capitalize">{sectionLabel}</p><p className="truncate text-xs text-[var(--text-muted)]">{sectionDescriptions[sectionKey] ?? "GospelArrow"}</p></div>}</div>
+          <div className="flex shrink-0 items-center gap-1.5 min-[400px]:gap-2">
+            <AccessibilityButton />
+            <Link href="/submit" aria-label="Share a talent or testimony" title="Share a talent or testimony"
+              className={`inline-flex min-h-[44px] items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-3 py-2 text-xs font-bold text-black transition hover:bg-[var(--accent-hover)] sm:px-4 ${account ? "max-[400px]:w-[44px] max-[400px]:px-0" : ""}`}>
+              <span aria-hidden="true" className={account ? "max-[400px]:text-xl" : undefined}>+</span>
+              <span className={account ? "max-[400px]:sr-only" : undefined}>Share</span>
+            </Link>
+            <AuthControls key={account?.user.id} account={account} isStaff={isStaff} />
+          </div>
         </header>
         {suspensionActive && <p role="status" className="border-b border-red-400/20 bg-red-400/10 px-4 py-3 text-xs leading-6 text-red-200 md:px-8">Your account is suspended. <Link href="/profile#account-appeal" className="font-semibold underline underline-offset-4">View your restriction and appeal options</Link>.</p>}
         <main id="main-content" tabIndex={-1} className="mx-auto min-w-0 max-w-[1500px] scroll-mt-24 p-4 sm:p-5 md:p-8">
@@ -122,14 +140,17 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
           <div className="flex max-w-5xl flex-col justify-between gap-5 sm:flex-row sm:items-start">
             <div><p className="font-bold text-[var(--text-secondary)]">Gospel<span className="text-[var(--accent)]">Arrow</span></p><p className="mt-1">Discover gifts. Share faith. Grow together.</p></div>
             <nav aria-label="Footer navigation" className="space-y-3">
-              <div className="flex flex-wrap gap-x-5 gap-y-2"><Link href="/about" className="hover:text-white">About</Link><Link href="/faq" className="hover:text-white">Help &amp; FAQ</Link><Link href="/contact" className="hover:text-white">Contact</Link><a href="/talent" className="hover:text-white">Talent Rise preview</a></div>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                <Link href="/gospel" prefetch={false} className="font-semibold text-[var(--accent-hover)] hover:underline">Gospel in 6 languages</Link>
+                <Link href="/about" className="hover:text-white">About</Link><Link href="/faq" className="hover:text-white">Help &amp; FAQ</Link><Link href="/contact" className="hover:text-white">Contact</Link><a href="/talent" className="hover:text-white">Talent Rise preview</a>
+              </div>
               <div className="flex flex-wrap gap-x-5 gap-y-2"><Link href="/posting-guide" className="hover:text-white">Posting guide</Link><Link href="/community-guidelines" className="hover:text-white">Community guidelines</Link><Link href="/privacy" className="hover:text-white">Privacy</Link><Link href="/terms" className="hover:text-white">Terms</Link></div>
             </nav>
           </div>
         </footer>
       </div>
       <nav aria-label="Mobile navigation" inert={menuOpen} className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-4 rounded-2xl border border-white/[0.08] bg-[#151915]/97 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl md:hidden">
-        {platformLinks.map(([icon, label, href]) => { const active = isNavigationActive(pathname, href); return <Link key={href} href={href} aria-current={pathname === href ? "page" : active ? "true" : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition ${active ? "bg-[var(--accent-glow)] text-[var(--accent-hover)]" : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"}`}><NavigationIcon name={icon} /><span>{label}</span></Link>; })}
+        {platformLinks.map(([icon, label, href]) => { const active = isNavigationActive(pathname, href); return <Link key={href} href={href} aria-current={pathname === href ? "page" : active ? "true" : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[clamp(10px,0.625rem,3.5vw)] font-semibold transition ${active ? "bg-[var(--accent-glow)] text-[var(--accent-hover)]" : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"}`}><NavigationIcon name={icon} /><span>{label}</span></Link>; })}
       </nav>
     </div>
   );

@@ -68,6 +68,9 @@ function Directory({ invalid }: { invalid: boolean }) {
       <p className="ga-reading-copy mt-3 max-w-2xl leading-7 text-[var(--text-secondary)]">
         Who could use a little kindness today? Choose an idea that fits your time and energy. Each guide includes Scripture and another way to help.
       </p>
+      <p className="mt-4 max-w-2xl leading-7 text-[var(--text-secondary)]">
+        Curious about Jesus together? Ask if a friend would like to read <Link href="/gospel" className="font-semibold text-[var(--accent-hover)] underline underline-offset-4">the Gospel in their language</Link> with you. Listen to their questions and respect their choice.
+      </p>
       <nav aria-label="Jump to actions" className="mt-2 flex flex-wrap gap-x-5 @4xl:hidden">
         <a className={link} href="#nearby">Nearby <span aria-hidden="true">↓</span></a>
         <a className={link} href="#online">Online <span aria-hidden="true">↓</span></a>

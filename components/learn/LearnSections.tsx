@@ -115,9 +115,12 @@ export function LearnSections(props: LearnProps) {
             </Link>
           ))}
         </nav>
-        {activeSection === "good-news" && <Link className="mb-5 inline-flex min-h-11 items-center rounded-xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] px-4 py-2 text-sm font-bold text-[var(--teal)] hover:border-current" href="/learn/week" prefetch={false}>
-          Read, pray and serve with this week’s guide →
-        </Link>}
+        {activeSection === "good-news" && <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Link className="inline-flex min-h-11 items-center rounded-xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] px-4 py-2 text-sm font-bold text-[var(--teal)] hover:border-current" href="/learn/week" prefetch={false}>
+            Read, pray and serve with this week’s guide →
+          </Link>
+          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/gospel" prefetch={false}>Read the Gospel in six languages</Link>
+        </div>}
         <Suspense fallback={<Spinner label={`Loading ${sections[activeSection].label}`} className="mt-6 text-[var(--accent)]" />}>
           <LearnContent {...props} />
         </Suspense>

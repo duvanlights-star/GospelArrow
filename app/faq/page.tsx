@@ -22,6 +22,14 @@ const sections: { id: string; title: string; questions: { id: string; question: 
         answer: <p>Try <Link href="/learn?lesson=gospel" className={answerLink}>The Gospel</Link> or the seven-day <Link href="/learn?section=plans&plan=meet-jesus&day=1" className={answerLink}>Meet Jesus plan</Link>. Select a passage to read it here in the World English Bible. For a shorter visit, open <Link href="/learn?section=daily" className={answerLink}>today’s devotional</Link>. Select Save on any reading to keep it in <Link href="/learn?section=library" className={answerLink}>My library</Link>.</p>,
       },
       {
+        id: "gospel-languages", question: "Can I read or share the Gospel in another language?",
+        answer: <><p>Choose <Link href="/gospel" className={answerLink}>a Gospel guide</Link> in English, Spanish, Portuguese, French, Swahili or Arabic. Each guide tells the story in its own words. Open a reference to read the World English Bible passage in English. The wider site is in English.</p><p className="mt-2">Use Save as text for a small offline copy, including all five passages. Copy link gives you the public address for that language. Ask before sharing it with someone.</p></>,
+      },
+      {
+        id: "accessibility", question: "How do I make reading more comfortable?",
+        answer: <p>Open the Aa accessibility settings to enlarge text, increase contrast or reduce animation. Reset settings returns to your device preferences. In a Gospel guide, Listen reads the introduction, five reflections, prayer and next step aloud if your browser offers an on-device voice for that language. You can also use your screen reader or save the text.</p>,
+      },
+      {
         id: "quizzes-and-challenges", question: "Can I try a quiz or challenge with a friend?",
         answer: <><p>Choose a <Link href="/learn?section=quizzes" className={answerLink}>Bible quiz</Link> or a <Link href="/learn?section=challenges" className={answerLink}>discipleship challenge</Link>. Anyone can take part. Copy the link to invite a friend to the same topic. They start with their own answers and progress.</p><p className="mt-2">Open the passage as you go, then check each answer for an explanation. Leaving the quiz ends your attempt. You can mark the quiz or each challenge step complete in My library. Return there to pick up at the first unfinished step.</p></>,
       },

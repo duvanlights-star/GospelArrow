@@ -212,7 +212,7 @@ function ChatSession({ owner, supabase, room }: {
     atBottomRef.current = true;
     setNewMessageCount(0);
     const viewport = messageViewportRef.current;
-    viewport?.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" });
+    viewport?.scrollTo({ top: viewport.scrollHeight, behavior: document.documentElement.hasAttribute("data-ga-motion") ? "instant" : "smooth" });
   }
 
   const startReply = useCallback((id: string) => {

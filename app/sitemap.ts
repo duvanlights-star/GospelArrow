@@ -1,3 +1,4 @@
+import { guideAlternates } from "@/lib/gospel/publication";
 import { weeks } from "@/lib/learn/weeks";
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -33,5 +34,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...challenges.map(item => ({ url: absoluteUrl(`/learn?section=challenges&challenge=${item.slug}`).replaceAll("&", "&amp;") })),
     ...readingPlans.map(plan => ({ url: absoluteUrl(`/learn?section=plans&plan=${plan.slug}&day=1`).replaceAll("&", "&amp;") })),
   ];
-  return [...routes, ...learnRoutes, ...postRoutes];
+  const guideRoutes = Object.values(guideAlternates).map(url => ({ url, alternates: { languages: guideAlternates } }));
+  return [...routes, ...guideRoutes, ...learnRoutes, ...postRoutes];
 }

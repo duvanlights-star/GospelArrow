@@ -550,3 +550,104 @@ test("encouragement offers real post destinations and safe return links without 
     }
   }
 });
+
+const { guidePath, languages, localeIds } = await loadModule("../lib/gospel/languages.ts");
+const { guides } = await loadModule("../lib/gospel/guides.ts");
+const { listenLabels } = await loadModule("../lib/gospel/listen.ts");
+
+function checkLanguages(page, path) {
+  const canonical = new URL(page.match(/<link rel="canonical" href="([^"]+)"/)?.[1]);
+  assert.equal(canonical.href, canonical.origin + path);
+  if (new URL(baseUrl).hostname === "gospel-arrow.vercel.app") assert.equal(canonical.origin, new URL(baseUrl).origin);
+  for (const id of [...localeIds, "x-default"]) {
+    const target = id === "x-default" ? "/gospel" : guidePath(id);
+    assert.ok(page.includes('rel="alternate" hrefLang="' + id + '" href="' + canonical.origin + target + '"'), path + " alternate " + id);
+  }
+  return canonical.href;
+}
+
+test("all six language choices are available on the home page and guide index without a sign-in", async () => {
+  const [home, chooser, discover, outreach, learn, help, privacy] = await Promise.all([
+    "/", "/gospel", "/discover", "/community/outreach", "/learn?lesson=gospel", "/faq", "/privacy",
+  ].map(publicContent));
+  checkLanguages(chooser, "/gospel");
+  for (const page of [home, chooser, discover, outreach, learn, help, privacy]) {
+    assert.ok(page.includes('aria-label="Accessibility settings"'));
+    assert.ok(page.includes('href="/gospel"'));
+  }
+  for (const id of localeIds) {
+    for (const page of [home, chooser]) {
+      assert.ok(page.includes('href="' + guidePath(id) + '"') && page.includes(languages[id].name));
+    }
+    assert.ok(chooser.includes(guides[id].title));
+  }
+  assert.ok(privacy.includes("on-device voice") && help.includes('id="accessibility"'));
+});
+
+for (const id of localeIds) {
+  test("Gospel guide " + id + " has accessible text, an offline copy and a public sharing address", async () => {
+    const path = guidePath(id);
+    const query = "?draft=example-private-draft";
+    const [page, response] = await Promise.all([
+      publicContent(path + query).then(visible),
+      fetch(new URL(path + "/guide.txt" + query, baseUrl)),
+    ]);
+    const url = checkLanguages(page, path);
+    const guide = guides[id];
+    const ui = languages[id];
+    assert.ok(page.includes('lang="' + id + '" dir="' + ui.dir + '"'));
+    assert.ok(page.includes('property="og:locale" content="' + ui.region + '"'));
+    assert.equal(page.match(/<h1\b/g)?.length, 1);
+    assert.equal(page.match(/<details\b/g)?.length, 6);
+    assert.ok(page.includes("<summary>" + ui.contents + "</summary>"));
+    for (const anchor of ["reading-1", "reading-2", "reading-3", "reading-4", "reading-5", "prayer", "next", "share"]) {
+      assert.ok(page.includes('href="#' + anchor + '"') && page.includes('id="' + anchor + '"'));
+    }
+    assert.equal(page.match(/<blockquote lang="en" dir="ltr">/g)?.length, 5);
+    assert.ok(page.includes('href="#guide"') && page.includes('id="guide"'));
+    assert.ok(page.includes('href="/learn?section=plans&plan=meet-jesus&day=1"') && page.includes('href="/community"'));
+    assert.ok(page.includes('download="" href="' + path + '/guide.txt"'));
+    for (const label of [ui.copy, ui.print, ui.download, ui.skip, ui.bible, ui.share, ui.invite, listenLabels[id].listen]) {
+      assert.ok(page.includes(label), "Missing control or label " + label);
+    }
+    for (const other of localeIds) assert.ok(page.includes('href="' + guidePath(other) + '"'));
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("content-type"), /^text\/plain;\s*charset=utf-8/i);
+    assert.equal(response.headers.get("content-disposition"), 'attachment; filename="GospelArrow-' + id + '.txt"');
+    assert.equal(response.headers.get("content-language"), id);
+    const offline = await response.text();
+    for (const body of [page, offline]) {
+      assert.ok(!body.includes("example-private-draft"));
+      for (const value of [guide.title, guide.intro, guide.prayer, guide.next, ui.about, url, "World English Bible",
+        ...guide.sections.flatMap(item => [item.title, item.body, item.passage, item.reference])]) {
+        assert.ok(body.includes(value), "Missing " + value.slice(0, 40));
+      }
+    }
+  });
+}
+
+test("unsupported Gospel guide and download addresses return 404", async () => {
+  for (const path of ["/gospel/zz", "/gospel/zz/guide.txt"]) {
+    const response = await fetch(new URL(path, baseUrl));
+    assert.equal(response.status, 404, path);
+    await response.body?.cancel();
+  }
+});
+
+test("sitemap advertises each localized guide with reciprocal language links", async () => {
+  const xml = await publicContent("/sitemap.xml");
+  assert.equal(XMLValidator.validate(xml), true);
+  const items = new XMLParser({ ignoreAttributes: false }).parse(xml).urlset.url;
+  const paths = ["/gospel", ...localeIds.map(guidePath)];
+  const entries = items.filter(item => new URL(item.loc).pathname.startsWith("/gospel"));
+  assert.deepEqual(entries.map(item => new URL(item.loc).pathname).sort(), paths.sort());
+  for (const item of entries) {
+    const links = item["xhtml:link"];
+    assert.equal(links.length, paths.length);
+    for (const id of ["x-default", ...localeIds]) {
+      const expected = id === "x-default" ? "/gospel" : guidePath(id);
+      const link = links.find(value => value["@_hreflang"] === id);
+      assert.equal(link["@_href"], new URL(item.loc).origin + expected);
+    }
+  }
+});

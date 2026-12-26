@@ -1,5 +1,12 @@
 type IconProps = { className?: string };
 
+export function Globe({ className = "size-5 shrink-0" }: IconProps) {
+  return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" className={className} aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" /><ellipse cx="12" cy="12" rx="4.3" ry="9.5" />
+    <path d="M2.5 12h19M4.6 6a20 20 0 0 0 14.8 0M4.6 18a20 20 0 0 1 14.8 0" />
+  </svg>;
+}
+
 export function HomeIcon({ className = "h-5 w-5" }: IconProps) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className={className}><path strokeLinecap="round" strokeLinejoin="round" d="m3.5 10.5 8.5-7 8.5 7v9a1.5 1.5 0 0 1-1.5 1.5h-14A1.5 1.5 0 0 1 3.5 19.5v-9Z" /><path strokeLinecap="round" strokeLinejoin="round" d="M9.5 21v-5.5h5V21" /></svg>;
 }
