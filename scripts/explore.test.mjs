@@ -101,11 +101,11 @@ test('guided companions link back to a course and every reading can be the first
   }
 });
 
-test('57 guided texts cover every course, daily reading, weekly guide, path companion and support guide', () => {
+test('62 guided texts cover both sides of each course comparison, daily readings, weekly guides, path companions and support guides', () => {
   const guided = catalogue.filter(item => item.theme);
   const daily = guided.filter(item => item.day).sort((a, b) => a.day - b.day);
   const lessons = guided.filter(item => item.course);
-  assert.equal(guided.length, 57);
+  assert.equal(guided.length, 62);
   assert.equal(daily.length, 30);
   assert.equal(lessons.length, 12);
   assert.equal(new Set(lessons.map(item => item.theme)).size, 3);
@@ -121,7 +121,15 @@ test('57 guided texts cover every course, daily reading, weekly guide, path comp
   assert.deepEqual(guided.filter(item => item.support).map(item => item.reference).sort(), supportRefs.sort());
   assert.deepEqual(new Set(guided.map(item => item.reference)), new Set([
     ...daily.map(item => item.reference), ...lessons.map(item => item.reference), ...companionRefs, ...supportRefs,
+    ...pairs.map(pair => pair.right),
   ]));
+  for (const { left, right } of pairs) {
+    for (const reference of [left, right]) {
+      const { reading, sections, theme } = exploreSelection(passageKey(reference));
+      assert.equal(reading.reference, reference);
+      assert.ok(sections && theme && studies[reference], reference);
+    }
+  }
   for (const { id } of needs) {
     const { scripture } = supportGuide({ need: id });
     const link = new URL(scripture.explore, 'https://example.test');
@@ -138,15 +146,15 @@ test('57 guided texts cover every course, daily reading, weekly guide, path comp
   }
 });
 
-test('169 sections cover every guided verse once and course readings retain their exact lessons and comparisons', () => {
+test('184 sections cover every guided verse once and course readings retain their exact lessons and comparisons', () => {
   const seen = new Set();
   const additional = catalogue.filter(item => item.theme && !item.day && !item.course);
-  assert.equal(additional.length, 19);
-  assert.equal(Object.values(discoveries).flat().length, 169);
+  assert.equal(additional.length, 24);
+  assert.equal(Object.values(discoveries).flat().length, 184);
   const volumes = [
     ...courseIds.map(id => [id, courses[id].lessons]),
     ['daily', devotions.filter(day => !courseIds.some(id => courses[id].lessons.some(item => item.passage === day.passage)))],
-    ['additional', additional.map(item => ({ passage: item.reference, support: item.support }))],
+    ['additional', additional.map(item => ({ passage: item.reference, support: item.support, companion: item.companion }))],
   ];
   for (const [id, volume] of volumes) {
     for (const [index, lesson] of volume.entries()) {
@@ -155,7 +163,10 @@ test('169 sections cover every guided verse once and course readings retain thei
         assert.equal(theme, 'Daily reading');
         assert.equal(link, undefined);
       } else if (id === 'additional') {
-        assert.equal(theme, lesson.support ? 'Church support' : 'Learning path companion');
+        assert.equal(theme, lesson.support ? 'Church support' : lesson.companion ? 'Learning path companion' : 'Guided reading');
+        if (!lesson.support && !lesson.companion) {
+          assert.ok(pairs.some(pair => pair.right === lesson.passage && pair.left === comparison?.title));
+        }
         assert.equal(link, undefined);
       } else {
         assert.equal(link.href, '/courses/' + id + '/' + (index + 1));
@@ -298,7 +309,7 @@ test('a repeated, missing, mismatched or untrusted verse cannot change the passa
   assert.equal(checkPath('Mark 10:35–45', 'Mark 10:45'), '/explore?passage=mark-10-35-45&verse=mark-10-45#understanding');
 });
 
-test('all 57 checks cite the matching WEB evidence and each course links to six language editions', () => {
+test('all 62 checks cite the matching WEB evidence and each course links to six language editions', () => {
   const anchors = {
     'Genesis 12:1–9': ['All the families', 'families throughout the earth'],
     'Genesis 15:1–6': ['offspring', 'descendants'],
@@ -357,6 +368,11 @@ test('all 57 checks cite the matching WEB evidence and each course links to six 
     'Romans 12:1–15': ['members of one another', 'belong to one another'],
     '1 John 3:16–18': ['in deed and truth', 'Action and truth'],
     'Galatians 6:9–10': ['especially toward those', 'Everyone'],
+    'Philippians 2:3–8': ['also to the things of others', 'interests of others'],
+    'Genesis 9:8–17': ['rainbow in the cloud', 'rainbow'],
+    '1 Corinthians 15:1–11': ['raised on the third day', 'He was raised'],
+    'Romans 10:13–15': ['unless they are sent', 'first be sent'],
+    'Romans 16:3–5': ['assembly that is in their house', 'home of Prisca and Aquila'],
   };
   assert.deepEqual(Object.keys(studies).sort(), Object.keys(anchors).sort());
   assert.deepEqual(Object.keys(studies).sort(), Object.keys(discoveries).sort());

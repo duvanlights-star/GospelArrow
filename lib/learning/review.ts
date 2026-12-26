@@ -19,9 +19,18 @@ export function growthReview(value: string | string[] | undefined, now: Date, re
   const topic = chosen ?? current;
   const reading = readings.find(item => item.slug === topic.devotion);
   if (!reading || !topic.prompts) throw new Error("Missing review passage or prompts");
-  const label = (month ? "" : "Week of ") + new Intl.DateTimeFormat("en-GB", {
+  const date = new Intl.DateTimeFormat("en-GB", {
     timeZone: "UTC", day: month ? undefined : "numeric", month: "long", year: "numeric",
-  }).format(month ? now : new Date(active.start));
+  });
+  // Date each theme by its most recent turn in the cycle. Use the first of
+  // the month so looking back from 31 March cannot roll February into March.
+  function periodLabel(item: typeof topic) {
+    const offset = (index - items.indexOf(item) + items.length) % items.length;
+    return month
+      ? date.format(Date.UTC(now.getUTCFullYear(), index - offset, 1))
+      : "Week of " + date.format(Date.parse(active.start) - offset * 7 * 86_400_000);
+  }
+  const label = periodLabel(topic);
   const guide = {
     title: topic.title, slug: topic.slug, passage: reading.passage, prayer: reading.prayer,
     prompts: topic.prompts, review: { label, period },
@@ -29,5 +38,5 @@ export function growthReview(value: string | string[] | undefined, now: Date, re
   const themes = [0, 1, 2].map(offset => items[(index - offset + items.length) % items.length]);
   if (!themes.includes(topic)) themes.push(topic);
   return { guide, reading, invalid, invalidTheme: !invalid && theme !== undefined && !chosen,
-    themes: themes.map(({ slug, title }) => ({ slug, title })) };
+    themes: themes.map(item => ({ slug: item.slug, title: item.title, label: periodLabel(item) })) };
 }

@@ -27,7 +27,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         <Link prefetch={false} href={period === "week" ? `/learn/reflections?guide=${guide.slug}` : "/learn/reflections"} className={link}>Weekly guide questions →</Link>
       </nav>
       <h1 className="ga-display text-4xl leading-tight text-[var(--cream)] @xl:text-6xl">{title}</h1>
-      <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">Reflect on {period === "week" ? "the weekly guide" : "this month’s reading"} or choose a recent theme. Each question is optional.</p>
+      <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">A new theme begins {period === "week" ? "each Monday" : "on the first of each month"}. Reflect on the {period} shown or choose a recent theme. Each question is optional.</p>
       <div className="my-5 flex flex-wrap items-center gap-4">
         <nav className="inline-flex flex-wrap gap-1 rounded-full border border-white/15 p-1" aria-label="Review period">
           <Link className={periodLink} aria-current={period === "week" ? "page" : undefined} href="/learn/review" prefetch={false}>Weekly</Link>
@@ -46,10 +46,11 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           <h2 className="ga-display mt-1 text-3xl leading-tight text-[var(--cream)]">{guide.title}</h2>
           <details key={period + guide.slug} className="my-1">
             <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-[var(--teal)]">Choose a recent theme</summary>
-            <nav aria-label="Review themes" className="flex flex-col items-start">
-              {themes.map(({ slug, title }, i) => <Link key={slug} className={link + " aria-[current=page]:text-[var(--cream)]"}
+            <nav aria-label="Review themes" className="divide-y divide-white/10">
+              {themes.map(({ slug, title, label }, i) => <Link key={slug} className="block min-h-11 rounded-sm py-2 text-sm text-[var(--teal)] hover:text-white aria-[current=page]:text-[var(--cream)]"
                 prefetch={false} href={`/learn/review?period=${period}&theme=${slug}`} aria-current={slug === guide.slug ? "page" : undefined}>
-                {i === 0 && "Current · "}{title}
+                <span className="block text-[var(--text-secondary)]">{i === 0 && "Current · "}{label}</span>
+                <span className="font-bold underline underline-offset-4">{title}</span>
               </Link>)}
             </nav>
           </details>

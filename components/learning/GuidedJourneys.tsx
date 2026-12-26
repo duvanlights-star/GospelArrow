@@ -8,13 +8,33 @@ import { pathProgress, type PracticePath } from "@/lib/learn/practice-progress";
 
 const link = "inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4 hover:text-white";
 
+// Only an explicit completion establishes that an activity was started.
+// Marks are newest first. Resume the first gap, even after an undo.
+function progressFor(paths: PracticePath[], completed: string[]) {
+  const items = paths.map(path => ({ path, ...pathProgress(path, completed) }));
+  for (const id of completed) {
+    const active = items.find(item => !item.finished && item.path.ids.includes(id));
+    if (active) return { items, active };
+  }
+  return { items, active: null };
+}
+
+export function ContinueStudy({ paths }: { paths: PracticePath[] }) {
+  const { ready, state } = useReading();
+  const active = ready && progressFor(paths, state.completed).active;
+  if (!active) return null;
+  const { path, next } = active;
+  return <Link href={{ pathname: "/community/studies", query: { group: path.slug, session: next } }} prefetch={false}
+    className="mt-3 flex min-h-11 w-full min-w-0 flex-col justify-center border-t border-white/15 pt-3 text-sm [overflow-wrap:anywhere] hover:underline">
+    <span className="text-xs leading-5 text-[var(--text-secondary)]">Continue group study · Session {next} of {path.ids.length}</span>
+    <strong className="text-[var(--teal)]">{path.title} →</strong>
+  </Link>;
+}
+
 export function GuidedJourneys({ paths, compact = false }: { paths: PracticePath[]; compact?: boolean }) {
   const { ready, state, busy, toggleCompleted } = useReading();
-  const journeys = paths.map(path => ({ path, ...pathProgress(path, ready ? state.completed : []) }));
-  // Library marks are newest first. Resume the last unfinished journey that
-  // the reader explicitly progressed, even if they skipped an earlier stage.
-  const recent = ready && state.completed.find(id => journeys.some(item => !item.finished && item.path.ids.includes(id)));
-  const shown = compact ? journeys.filter(item => recent && item.path.ids.includes(recent)) : journeys;
+  const { items, active } = progressFor(paths, ready ? state.completed : []);
+  const shown = compact ? (active ? [active] : []) : items;
   return <section aria-labelledby="guided-journeys">
     <h2 tabIndex={-1} className="ga-display scroll-mt-32 text-2xl leading-tight text-[var(--cream)] @xl:text-3xl" id="guided-journeys">Guided journeys</h2>
     {!shown.length || !compact ? <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { DraftGuard } from "./DraftGuard";
 import { reflectionText, promptLabels, type ReflectionGuide } from "@/lib/learning/reflections";
 
@@ -12,7 +12,15 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
   const stages = promptLabels(guide);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState(false);
+  const [cleared, setCleared] = useState(false);
+  const restoreClear = useRef(false);
+  const heading = useRef<HTMLHeadingElement>(null);
   const filled = notes.some(value => value.length > 0);
+
+  function cancelClear() {
+    restoreClear.current = true;
+    setConfirm(false);
+  }
 
   function clear() {
     setNotes(blank());
@@ -40,7 +48,8 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
 
   return <section aria-labelledby="questions" className="min-w-0">
     {filled && <DraftGuard clear={clear} download={download} error={error} />}
-    <h2 id="questions" tabIndex={-1} className="ga-display scroll-mt-24 text-3xl text-[var(--cream)]">A moment to reflect</h2>
+    <h2 ref={heading} id="questions" tabIndex={-1} className="ga-display scroll-mt-24 text-3xl text-[var(--cream)]">A moment to reflect</h2>
+    <p role="status" className="sr-only">{cleared ? "Notes cleared." : ""}</p>
     <p id="notes-help" className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
       Think quietly or write below. Every question is optional. Your notes stay on this page and disappear when you leave or reload. Leave out names and private details.
     </p>
@@ -54,6 +63,7 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
         value={notes[index]} onChange={event => {
           const value = event.target.value;
           setNotes(previous => previous.map((entry, i) => i === index ? value : entry));
+          setCleared(false);
           setConfirm(false);
         }} />
     </div>)}
@@ -63,12 +73,29 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
         {guide.review ? (filled ? "Download my review (TXT)" : "Download blank review (TXT)")
           : (filled ? "Download my reflection (TXT)" : "Download blank reflection (TXT)")}
       </button>
-      {!confirm && <button className={button} disabled={!filled} onClick={() => setConfirm(true)}>Clear notes</button>}
+      {!confirm && <button className={button} disabled={!filled} onClick={() => setConfirm(true)}
+        ref={node => {
+          if (node && restoreClear.current) {
+            restoreClear.current = false;
+            node.focus();
+          }
+        }}>Clear notes</button>}
     </div>
-    {confirm && <div role="group" aria-label="Clear all reflection notes" className="mt-3 flex flex-wrap items-center gap-3">
-      <p className="w-full text-sm">Clear all the answers? You cannot undo this.</p>
-      <button className={button} onClick={() => setConfirm(false)}>Keep writing</button>
-      <button className={button} onClick={clear}>Yes, clear notes</button>
+    {confirm && <div role="group" aria-labelledby="clear-warning" className="mt-3 flex flex-wrap items-center gap-3"
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          cancelClear();
+        }
+      }}>
+      <p id="clear-warning" className="w-full text-sm">Clear all the answers? You cannot undo this.</p>
+      <button className={button} autoFocus onClick={cancelClear}>Keep writing</button>
+      <button className={button} onClick={() => {
+        clear();
+        setCleared(true);
+        heading.current?.focus();
+      }}>Yes, clear notes</button>
     </div>}
     {error && <p role="alert" className="mt-2 text-[var(--coral)]">The download didn’t start. You can still select and copy your notes.</p>}
   </section>;

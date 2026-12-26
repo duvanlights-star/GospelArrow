@@ -3,9 +3,9 @@ import { connection } from "next/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { Journey, JourneyVerses } from "@/components/learning/Journey";
 import { WeeklyPractice } from "@/components/learning/DailyPractice";
-import { GuidedJourneys } from "@/components/learning/GuidedJourneys";
+import { ContinueStudy, GuidedJourneys } from "@/components/learning/GuidedJourneys";
 import { WeekLandscape } from "@/components/learn/WeekLandscape";
-import { guidedJourneys, outsidePaths, readingList, tracks } from "@/lib/learning/overview";
+import { groupStudies, guidedJourneys, outsidePaths, readingList, tracks } from "@/lib/learning/overview";
 import { references } from "@/lib/memory/selection";
 import { weekSelection } from "@/lib/learn/weeks";
 
@@ -34,7 +34,9 @@ export default async function JourneyPage() {
         <div aria-hidden="true" className="absolute right-0 bottom-0 hidden h-full w-[36%] @lg:block"><WeekLandscape /></div>
       </header>
       <div className="mt-3 grid items-start gap-7 @lg:mt-6 @4xl:grid-cols-[minmax(0,1.35fr)_minmax(16rem,1fr)]">
-        <Journey tracks={tracks} readings={readingList} outside={outsidePaths} />
+        <Journey tracks={tracks} readings={readingList} outside={outsidePaths}>
+          <ContinueStudy paths={groupStudies} />
+        </Journey>
         <div className="grid min-w-0 gap-6">
           <div className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 @lg:p-5">
             <GuidedJourneys paths={guidedJourneys} />

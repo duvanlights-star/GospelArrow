@@ -1,16 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { Listen } from "@/components/gospel/Listen";
 import type { StudyLanguage } from "@/lib/explore/languages";
 import type { Reading } from "@/lib/study/readings";
 import { passageKey } from "@/lib/study/pairs";
-import { explorePath } from "@/lib/explore/links";
 
-export function GuideLanguages({ guides, reading, origin }: {
-  guides: StudyLanguage[]; reading: Reading; origin: string;
+// Keep the choice across passage changes and plain reading in this explorer.
+// The language never needs to be written to a profile, storage or shared link.
+const LanguageChoice = createContext<[string, (language: string) => void] | null>(null);
+
+export function GuideLanguageProvider({ children }: { children: React.ReactNode }) {
+  const choice = useState("en");
+  return <LanguageChoice.Provider value={choice}>{children}</LanguageChoice.Provider>;
+}
+
+export function GuideLanguages({ guides, reading, verseUrl }: {
+  guides: StudyLanguage[]; reading: Reading; verseUrl: string;
 }) {
-  const [language, setLanguage] = useState("en");
+  const choice = useContext(LanguageChoice);
+  if (!choice) throw new Error("Missing Explorer language provider");
+  const [language, setLanguage] = choice;
   const guide = guides.find(item => item.locale === language);
   const text = guide && [guide.reference, ...(guide.note ? [guide.note] : []), guide.question, guide.reflection];
   const file = guide && text && [
@@ -18,18 +28,22 @@ export function GuideLanguages({ guides, reading, origin }: {
     ...text.slice(1), guide.edition.url,
     guide.bible + " · World English Bible", reading.reference,
     ...reading.verses.map(verse => verse.number + "  " + verse.text),
-    new URL(explorePath(reading.reference), origin).href,
+    verseUrl,
   ].join("\r\n\r\n");
 
   return <section aria-label="Study languages" id="study-languages" className="mt-4 max-w-3xl scroll-mt-24">
     <label className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold text-[var(--teal)]">
       Study questions
       <select className="ga-control min-h-11 min-w-0 max-w-full rounded-xl px-3 text-base text-[var(--cream)]"
+        lang={guide?.locale ?? "en"} dir={guide?.dir ?? "ltr"}
         value={language} onChange={event => setLanguage(event.target.value)}>
         <option value="en">English</option>
         {guides.map(item => <option key={item.locale} value={item.locale} dir={item.dir} lang={item.locale}>{item.name}</option>)}
       </select>
     </label>
+    <p role="status" aria-atomic="true" className="sr-only" lang={guide?.locale ?? "en"} dir={guide?.dir ?? "ltr"}>
+      {guide ? guide.heading + " · " + guide.reference : ""}
+    </p>
     {guide && text && file && <div lang={guide.locale} dir={guide.dir} className="mt-3 space-y-3 rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-4 leading-7 @lg:p-5">
       <h3 className="font-bold text-[var(--teal)]">{guide.heading}</h3>
       <a className="inline-flex min-h-11 flex-wrap items-center gap-1 font-bold underline underline-offset-4" href={guide.edition.url}

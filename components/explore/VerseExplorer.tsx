@@ -23,7 +23,7 @@ const lenses = [
 
 const muted = "text-[var(--text-secondary)]";
 const quiet = "min-h-11 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-sm font-semibold hover:bg-white/5";
-const pill = "min-h-10 rounded-xl border px-3 py-1.5 text-sm font-semibold ";
+const pill = "min-h-11 min-w-11 rounded-xl border px-3 py-1.5 text-sm font-semibold ";
 const active = "border-[var(--teal)] bg-[var(--teal-glow)] text-[var(--teal)]";
 const inactive = "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--teal)]";
 
@@ -131,7 +131,7 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
           {word.label} <span className="text-xs tabular-nums">×{word.count}</span>
         </button>)}
         {choices.length > 5 && <select aria-label={"All words in " + verse.reference}
-          className="ga-control min-h-10 min-w-0 max-w-full px-2 text-sm" value={trace} onChange={event => setTrace(event.target.value)}>
+          className="ga-control min-h-11 min-w-0 max-w-full px-2 text-base" value={trace} onChange={event => setTrace(event.target.value)}>
           <option value="">All words</option>
           {choices.map(word => <option key={word.key} value={word.key}>{word.label} ×{word.count}</option>)}
         </select>}
@@ -171,7 +171,7 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
     {note && <aside aria-label="GospelArrow reading note" className="mt-4 max-w-3xl border-l-2 border-[var(--accent)] pl-4 text-sm leading-6 text-[var(--text-secondary)]">
       <strong className="text-[var(--cream)]">Reading note</strong> · {note}
     </aside>}
-    {guides && !plain && <GuideLanguages guides={guides} reading={reading} origin={url} />}
+    {guides && !plain && <GuideLanguages guides={guides} reading={reading} verseUrl={new URL(versePath, url).href} />}
     {wider && !plain && <Link prefetch={false} href={explorePath(wider, verse.reference)}
       className="mt-2 inline-flex min-h-11 items-center font-bold text-[var(--teal)] underline underline-offset-4">Study {verse.reference} in {wider} →</Link>}
     {study && !plain && <div className="mt-5 max-w-3xl">

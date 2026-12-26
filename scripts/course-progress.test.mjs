@@ -1,11 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import ts from 'typescript';
 import { loadModule, moduleUrl } from './load-module.mjs';
 
 const paths = await moduleUrl('../lib/courses/paths.ts');
+const progress = await loadModule('../lib/courses/progress.ts', { '@/lib/courses/paths': paths });
 const {
   courseProgressKey, createCourseProgress, lessonList, localDay, nextLesson, readCourseMarks, reviewDate, reviews,
-} = await loadModule('../lib/courses/progress.ts', { '@/lib/courses/paths': paths });
+} = progress;
 const first = 'promise:1';
 const mark = { completed: '2027-01-01' };
 
@@ -221,4 +224,145 @@ test('blocked storage keeps choices in memory without claiming persistence or ov
     assert.deepEqual(store.snapshot().marks, temporary);
     assert.equal(data.get(courseProgressKey), initial);
   }
+});
+
+// Render the translated controls against the same fake tabs and real tracker
+// used above. Preserve refs across renders, including an open confirmation.
+const language = await loadModule('../lib/courses/language.ts');
+const labels = await loadModule('../lib/discipleship/labels.ts');
+const source = await readFile(new URL('../components/courses/TranslatedProgress.tsx', import.meta.url), 'utf8');
+const compiled = ts.transpileModule(source, { compilerOptions: {
+  jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
+} }).outputText;
+
+function translated(tab, locale, study) {
+  const ui = language.courseWords[locale];
+  const refs = [], states = [], effects = [];
+  let r, s, nodes, focused;
+  const jsx = (type, props) => ({ type, props });
+  const react = {
+    useState(initial) {
+      const index = s++;
+      states[index] ??= initial;
+      return [states[index], value => { states[index] = value; }];
+    },
+    useRef(initial) { return refs[r++] ??= { current: initial }; },
+    useId: () => 'heading',
+    useSyncExternalStore: (_, snapshot) => snapshot(),
+    useLayoutEffect: run => effects.push(run),
+  };
+  const imports = {
+    react, 'react/jsx-runtime': { jsx, jsxs: jsx }, 'next/link': { default: 'a' },
+    '@/lib/courses/progress': progress, '@/lib/courses/language': language,
+    '@/lib/discipleship/labels': labels, './CourseTracker': { tracker: tab.store },
+  };
+  const exports = {};
+  new Function('exports', 'require', compiled)(exports, name => imports[name]);
+  function collect(node) {
+    if (Array.isArray(node)) return node.forEach(collect);
+    if (!node?.props) return;
+    nodes.push(node);
+    const ref = node.props.ref;
+    if (ref) ref.current ??= {
+      open: false, showModal() { this.open = true; }, close() { this.open = false; },
+      focus() { focused = ref; },
+    };
+    collect(node.props.children);
+  }
+  function render() {
+    const previous = nodes ?? [];
+    nodes = [];
+    r = s = 0;
+    collect(exports.TranslatedProgress({ locale, titles: {}, study }));
+    for (const { props: { ref } } of previous) {
+      if (ref && !nodes.some(node => node.props.ref === ref)) ref.current = null;
+    }
+    effects.splice(0).forEach(run => run());
+  }
+  const find = type => nodes.find(node => node.type === type)?.props;
+  const button = key => nodes.find(node => node.type === 'button' && node.props.children === ui[key])?.props;
+  const press = key => { assert.ok(button(key), key); button(key).onClick(); render(); };
+  const alert = key => nodes.some(({ props }) => props.role === 'alert' && props.children === ui[key]);
+  const focus = () => nodes.find(node => node.props.ref && node.props.ref === focused)?.props;
+  render();
+  return { ui, render, find, button, press, alert, focus };
+}
+
+test('all translated catalogues safely cancel, close on Escape and reset only course marks with focus restored', () => {
+  for (const locale of ['es', 'pt', 'fr', 'sw', 'ar']) {
+    const a = tab();
+    a.subscribe();
+    a.data.set('other', 'kept');
+    a.change(first, 'complete');
+    const view = translated(a, locale);
+    view.press('reset');
+    const dialog = view.find('dialog');
+    assert.ok(dialog.ref.current.open);
+    assert.equal(dialog['aria-labelledby'], dialog.children[0].props.id);
+    assert.equal(dialog.children[0].props.children, view.ui.confirmReset);
+    assert.equal(dialog.children[1].props.children[0].props, view.button('cancel'));
+    view.press('cancel');
+    assert.equal(dialog.ref.current.open, false);
+    assert.equal(view.focus(), view.button('reset'));
+    view.press('reset');
+    const escape = new Event('cancel', { cancelable: true });
+    dialog.onCancel(escape);
+    assert.ok(escape.defaultPrevented);
+    assert.equal(dialog.ref.current.open, false);
+    assert.equal(view.focus(), view.button('reset'));
+    assert.deepEqual(a.store.snapshot().marks, { [first]: mark });
+    view.press('reset');
+    view.press('clear');
+    assert.equal(view.button('reset'), undefined);
+    assert.equal(view.focus(), view.find('h2'));
+    assert.deepEqual([...a.data], [['other', 'kept']]);
+  }
+});
+
+test('a translated reset protects newer marks, announces a conflict and handles a missing opener', () => {
+  const a = tab(), b = tab(a.data);
+  a.subscribe();
+  b.subscribe();
+  a.change(first, 'complete');
+  const view = translated(a, 'ar');
+  view.press('reset');
+  b.change('jesus:1', 'complete');
+  a.sync();
+  view.render();
+  assert.ok(view.find('dialog').ref.current.open);
+  view.press('clear');
+  assert.ok(view.alert('changed'));
+  assert.equal(view.focus(), view.find('h2'));
+  assert.deepEqual(a.store.snapshot().marks, { [first]: mark, 'jesus:1': mark });
+  view.press('reset');
+  assert.ok(!view.alert('changed'));
+  b.store.clear(b.store.snapshot());
+  a.sync();
+  view.render();
+  assert.equal(view.button('reset'), undefined);
+  view.press('cancel');
+  assert.equal(view.focus(), view.find('h2'));
+});
+
+test('translated review moves focus to the next date and reports temporary storage on a blocked reset', () => {
+  const a = tab();
+  a.subscribe();
+  a.change(first, 'complete');
+  a.day('2027-01-08');
+  a.sync();
+  const lesson = translated(a, 'ar', { course: 'promise', lesson: 1 });
+  assert.equal(lesson.find('dialog'), undefined);
+  lesson.press('reviewed');
+  assert.equal(lesson.button('reviewed'), undefined);
+  assert.equal(lesson.focus().role, 'status');
+  assert.equal(lesson.focus().tabIndex, -1);
+  assert.equal(lesson.find('time').dateTime, '2027-02-07');
+  const view = translated(a, 'fr');
+  const saved = a.data.get(courseProgressKey);
+  a.host.localStorage.removeItem = () => { throw new Error('blocked'); };
+  view.press('reset');
+  view.press('clear');
+  assert.ok(view.alert('temporary'));
+  assert.equal(a.data.get(courseProgressKey), saved);
+  assert.deepEqual(a.store.snapshot().marks, {});
 });

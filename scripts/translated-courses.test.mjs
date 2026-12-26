@@ -28,7 +28,7 @@ const localized = await moduleUrl("../lib/courses/localized.ts", {
 });
 const { localLesson, translatedPack } = await import(localized);
 
-test("all 57 guided passages have five additional guides with distinct questions, reflection and a local edition link", async () => {
+test("all 62 guided passages have five additional guides with distinct questions, reflections and a local edition link", async () => {
   const { studyLanguages } = await loadModule("../lib/explore/languages.ts", {
     "@/lib/courses/localized": localized,
     "@/lib/discipleship/labels": await moduleUrl("../lib/discipleship/labels.ts"),
@@ -39,6 +39,8 @@ test("all 57 guided passages have five additional guides with distinct questions
   const { studies } = await loadModule("../lib/explore/checks.ts");
   const { careNotes } = await loadModule("../lib/explore/care.ts");
   const questions = new Set();
+  const reflections = new Set();
+  const volumeCodes = { Philippians: "PHP", Genesis: "GEN", "1 Corinthians": "1CO", Romans: "ROM" };
   for (const passage of Object.keys(studies)) {
     const course = courseIds.find(id => courses[id].lessons.some(item => item.passage === passage));
     const lesson = course && { course, number: 1 + courses[course].lessons.findIndex(item => item.passage === passage) };
@@ -51,16 +53,26 @@ test("all 57 guided passages have five additional guides with distinct questions
       assert.ok(heading && question.length > 10 && reflection.length > 10 && question !== reflection);
       assert.ok(edition.url.startsWith("https://www.bible.com/" + locale + "/bible/"));
       assert.ok(edition.url.endsWith("." + range + "." + edition.code), passage);
+      const bookCode = volumeCodes[passage.split(" ").slice(0, -1).join(" ")];
+      if (bookCode) assert.ok(edition.url.includes("/" + bookCode + "." + range + "."), passage);
       assert.equal(Boolean(note), Boolean(careNotes[passage]));
       assert.ok(!note || note !== careNotes[passage]);
       if (locale === "ar") {
         assert.match(question, /[ء-ي]/u);
+        assert.match(reflection, /[ء-ي]/u);
         assert.match(item.reference, /[٠-٩]+:[٠-٩]+–[٠-٩]+$/);
       }
+      if (!course) {
+        const punctuation = locale === "ar" ? /؟$/u : /\?$/u;
+        assert.match(question, punctuation);
+        assert.match(reflection, punctuation);
+      }
       questions.add(question);
+      reflections.add(reflection);
     }
   }
-  assert.equal(questions.size, 57 * 5);
+  assert.equal(questions.size, 62 * 5);
+  assert.equal(reflections.size, 62 * 5);
 });
 
 test("language switches accept only the selected lesson's own verse fragments", () => {

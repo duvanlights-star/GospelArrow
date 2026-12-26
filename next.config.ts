@@ -13,7 +13,7 @@ const contentSecurityPolicy = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data:",
   `connect-src 'self' ${connections}` + (isDevelopment ? " ws: http://localhost:*" : ""),
-  "frame-src 'self' https://www.youtube-nocookie.com https://e.widgetbot.io",
+  "frame-src 'self' https://www.youtube-nocookie.com",
   "media-src 'self' blob: https:",
   "worker-src 'self' blob:",
   "object-src 'none'",

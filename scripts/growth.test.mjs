@@ -68,6 +68,23 @@ function cycle(period) {
   return Array.from({ length: 12 }, (_, i) => new Date(period === "month" ? Date.UTC(2028, i, 1) : Date.UTC(2027, 11, 6 + 7 * i)));
 }
 
+test("revisited themes retain their week or month on screen and in the private download", () => {
+  for (const [period, time, labels] of [
+    ["month", "2028-03-31T23:59:59Z", ["March 2028", "February 2028", "January 2028"]],
+    ["month", "2027-01-01T00:00:00Z", ["January 2027", "December 2026", "November 2026"]],
+    ["week", "2027-01-04T00:00:00Z", ["Week of 4 January 2027", "Week of 28 December 2026", "Week of 21 December 2026"]],
+  ]) {
+    const now = new Date(time);
+    const { themes } = growthReview(period, now, devotions);
+    assert.deepEqual(themes.map(item => item.label), labels);
+    for (const { slug, label } of themes) {
+      const { guide } = growthReview(period, now, devotions, slug);
+      assert.equal(guide.review.label, label);
+      assert.ok(reflections.reflectionText(guide, []).split("\r\n")[0].endsWith(label));
+    }
+  }
+});
+
 test("reviews follow 12 weekly guides, rotate through 12 months and only offer valid public themes", () => {
   const prompts = new Set();
   for (const period of ["week", "month"]) {
@@ -135,7 +152,8 @@ test("all 72 blank and filled TXT files are generated locally, cancelled clear p
     if (!(key in states)) states[key] = typeof initial === "function" ? initial() : initial;
     return [states[key], value => { states[key] = typeof value === "function" ? value(states[key]) : value; }];
   };
-  const modules = { "react/jsx-runtime": { jsx: render, jsxs: render }, react: { useState }, "./DraftGuard": { DraftGuard: "guard" }, "@/lib/learning/reflections": reflections };
+  const useRef = initial => useState(() => ({ current: initial }))[0];
+  const modules = { "react/jsx-runtime": { jsx: render, jsxs: render }, react: { useState, useRef }, "./DraftGuard": { DraftGuard: "guard" }, "@/lib/learning/reflections": reflections };
   const doc = { body: { append(a) { a.attached = true; } }, createElement(tag) {
     assert.equal(tag, "a");
     return { click() { assert.ok(this.attached); files.push([this.href, this.download]); }, remove() { this.attached = false; } };
@@ -163,10 +181,18 @@ test("all 72 blank and filled TXT files are generated locally, cancelled clear p
       assert.equal(resolveObjectURL(url), undefined);
     }
     button(/^Clear/).props.onClick();
+    assert.equal(button(/^Keep/).props.autoFocus, true);
     button(/^Keep/).props.onClick();
+    let restored = false;
+    button(/^Clear/).props.ref({ focus() { restored = true; } });
+    assert.equal(restored, true);
     assert.deepEqual(fields().map(x => x.props.value), data);
     button(/^Clear/).props.onClick();
+    let focusedHeading = false;
+    view().find(x => x.type === "h2").props.ref.current = { focus() { focusedHeading = true; } };
     button(/^Yes/).props.onClick();
+    assert.ok(focusedHeading);
+    assert.ok(view().some(x => x.props.role === "status" && x.props.children === "Notes cleared."));
     assert.ok(fields().every(x => x.props.value === ""));
   }
   assert.equal(files.length, 72);

@@ -3,13 +3,13 @@ import { connection } from "next/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ReadingProvider } from "@/components/learn/ReadingProvider";
 import { DailyProgress, SuggestedReading, WeeklyPractice } from "@/components/learning/DailyPractice";
-import { GuidedJourneys } from "@/components/learning/GuidedJourneys";
+import { ContinueStudy, GuidedJourneys } from "@/components/learning/GuidedJourneys";
 import { Sunrise } from "@/components/learning/Sunrise";
 import { DueReviews } from "@/components/memory/DueReviews";
 import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
 import { weekSelection } from "@/lib/learn/weeks";
-import { guidedJourneys, outsidePaths, tracks } from "@/lib/learning/overview";
+import { groupStudies, guidedJourneys, outsidePaths, tracks } from "@/lib/learning/overview";
 import { FaithInAction } from "@/components/learning/FaithInAction";
 import { passageKey } from "@/lib/study/pairs";
 import { absoluteUrl } from "@/lib/seo";
@@ -48,6 +48,7 @@ export default async function Today() {
           <section className="flex min-w-0 flex-col justify-center rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-4 @4xl:col-start-2 @4xl:row-start-1 @4xl:p-6 [&>a]:self-start">
             <h2 className={heading}>Continue learning</h2>
             <SuggestedReading tracks={tracks} outside={outsidePaths} compact />
+            <ContinueStudy paths={groupStudies} />
           </section>
           <section className="@container/scripture ga-light-panel relative isolate overflow-hidden rounded-3xl p-5 text-[#213925] @xl:p-7 @4xl:col-start-1 @4xl:row-start-1 [&_:focus-visible]:outline-[#245133]!" aria-labelledby="daily-passage">
             <Sunrise />

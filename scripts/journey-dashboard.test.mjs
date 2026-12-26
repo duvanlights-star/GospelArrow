@@ -21,18 +21,21 @@ async function compile(file) {
   return exports;
 }
 
-for (const name of ["learn/devotions", "learn/guidance", "learn/journeys", "learn/library", "learn/practice-progress",
+for (const name of ["community/studies", "learn/devotions", "learn/guidance", "learn/journeys", "learn/library", "learn/practice-progress",
   "learn/return", "learn/weeks", "study/pairs", "explore/care", "learning/dashboard", "learning/milestones", "learning/preview"]) {
   modules["@/lib/" + name] = await loadModule("../lib/" + name + ".ts");
 }
 const { journeys, journeyPath } = modules["@/lib/learn/journeys"];
-modules["@/lib/learn/achievement-catalogue"] = { achievementCatalogue: { journeys: journeys.map(journeyPath) } };
+const { studies, studyPath, studySelection } = modules["@/lib/community/studies"];
+modules["@/lib/learn/achievement-catalogue"] = {
+  achievementCatalogue: { journeys: journeys.map(journeyPath), studies: studies.map(studyPath) },
+};
 modules["@/lib/learn/week-links"] = await compile("lib/learn/week-links.ts");
 modules["@/lib/learn/web-readings.json"] = JSON.parse(await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8"));
 modules["@/lib/learn/readings"] = await compile("lib/learn/readings.ts");
 modules["./paths"] = await compile("lib/learning/paths.ts");
 modules["./dashboard"] = modules["@/lib/learning/dashboard"];
-const { outsidePaths, tracks, readingList, guidedJourneys } = await compile("lib/learning/overview.ts");
+const { outsidePaths, tracks, readingList, guidedJourneys, groupStudies } = await compile("lib/learning/overview.ts");
 const { emptyLibrary, updateReading } = modules["@/lib/learn/library"];
 const { pathPreview } = modules["@/lib/learning/preview"];
 let reading;
@@ -42,7 +45,7 @@ for (const name of ["learn/ReadingControls", "learning/DailyPractice", "learning
   modules["@/components/" + name] = await compile("components/" + name + ".tsx");
 }
 const { Journey } = await compile("components/learning/Journey.tsx");
-const { GuidedJourneys } = await compile("components/learning/GuidedJourneys.tsx");
+const { ContinueStudy, GuidedJourneys } = await compile("components/learning/GuidedJourneys.tsx");
 const { SuggestedReading } = modules["@/components/learning/DailyPractice"];
 
 const render = (component, props) => renderToStaticMarkup(createElement(component, props)).replaceAll("&amp;", "&");
@@ -52,6 +55,42 @@ const overview = { tracks, readings: readingList, outside: outsidePaths };
 const guides = { paths: guidedJourneys };
 const today = { ...guides, compact: true };
 const mark = (state, id) => updateReading(state, { kind: "completed", id, enabled: true });
+
+test("study shortcuts resolve every completion pattern to the first gap and only expose a public session URL", () => {
+  assert.equal(groupStudies.length, studies.length);
+  for (const path of groupStudies) for (let mask = 0; mask < 2 ** path.ids.length; mask++) {
+    const completed = path.ids.filter((_, n) => mask & (1 << n));
+    const next = path.ids.findIndex(id => !completed.includes(id)) + 1;
+    reading = { ready: true, state: completed.reduce(mark, emptyLibrary) };
+    const html = render(ContinueStudy, { paths: groupStudies });
+    if (!completed.length || !next) {
+      assert.equal(html, "");
+      continue;
+    }
+    const url = new URL(html.match(/href="([^"]+)"/)[1], "https://example.test");
+    assert.equal(url.pathname, "/community/studies");
+    assert.deepEqual([...url.searchParams], [["group", path.slug], ["session", String(next)]]);
+    const result = studySelection(url.searchParams.get("group"), url.searchParams.get("session"));
+    assert.equal(result.group.title, path.title);
+    assert.equal(result.number, next);
+    assert.ok(html.includes(path.title) && html.includes("Session " + next + " of " + path.ids.length));
+  }
+});
+
+test("study shortcuts handle undo, ignore unrelated marks and hide stale recommendations on account errors", () => {
+  const [older, recent] = groupStudies;
+  const completed = [...older.ids.slice(0, 1), ...recent.ids, guidedJourneys[0].ids[0], readingList[0].id];
+  const resume = () => render(ContinueStudy, { paths: groupStudies });
+  reading = { ready: true, state: completed.reduce(mark, emptyLibrary) };
+  assert.ok(resume().includes(older.title));
+  reading.state = updateReading(reading.state, { kind: "completed", id: recent.ids[1], enabled: false });
+  assert.ok(resume().includes(recent.title) && resume().includes("session=2"));
+  reading.ready = false;
+  reading.error = "Unable to load progress";
+  assert.equal(resume(), "");
+  reading = { ready: true, state: { ...emptyLibrary, completed: ["study:unknown:1", "study:mark:0", guidedJourneys[0].ids[0]] } };
+  assert.equal(resume(), "");
+});
 
 test("the three guided journeys and My Day resume each of the 32 combinations of five stages", () => {
   for (const path of guidedJourneys) for (let mask = 0; mask < 32; mask++) {

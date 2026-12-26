@@ -13,7 +13,6 @@ const { loadPublicPosts, loadHomePosts, loadHomepageFeaturedPost } = await loadM
 const { communityConfig, discordId, discordInvite } = await loadModule('../lib/discord/community.ts');
 const { safeLoginDestination } = await loadModule('../lib/auth/destination.ts');
 const { normalizePublicInfo } = await loadModule('../lib/site-public-info.ts');
-const chatPreference = await loadModule('../lib/discord/chat-preference.ts');
 const revisionSql = await readFile(new URL('../supabase/post-revision-workflow.sql', import.meta.url), 'utf8');
 const learnSql = await readFile(new URL('../supabase/learn-content.sql', import.meta.url), 'utf8');
 const staffPermissionsSql = await readFile(new URL('../supabase/staff-permissions.sql', import.meta.url), 'utf8');
@@ -57,80 +56,6 @@ test('public contact requires an explicit address and never infers it from an ac
   assert.equal(normalizePublicInfo({ email: 'private@example.org' }).contact_email, '');
   assert.equal(normalizePublicInfo({ contact_email: '  team@example.org  ' }).contact_email, 'team@example.org');
   assert.equal(normalizePublicInfo({ contact_email: 'team@example.org?cc=another@example.org' }).contact_email, '');
-});
-
-test('chat auto-loading is off during server rendering', () => {
-  assert.equal(chatPreference.getServerChatAutoLoad(), false);
-  assert.equal(chatPreference.getChatAutoLoad(), false);
-});
-
-test('chat remembers opt-in, notifies subscribers, and allows revocation', () => {
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  const values = new Map([['unrelated-preference', 'keep']]);
-  const fakeWindow = new EventTarget();
-  fakeWindow.localStorage = {
-    getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value),
-    removeItem: key => values.delete(key),
-  };
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow });
-  try {
-    assert.equal(chatPreference.getChatAutoLoad(), false);
-    let changes = 0;
-    const unsubscribe = chatPreference.subscribeChatAutoLoad(() => changes++);
-    chatPreference.setChatAutoLoad(true);
-    assert.equal(chatPreference.getChatAutoLoad(), true);
-    assert.equal(values.get('gospelarrow-chat-auto-load'), 'true');
-    assert.equal(chatPreference.getServerChatAutoLoad(), false);
-    assert.equal(changes, 1);
-    values.delete('gospelarrow-chat-auto-load');
-    fakeWindow.dispatchEvent(Object.assign(new Event('storage'), { key: 'gospelarrow-chat-auto-load' }));
-    assert.equal(chatPreference.getChatAutoLoad(), false);
-    assert.equal(changes, 2);
-    fakeWindow.dispatchEvent(Object.assign(new Event('storage'), { key: 'unrelated-preference' }));
-    assert.equal(changes, 2);
-    values.set('gospelarrow-chat-auto-load', 'invalid');
-    assert.equal(chatPreference.getChatAutoLoad(), false);
-    chatPreference.setChatAutoLoad(false);
-    assert.equal(values.has('gospelarrow-chat-auto-load'), false);
-    assert.equal(values.get('unrelated-preference'), 'keep');
-    unsubscribe();
-    const before = changes;
-    fakeWindow.dispatchEvent(new Event('gospelarrow:chat-auto-load'));
-    fakeWindow.dispatchEvent(Object.assign(new Event('storage'), { key: null }));
-    assert.equal(changes, before);
-  } finally {
-    if (original) Object.defineProperty(globalThis, 'window', original);
-    else delete globalThis.window;
-  }
-});
-
-test('chat remains usable and revocable when browser storage is blocked', () => {
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'window');
-  const fakeWindow = new EventTarget();
-  Object.defineProperty(fakeWindow, 'localStorage', { get() { throw new Error('Storage blocked'); } });
-  Object.defineProperty(globalThis, 'window', { configurable: true, value: fakeWindow });
-  try {
-    chatPreference.setChatAutoLoad(true);
-    assert.equal(chatPreference.getChatAutoLoad(), true);
-    chatPreference.setChatAutoLoad(false);
-    assert.equal(chatPreference.getChatAutoLoad(), false);
-    // Reads may succeed even when writes fail (for example, a full quota).
-    const readOnlyWindow = new EventTarget();
-    readOnlyWindow.localStorage = {
-      getItem: () => null,
-      setItem() { throw new Error('Quota exceeded'); },
-      removeItem() { throw new Error('Storage read-only'); },
-    };
-    Object.defineProperty(globalThis, 'window', { configurable: true, value: readOnlyWindow });
-    chatPreference.setChatAutoLoad(true);
-    assert.equal(chatPreference.getChatAutoLoad(), true);
-    chatPreference.setChatAutoLoad(false);
-    assert.equal(chatPreference.getChatAutoLoad(), false);
-  } finally {
-    if (original) Object.defineProperty(globalThis, 'window', original);
-    else delete globalThis.window;
-  }
 });
 
 test('suspensions expire at the boundary without an admin visiting the site', () => {

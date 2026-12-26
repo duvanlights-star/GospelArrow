@@ -16,3 +16,4 @@ export const readingList = devotions.map(({ slug, title, passage }, index) => ({
 const tracked = new Set(tracks.flatMap(track => track.sessions.map(item => item.id)));
 export const outsidePaths = readingList.filter(item => !tracked.has(item.id));
 export const guidedJourneys = returnPaths.journeys;
+export const groupStudies = returnPaths.studies;

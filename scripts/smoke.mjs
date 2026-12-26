@@ -59,6 +59,36 @@ test("the Community Forum only advertises configured external rooms", async () =
   }
 });
 
+test("community chat stays on GospelArrow without an embedded third-party chat", async () => {
+  const response = await fetch(new URL("/community", baseUrl));
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /Fellowship Chat/);
+  assert.doesNotMatch(html, /<iframe\b|<widgetbot\b|widgetbot\.io/i);
+  const policy = response.headers.get("content-security-policy");
+  assert.match(policy, /frame-src 'self' https:\/\/www\.youtube-nocookie\.com/);
+  assert.doesNotMatch(policy, /widgetbot/i);
+});
+
+test("Talent Rise still serves its standalone page and every referenced local asset", async () => {
+  const page = await fetch(new URL("/talent", baseUrl));
+  assert.equal(page.status, 200);
+  const url = new URL(page.url);
+  assert.equal(url.pathname, "/talent/index.html");
+  const html = await page.text();
+  assert.match(html, /Talent Rise/);
+  const assets = new Set([...html.matchAll(/<(?:script|img|link)\b[^>]*?\b(?:src|href)="([^"]+)"/g)].map(match => match[1]));
+  assert.ok(assets.has("app.js") && assets.has("styles.css"));
+  for (const asset of assets) {
+    const target = new URL(asset, url);
+    assert.equal(target.origin, url.origin);
+    const res = await fetch(target, { redirect: "error" });
+    assert.equal(res.status, 200, asset);
+    assert.doesNotMatch(res.headers.get("content-type") ?? "", /text\/html/);
+    assert.ok((await res.arrayBuffer()).byteLength > 0, asset);
+  }
+});
+
 test("News has one main heading and story-specific publisher links", async () => {
   const html = await publicContent("/news");
   assert.equal((html.match(/<h1\b/gi) ?? []).length, 1);
@@ -1168,14 +1198,14 @@ test("phase16 journey pages connect all stages with the dashboard", async () => 
   }
 });
 
-test("phase16 all 57 studies offer six languages and the correct question", async () => {
+test("phase16 all 62 studies offer six languages and the correct question", async () => {
   const { studies } = await loadModule("../lib/explore/checks.ts");
   const passages = Object.keys(studies);
-  assert.equal(passages.length, 57);
+  assert.equal(passages.length, 62);
   for (let i = 0; i < passages.length; i += 3) await Promise.all(passages.slice(i, i + 3).map(async passage => {
     const page = await courseHtml("/explore?passage=" + scriptureKey(passage));
     const study = studies[passage];
-    for (const value of ["Study questions", "All 57 guided readings", "Learning path companions (24)", "Church support (6)",
+    for (const value of ["Study questions", "All " + passages.length + " guided readings", "Learning path companions (24)", "Church support (6)",
       "English", "Español", "Português", "Français", "Kiswahili", "العربية", study.introduction, study.question, ...study.choices]) {
       assert.ok(page.includes(value), passage + " " + value.slice(0, 40));
     }

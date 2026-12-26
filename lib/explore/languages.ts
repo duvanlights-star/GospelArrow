@@ -4,13 +4,16 @@ import { localLesson } from "@/lib/courses/localized";
 import { localNumber, studyLabels } from "@/lib/discipleship/labels";
 import { editionLink } from "@/lib/discipleship/scripture";
 import { languages, localeIds } from "@/lib/gospel/languages";
-import { micahCare, practices, prompts } from "./prompts";
+import { micahCare, prompts } from "./prompts";
 
 // Only the five guides for the selected passage cross the client boundary.
 function book(code: string, es: string, pt: string, fr: string, sw: string, ar: string) {
   return { code, es, pt, fr, sw, ar };
 }
 const books: Record<string, ReturnType<typeof book>> = {
+  Genesis: book("GEN","Génesis","Gênesis","Genèse","Mwanzo","التكوين"),
+  Philippians: book("PHP","Filipenses","Filipenses","Philippiens","Wafilipi","فيلبي"),
+  "1 Corinthians": book("1CO","1 Corintios","1 Coríntios","1 Corinthiens","1 Wakorintho","كورنثوس الأولى"),
   John: book("JHN","Juan","João","Jean","Yohana","يوحنا"),
   Mark: book("MRK","Marcos","Marcos","Marc","Marko","مرقس"),
   Psalm: book("PSA","Salmo","Salmo","Psaume","Zaburi","المزمور"),
@@ -50,7 +53,7 @@ function guideFor(locale: CourseLanguage, passage: string, lesson?: Lesson) {
   return {
     reference: volume[locale] + " " + ch + ":" + start + "–" + end,
     edition, note: passage === "Micah 6:6–8" ? micahCare[locale] : undefined,
-    question: prompt.question[locale], reflection: practices[prompt.practice][locale],
+    question: prompt.question[locale], reflection: prompt.reflection[locale],
   };
 }
 

@@ -1,5 +1,6 @@
 node_modules/
 .next/
+*.tsbuildinfo
 .pnpm-store/
 .env*
 !.env.example

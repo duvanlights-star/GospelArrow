@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
 import { Day, practiceLink, useReviews } from "@/components/memory/Reviews";
@@ -30,7 +31,9 @@ function ReadingList({ title, items, empty }: { title: string; items: PlanReadin
   </details>;
 }
 
-export function Journey({ tracks, readings, outside }: { tracks: Track[]; readings: PlanReading[]; outside: PlanReading[] }) {
+export function Journey({ tracks, readings, outside, children }: {
+  tracks: Track[]; readings: PlanReading[]; outside: PlanReading[]; children?: ReactNode;
+}) {
   const { state, ready, busy, setFocus } = useReading();
   const { paths, finished, saved, milestones } = journeyOverview(tracks, readings, state);
   return <div className="min-w-0">
@@ -61,6 +64,7 @@ export function Journey({ tracks, readings, outside }: { tracks: Track[]; readin
         <h2 className={heading + " sr-only @md:not-sr-only @md:mb-2"}>Your next reading</h2>
         <SuggestedReading tracks={tracks} outside={outside} />
         {ready && <ReadingStatus announce />}
+        {children}
       </div>
       <p className="mt-2 text-sm leading-5 text-[var(--text-secondary)]" id="focus-help">Your choice also updates My Day and My library.</p>
     </section>
