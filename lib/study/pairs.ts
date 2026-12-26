@@ -133,10 +133,131 @@ export const testamentConnections = [...testamentPairs, ...pairs.filter(pair =>
   pair.left === "Genesis 12:1–9" || pair.left === "Genesis 21:1–7"
 )] as const;
 
-export const studyPairs = [...pairs, ...testamentPairs];
+// The remaining plan pairings each have their own guided comparison.
+// The other seven daily studies already use a course or testament pair.
+export const planPairs = [
+  {
+    title: "Two calls to follow", left: "John 1:35–42", right: "Mark 1:16–20",
+    context: "John describes a visit with Jesus. Mark takes us to fishermen at work beside the Sea of Galilee.",
+    question: "How do Andrew and his brother come to Jesus in John? What do the fishermen leave in Mark?",
+  },
+  {
+    title: "What are you asking for?", left: "Mark 10:46–52", right: "Mark 10:35–45",
+    context: "In neighbouring scenes in Mark, two brothers approach Jesus and a man by the road calls to Him.",
+    question: "Jesus asks a similar question twice. How does the brothers’ request differ from the request of Bartimaeus?",
+  },
+  {
+    title: "News from the tomb", left: "John 20:11–18", right: "Luke 24:1–12",
+    context: "John follows Mary Magdalene from tears to recognition. Luke describes several women returning from the tomb.",
+    question: "What does Mary report in John? What reactions to the women’s news does Luke record in verses 11–12?",
+  },
+  {
+    title: "Peter’s replies", left: "John 21:15–19", right: "Luke 22:54–62",
+    context: "Luke places Peter beside a courtyard fire after Jesus’ arrest. John describes breakfast with the risen Jesus.",
+    question: "What does Peter deny in Luke? What does Jesus entrust to him after each reply in John?",
+  },
+  {
+    title: "Two tax collectors", left: "Luke 19:1–10", right: "Mark 2:13–17",
+    context: "In Jericho, Zacchaeus climbs a tree to see Jesus. In Mark, Jesus passes Levi at his tax office.",
+    question: "Who invites whom in each encounter? What does Zacchaeus say about repaying someone he has wronged?",
+  },
+  {
+    title: "Prayer alone and with friends", left: "Mark 1:35–39", right: "Matthew 26:36–44",
+    context: "Mark describes Jesus praying before dawn. In Gethsemane, Matthew shows Jesus sharing His sorrow with friends.",
+    question: "Where does Jesus go to pray in Mark? What does He ask His friends to do in Matthew?",
+  },
+  {
+    title: "Behind a closed door", left: "Matthew 6:5–8", right: "Luke 11:1–4",
+    context: "Matthew records Jesus’ warning about praying to impress others. In Luke a disciple asks how to pray.",
+    question: "Why close the door in Matthew? Which words in Luke’s prayer include other people?",
+  },
+  {
+    title: "Words for the journey", left: "Psalm 119:9–16", right: "Deuteronomy 6:4–9",
+    context: "The psalmist speaks to God about learning. Moses asks Israel to teach children in the course of daily life.",
+    question: "Where does each passage place God’s words? When might a family talk about them in Deuteronomy?",
+  },
+  {
+    title: "On the road and at home", left: "Luke 10:38–42", right: "Luke 10:25–37",
+    context: "Luke places a story about a wounded traveller next to a visit to Martha and Mary.",
+    question: "What does the Samaritan notice on the road? What does Jesus notice about Martha at home?",
+  },
+  {
+    title: "Fruit that grows", left: "John 15:1–8", right: "Galatians 5:16–25",
+    context: "Jesus speaks of a vine and its branches. Paul contrasts destructive behaviour with the fruit of the Spirit.",
+    question: "What does Jesus say a branch needs? Which qualities does Paul name as fruit of the Spirit?",
+  },
+  {
+    title: "Listening that lasts", left: "James 1:19–25", right: "Luke 10:38–42",
+    context: "James describes a forgetful glance in a mirror. In Luke, Mary sits at Jesus’ feet while Martha is busy.",
+    question: "What does Mary do when Jesus visits? What does James ask of people who hear the word?",
+  },
+  {
+    title: "A companion on the road", left: "Psalm 23:1–6", right: "Ruth 1:1–18",
+    context: "The psalmist walks through a dark valley. Naomi sets out from Moab after losing her husband and sons.",
+    question: "Who is with the singer in the valley? Who chooses to travel with Naomi despite her sorrow?",
+  },
+  {
+    title: "Tears beside a friend", left: "John 11:32–36", right: "Romans 12:14–18",
+    context: "John describes Mary and others mourning her brother. Paul writes to Rome about sharing joy and sorrow.",
+    question: "What does Jesus do when He sees people weeping? Which instruction in Romans echoes this scene?",
+  },
+  {
+    title: "Mercy and a future", left: "Ephesians 2:4–10", right: "Titus 3:4–7",
+    context: "Ephesians describes new life with Christ. Titus speaks of renewal by the Holy Spirit.",
+    question: "What prompts God to save in each letter? What future does Titus name for those who receive this gift?",
+  },
+  {
+    title: "Comfort to share", left: "2 Corinthians 1:3–7", right: "Romans 5:1–5",
+    context: "Paul writes to Corinth about shared suffering and to Rome about the hope that grows through endurance.",
+    question: "How does comfort reach others in Corinthians? What sustains hope in Romans?",
+  },
+  {
+    title: "Sent with a promise", left: "Matthew 28:16–20", right: "Exodus 3:1–12",
+    context: "On a mountain in Galilee Jesus sends the eleven. At Horeb God sends Moses to Pharaoh.",
+    question: "What question does Moses ask? What do some disciples experience, and what assurance accompanies each commission?",
+  },
+  {
+    title: "What lasts beyond tears", left: "Revelation 21:1–5", right: "2 Corinthians 4:16–18",
+    context: "John sees a new creation. Paul writes about outward decline and inward renewal during hardship.",
+    question: "What is still unseen in Paul’s letter? What does the voice from heaven say will end in Revelation 21:3–4? What does the one on the throne add in verse 5?",
+  },
+  {
+    title: "Peace within reach", left: "Romans 12:14–18", right: "Psalm 23:1–6",
+    context: "Paul asks believers to seek peace as far as they can. The psalm describes God’s care even among enemies.",
+    question: "What limit does Paul recognise in verse 18? What comfort does the shepherd offer in the valley?",
+  },
+  {
+    title: "A fair hearing", left: "Micah 6:6–8", right: "Leviticus 19:15–18",
+    context: "Micah answers questions about offerings. Leviticus addresses Israel about justice in disputes between neighbours.",
+    question: "What might acting justly in Micah look like when judging a dispute in Leviticus?",
+  },
+  {
+    title: "When good wishes fall short", left: "Isaiah 58:6–10", right: "James 2:14–18",
+    context: "Isaiah asks what kind of fast God desires. James imagines a person without adequate food or clothing.",
+    question: "What does Isaiah ask people to share? What does James say is missing when someone offers only good wishes?",
+  },
+  {
+    title: "From invitation to welcome", left: "Luke 14:12–14", right: "James 2:1–5",
+    context: "Jesus speaks to a host about a feast. James imagines two visitors arriving in very different clothes.",
+    question: "Whom does Jesus ask the host to invite? How does James show favouritism through seating?",
+  },
+  {
+    title: "A garment and an open home", left: "Acts 9:36–42", right: "Acts 16:11–15",
+    context: "In Joppa, widows mourn Tabitha. In Philippi, Lydia listens to Paul beside a river and offers hospitality.",
+    question: "What do the widows show Peter? What does Lydia offer the travellers?",
+  },
+  {
+    title: "When another person thrives", left: "Galatians 5:22–26", right: "John 15:1–8",
+    context: "Paul closes his list of the Spirit’s fruit with a warning about envy. Jesus describes branches growing from one vine.",
+    question: "What does Jesus say a branch needs to bear fruit? How might that shape our response to someone else’s success?",
+  },
+] as const;
+
+export const studyPairs = [...pairs, ...testamentPairs, ...planPairs];
 export const connections = [
   ...testamentConnections,
   ...pairs.filter(pair => !testamentConnections.some(item => item.title === pair.title)),
+  ...planPairs,
 ] as const;
 
 export function passageKey(reference: string) {

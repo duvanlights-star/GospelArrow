@@ -6,7 +6,7 @@ import { loadModule, moduleUrl } from "./load-module.mjs";
 const data = await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8");
 const source = JSON.parse(data);
 const pairsModule = await moduleUrl("../lib/study/pairs.ts");
-const { pairs, studyPairs, testamentPairs, testamentConnections, connections, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
+const { pairs, studyPairs, planPairs, testamentPairs, testamentConnections, connections, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
 const { connectionFor } = await loadModule("../lib/study/connections.ts", { "./pairs": pairsModule });
 const { localeIds } = await loadModule("../lib/gospel/languages.ts");
 const care = await moduleUrl("../lib/explore/care.ts");
@@ -79,8 +79,8 @@ test("each five-minute question can be answered from the excerpt alone", async (
   assert.match(gentleAlternatives["devotion:your-part-in-peace"], /safe distance/);
 });
 
-test("the hope comparison distinguishes the two speakers in the displayed WEB text of Revelation 21", async () => {
-  const { sevenDayPlans } = await loadModule("../lib/learning/paths.ts", {
+async function loadPlans() {
+  return loadModule("../lib/learning/paths.ts", {
     "@/lib/explore/care": care,
     "@/lib/learn/guidance": await moduleUrl("../lib/learn/guidance.ts"),
     "@/lib/learn/devotions": await moduleUrl("../lib/learn/devotions.ts"),
@@ -88,12 +88,49 @@ test("the hope comparison distinguishes the two speakers in the displayed WEB te
       "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + data).toString("base64"),
     }),
   });
+}
+
+test("the hope comparison distinguishes the two announcements in the displayed WEB text of Revelation 21", async () => {
+  const { sevenDayPlans } = await loadPlans();
   const session = sevenDayPlans.find(plan => plan.id === "hope").sessions[5];
   assert.equal(session.passage, "Revelation 21:1–5");
   assert.match(session.lines[2].text, /voice out of heaven/);
   assert.match(session.lines[3].text, /Death will be no more/);
   assert.match(session.lines[4].text, /sits on the throne.*making all things new/);
   assert.match(session.compare, /voice from heaven.*21:3–4.*one on the throne.*verse 5/);
+});
+
+test("every plan opens the same daily question in Study Tools and its own guide in each language", async () => {
+  const { discipleshipPlans } = await loadPlans();
+  for (const plan of discipleshipPlans) {
+    const titles = new Set();
+    for (const { id, passage, companion, compare } of plan.sessions) {
+      const guide = connectionFor(passage, companion);
+      assert.equal(guide?.question, compare, id);
+      titles.add(guide.title);
+      for (const code of localeIds) {
+        const item = connectionFor(passage, companion, code);
+        assert.ok(item?.interpretation && item.family && item.group, id + " " + code);
+        assert.equal(connectionFor(companion, passage, code).question, item.question);
+      }
+    }
+    assert.equal(titles.size, 30);
+    for (const entry of planPairs) assert.ok(titles.has(entry.title));
+  }
+});
+
+test("John ends with Mary’s report while Luke records the hearers’ response and Peter’s visit", () => {
+  const john = "John 20:11–18";
+  const luke = "Luke 24:1–12";
+  const guide = connectionFor(john, luke);
+  assert.match(source[john].at(-1).text, /Mary Magdalene.*told the disciples.*seen the Lord/);
+  assert.match(source[luke].at(-2).text, /didn’t believe/);
+  assert.match(source[luke].at(-1).text, /Peter.*ran to the tomb.*wondering/);
+  assert.match(guide.question, /Mary report in John.*Luke record.*11–12/);
+  for (const code of localeIds) {
+    const { question } = connectionFor(john, luke, code);
+    assert.match(question, code === "ar" ? /١١.*١٢/u : /11.*12/);
+  }
 });
 
 test("the initial comparison ships only two passages, book names and the reference catalogue", () => {
@@ -156,14 +193,17 @@ test("numbered books stay separate even for identical chapter and verse numbers"
   assert.equal(refs("2 Samuel 11:27").length, 1);
 });
 
-test("twenty-four comparisons include all fourteen original cross-Testament connections", async () => {
+test("forty-seven comparisons preserve the original twenty-four and add twenty-three distinct plan pairs", async () => {
   const { studies } = await loadModule("../lib/explore/checks.ts");
   assert.equal(testamentPairs.length, 12);
-  assert.equal(new Set(studyPairs.map(pair => pair.title)).size, 24);
+  assert.equal(new Set(studyPairs.map(pair => pair.title)).size, 47);
+  assert.equal(new Set(studyPairs.map(pair => [pair.left, pair.right].sort().join("|"))).size, 47);
   assert.equal(testamentConnections.length, 14);
   assert.equal(new Set(testamentConnections.flatMap(p => [p.left, p.right])).size, 28);
-  assert.equal(connections.length, 24);
-  assert.equal(new Set(connections.flatMap(p => [p.left, p.right])).size, 43);
+  assert.equal(planPairs.length, 23);
+  assert.deepEqual(connections.slice(24), planPairs);
+  assert.equal(connections.length, 47);
+  assert.equal(new Set(connections.flatMap(p => [p.left, p.right])).size, 61);
   assert.deepEqual(new Set(connections), new Set(studyPairs));
   assert.deepEqual(connections.slice(0, 14), testamentConnections);
   for (const pair of connections) {
@@ -200,6 +240,29 @@ test("each comparison keeps its own WEB setting and all six guides when the read
     "Opening a home": ["my house and stay", "assembly that is in their house"],
     "Belonging to one body": ["weaker are necessary", "gifts differing"],
     "Gifts in action": ["received a gift", "in deed and truth"],
+    "Two calls to follow": ["brought him to Jesus", "left their nets"],
+    "What are you asking for?": ["see again", "right hand"],
+    "News from the tomb": ["seen the Lord", "wondering"],
+    "Peter’s replies": ["Feed my sheep", "deny me three times"],
+    "Two tax collectors": ["four times", "tax office"],
+    "Prayer alone and with friends": ["deserted place", "watch with me"],
+    "Behind a closed door": ["in secret", "daily bread"],
+    "Words for the journey": ["my heart", "walk by the way"],
+    "On the road and at home": ["anxious and troubled", "wounds"],
+    "Fruit that grows": ["remains in the vine", "patience"],
+    "Listening that lasts": ["mirror", "heard his word"],
+    "A companion on the road": ["you are with me", "where you go"],
+    "Tears beside a friend": ["Jesus wept", "weep with those"],
+    "Mercy and a future": ["rich in mercy", "eternal life"],
+    "Comfort to share": ["comfort those", "God’s love"],
+    "Sent with a promise": ["some doubted", "with you"],
+    "What lasts beyond tears": ["making all things new", "eternal weight"],
+    "Peace within reach": ["if it is possible", "they comfort me"],
+    "A fair hearing": ["act justly", "favoritism"],
+    "When good wishes fall short": ["your bread", "body needs"],
+    "From invitation to welcome": ["repay you", "good place"],
+    "A garment and an open home": ["garments", "my house and stay"],
+    "When another person thrives": ["envying one another", "remains in me"],
   };
   assert.deepEqual(Object.keys(cues).sort(), connections.map(pair => pair.title).sort());
   const prompts = new Set();
@@ -231,7 +294,7 @@ test("each comparison keeps its own WEB setting and all six guides when the read
   }
   assert.equal(connectionFor("Psalm 13:1–6", "James 2:1–5"), undefined);
   assert.equal(connectionFor("constructor", "Romans 8:26–27"), undefined);
-  assert.equal(prompts.size, 24 * 6 * 3);
+  assert.equal(prompts.size, 47 * 6 * 3);
   for (const locale of localeIds) {
     const abramAndPsalm = connectionFor("Genesis 15:1–6", "Psalm 13:1–6", locale);
     const abramAndRomans = connectionFor("Genesis 15:1–6", "Romans 5:1–5", locale);

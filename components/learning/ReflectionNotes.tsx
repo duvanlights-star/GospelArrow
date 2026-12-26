@@ -109,11 +109,16 @@ export function ReflectionNotes({ guide: suggested, choices }: { guide: Reflecti
           {guide.planReading.text}
           <footer className="mt-2 font-sans text-sm font-bold text-[var(--teal)]">{guide.planReading.reference} · World English Bible</footer>
         </blockquote>
-        {guide.planReading.alternative && <p className="mt-4 border-t border-white/15 pt-3 text-sm leading-6">
-          <strong className="block text-[var(--cream)]">Another way to reflect</strong>{guide.planReading.alternative}
-        </p>}
       </div>
     </div>}
+    {guide.alternative && <aside className="mt-4 rounded-xl border border-white/15 p-4 text-sm leading-6">
+      <strong className="mb-1 block text-[var(--teal)]">Another way to reflect</strong>
+      {guide.alternativeVerse && <blockquote className="ga-reading-copy mb-3 font-serif text-lg leading-7 text-[var(--cream)]">
+        {guide.alternativeVerse.text}
+        <footer className="mt-1 font-sans text-sm text-[var(--text-secondary)]">{guide.alternativeVerse.verse} · World English Bible</footer>
+      </blockquote>}
+      <p>{guide.alternative}</p>
+    </aside>}
     {guide.prompts.map((prompt, index) => <div key={prompt} className="mt-6">
       <label className="block leading-7" htmlFor={"reflection-" + index}>
         <span className="mb-1 block text-sm font-bold text-[var(--teal)]">{index + 1} · {stages[index]}</span>

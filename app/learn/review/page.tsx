@@ -4,7 +4,7 @@ import { ReflectionNotes } from "@/components/learning/ReflectionNotes";
 import { PlanReview } from "@/components/learning/PlanReview";
 import { ReviewReminder } from "@/components/learning/ReviewReminder";
 import { FaithInAction } from "@/components/learning/FaithInAction";
-import { getPassage } from "@/lib/learn/readings";
+import { devotionVerse, getPassage } from "@/lib/learn/readings";
 import { devotions } from "@/lib/learn/devotions";
 import { growthReview, weeklyReflectionPath } from "@/lib/learning/review";
 import { selectPlanReview, type ReviewPlanQuery } from "@/lib/learning/plan-review";
@@ -37,6 +37,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const isCurrent = start === themes[0].start;
   const lines = getPassage(reading.passage)!;
   const note = careNotes[reading.passage];
+  const alternative = prompts.gentleAlternatives["devotion:" + reading.slug];
   return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "A private pause for prayer" }}>
     <article className="@container mx-auto max-w-[68rem] [overflow-wrap:anywhere]">
       <nav aria-label="Reflection options" className="mb-3 flex flex-wrap justify-between gap-x-4">
@@ -106,7 +107,8 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           <FaithInAction reading={reading.slug} />
         </section>
         <div className="min-w-0">
-          <ReflectionNotes key={href} guide={{ ...guide, returnUrl: absoluteUrl(href) }} />
+          <ReflectionNotes key={href} guide={{ ...guide, alternative, alternativeVerse: alternative ? devotionVerse(reading) : undefined,
+            returnUrl: absoluteUrl(href) }} />
           <ReviewReminder key={period} kind={period} origin={siteUrl} />
           <Link className={link + " mt-2"} prefetch={false} href={{ pathname: "/learn/plan" }}>Choose a reading plan →</Link>
         </div>

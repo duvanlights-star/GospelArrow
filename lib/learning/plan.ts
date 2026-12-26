@@ -22,8 +22,18 @@ export function parsePlanLink({ plan, days, day }: PlanQuery) {
   return { focus: plan as ReadingFocus, days: length, day: day === undefined ? undefined : Number(day) };
 }
 
-export function planReviewLink(focus: ReadingFocus, days: PlanLength, index: number) {
-  return `/learn/review?plan=${focus}&days=${days}&week=${Math.floor(index / 7) + 1}` as const;
+// Keep duplicate parameters invalid when reading a browser history entry.
+export function planLocation(search: Pick<URLSearchParams, "getAll">) {
+  const value = (key: string) => {
+    const items = search.getAll(key);
+    return items.length > 1 ? items : items[0];
+  };
+  const linked = parsePlanLink({ plan: value("plan"), days: value("days"), day: value("day") });
+  return { linked, resume: linked === null && value("resume") === "1" } as const;
+}
+
+export function planReviewLink(focus: ReadingFocus, days: PlanLength, index: number, includeDay = true) {
+  return `/learn/review?plan=${focus}&days=${days}&week=${Math.floor(index / 7) + 1}${includeDay ? "&day=" + (index + 1) : ""}` as const;
 }
 
 export function planWindow(total: PlanLength, index: number) {

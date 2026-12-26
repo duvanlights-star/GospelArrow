@@ -6,9 +6,10 @@ import { ReflectionNotes } from "@/components/learning/ReflectionNotes";
 import { ReviewReminder } from "@/components/learning/ReviewReminder";
 import { weeks } from "@/lib/learn/weeks";
 import { devotions } from "@/lib/learn/devotions";
-import { getPassage } from "@/lib/learn/readings";
+import { devotionVerse, getPassage } from "@/lib/learn/readings";
 import { promptsFor } from "@/lib/learning/reflections";
 import { growthReview, weeklyReflectionPath } from "@/lib/learning/review";
+import { gentleAlternatives } from "@/lib/learning/short-questions";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
 
 const title = "Weekly reflections";
@@ -20,11 +21,12 @@ const link = "inline-flex min-h-11 items-center text-sm font-bold text-[var(--te
 
 export default async function Reflections({ searchParams }: { searchParams: Promise<{ guide?: string | string[]; start?: string | string[] }> }) {
   const query = await searchParams;
-  const { guide, invalidTheme, invalidStart, href } = growthReview("week", new Date(), devotions, query.guide, query.start);
+  const { guide, reading, invalidTheme, invalidStart, href } = growthReview("week", new Date(), devotions, query.guide, query.start);
   const { passage, review: { label, start } } = guide;
   const week = weeks.find(item => item.slug === guide.slug)!;
   const lines = getPassage(passage)!;
   const { slug, title: topic, prayer } = week;
+  const alternative = gentleAlternatives["devotion:" + reading.slug];
   const returnUrl = absoluteUrl(weeklyReflectionPath(slug, start));
   return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Prayer and reflection" }}>
     <article className="@container mx-auto max-w-[68rem] [overflow-wrap:anywhere]">
@@ -60,7 +62,8 @@ export default async function Reflections({ searchParams }: { searchParams: Prom
           <FaithInAction reading={week.devotion} />
         </section>
         <div className="min-w-0">
-          <ReflectionNotes key={href} guide={{ slug, title: topic, passage, prompts: promptsFor(slug), prayer, returnUrl, weekLabel: start ? label : "Undated" }} />
+          <ReflectionNotes key={href} guide={{ slug, title: topic, passage, prompts: promptsFor(slug), prayer, returnUrl,
+            alternative, alternativeVerse: alternative ? devotionVerse(reading) : undefined, weekLabel: start ? label : "Undated" }} />
           <ReviewReminder kind="reflection" origin={siteUrl} />
             <Link className={link + " mt-2"} prefetch={false} href={{ pathname: "/learn/plan" }}>Choose a reading plan →</Link>
         </div>

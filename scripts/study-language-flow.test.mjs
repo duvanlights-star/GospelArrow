@@ -73,6 +73,9 @@ const modules = {
   "@/lib/study/desk-labels": await loadModule("../lib/study/desk-labels.ts", { "./labels": labels }),
   "@/lib/study/draft-labels": await loadModule("../lib/study/draft-labels.ts", { "./labels": labels }),
   "@/lib/study/draft": await loadModule("../lib/study/draft.ts"),
+  "@/lib/study/draft-library": await loadModule("../lib/study/draft-library.ts", {
+    "./draft": await moduleUrl("../lib/study/draft.ts"), "@/lib/gospel/languages": languages,
+  }),
   "@/lib/explore/care": await import(care),
   "@/lib/explore/links": { explorePath, memorisePath },
   "@/lib/learn/scripture": {},
@@ -101,6 +104,8 @@ const context = await component("study/StudyLanguage");
 modules["@/components/study/StudyLanguage"] = modules["./StudyLanguage"] = context;
 modules["./StudyGuide"] = await component("study/StudyGuide");
 modules["@/components/learning/DraftGuard"] = await component("learning/DraftGuard");
+modules["./DraftCount"] = await component("study/DraftCount");
+modules["./DraftShelf"] = await component("study/DraftShelf");
 modules["./StudyDraft"] = await component("study/StudyDraft");
 modules["./Reviews"] = await component("memory/Reviews");
 modules["./Practice"] = await component("memory/Practice");
@@ -138,6 +143,8 @@ test("both comparison orders show the translated connection, preserving the sele
     const origin = "https://example.test";
     const text = render(language, StudyDesk, { initial, focus, guides, origin });
     const t = modules["@/lib/study/desk-labels"].deskLabels(language);
+    const draft = modules["@/lib/study/draft-labels"].draftLabels(language);
+    assert.ok(text.includes(draft.name) && text.includes(draft.privacy) && text.includes(draft.save));
     assert.ok(text.includes('<div dir="' + t.dir + '" lang="' + language + '">'));
     assert.ok(text.includes(t.swap) && text.includes('<p lang="en" dir="ltr">'));
     for (const value of Object.values(versions[language])) assert.ok(text.includes(value), value);

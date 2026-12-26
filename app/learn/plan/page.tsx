@@ -1,18 +1,17 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { WeekLandscape } from "@/components/learn/WeekLandscape";
-import { ReadingPlan } from "@/components/learning/SevenDayPlan";
+import { PlanRoute } from "@/components/learning/SevenDayPlan";
 import { discipleshipPlans } from "@/lib/learning/paths";
-import { parsePlanLink, type PlanQuery } from "@/lib/learning/plan";
 
 const title = "My discipleship plan";
 const description = "Choose 7, 14 or 30 days of Scripture, prayer and practice. Explore the Gospel, learn to pray, find hope or serve others.";
 export const metadata = { title, description, alternates: { canonical: "/learn/plan" } };
 
-export default async function PlanPage({ searchParams }: { searchParams: Promise<PlanQuery & { resume?: string | string[] }> }) {
-  const query = await searchParams;
-  const linked = parsePlanLink(query);
-  const resume = query.resume === "1";
+export default async function PlanPage() {
+  // Render the live plan query on the initial request as well as on Back.
+  await connection();
   return <AppShell pageHeader={{ eyebrow: "Learn", title, description }}>
     <article className="@container mx-auto max-w-[64rem] [overflow-wrap:anywhere]">
       <nav className="flex flex-wrap justify-between gap-x-3 text-sm font-bold text-[var(--teal)]" aria-label="Plan navigation">
@@ -27,8 +26,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </div>
         <div className="absolute right-0 bottom-0 hidden h-full w-[36%] @2xl:block"><WeekLandscape /></div>
       </header>
-      {linked === false && <p role="status" className="mt-3">That plan link is unavailable. Choose a focus and length below.</p>}
-      <ReadingPlan key={JSON.stringify([linked, resume])} plans={discipleshipPlans} linked={linked || null} resume={resume} />
+      <PlanRoute plans={discipleshipPlans} />
     </article>
   </AppShell>;
 }

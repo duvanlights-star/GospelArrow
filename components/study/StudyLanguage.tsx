@@ -7,7 +7,8 @@ import { isLanguage, languages, localeIds, type GuideLanguage } from "@/lib/gosp
 import { studyLabels } from "@/lib/study/labels";
 import { withLanguage } from "@/lib/study/navigation";
 
-const LanguageChoice = createContext<[GuideLanguage, (language: GuideLanguage) => void] | null>(null);
+type SelectLanguage = (language: GuideLanguage) => void;
+const LanguageChoice = createContext<[GuideLanguage, SelectLanguage, SelectLanguage] | null>(null);
 
 export function GuideLanguageProvider({ children, linked }: { children: React.ReactNode; linked?: GuideLanguage }) {
   const active = useSyncExternalStore(studyLanguage.subscribe, studyLanguage.active, () => "en" as const);
@@ -16,7 +17,8 @@ export function GuideLanguageProvider({ children, linked }: { children: React.Re
     setOverride(undefined);
     studyLanguage.select(code);
   }
-  return <LanguageChoice.Provider value={[override ?? active, choose]}>{children}</LanguageChoice.Provider>;
+  // Restoring a draft can switch this page without changing preferences in other tabs or guides.
+  return <LanguageChoice.Provider value={[override ?? active, choose, setOverride]}>{children}</LanguageChoice.Provider>;
 }
 
 export function useGuideLanguage() {

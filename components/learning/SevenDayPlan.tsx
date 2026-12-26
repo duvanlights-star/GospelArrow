@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
 import type { DiscipleshipPlan as Plan } from "@/lib/learning/paths";
 import { shortQuestions, gentleAlternatives } from "@/lib/learning/short-questions";
 import { pathPreview } from "@/lib/learning/preview";
-import { defaults, lengthKey, parsePreferences, planLengths, planProgress, planReviewLink, planWindow,
+import { defaults, lengthKey, parsePreferences, planLengths, planLocation, planProgress, planReviewLink, planWindow,
   preferenceKey, readLength, readPace, settings, subscribeToPace, type Preferences, type parsePlanLink } from "@/lib/learning/plan";
 import { comparisonPath, passageKey } from "@/lib/study/pairs";
 
@@ -17,6 +18,16 @@ const primary = "inline-flex min-h-12 items-center justify-center rounded-xl bg-
 const field = "ga-control mt-1 block min-h-12 w-full min-w-0 max-w-full rounded-xl px-3 text-base";
 const heading = "ga-display mb-2 text-2xl leading-tight text-[var(--cream)]";
 
+// A history entry can contain a more recent day than the server's original
+// page payload. Read the current address on arrival and browser Back/Forward.
+export function PlanRoute({ plans }: { plans: Plan[] }) {
+  const { linked, resume } = planLocation(useSearchParams());
+  return <>
+    {linked === false && <p role="status" className="mt-3">That plan link is unavailable. Choose a focus and length below.</p>}
+    <ReadingPlan plans={plans} linked={linked || null} resume={resume} />
+  </>;
+}
+
 export function ReadingPlan({ plans, linked, resume }: {
   plans: Plan[]; linked: Exclude<ReturnType<typeof parsePlanLink>, false>; resume: boolean;
 }) {
@@ -24,17 +35,17 @@ export function ReadingPlan({ plans, linked, resume }: {
   const preview = useSyncExternalStore(pathPreview.subscribe, pathPreview.read, () => null);
   const stored = parsePreferences(useSyncExternalStore(subscribeToPace, readPace, () => null));
   const savedLength = useSyncExternalStore(subscribeToPace, readLength, () => 7 as const);
-  const [initial, setInitial] = useState(linked);
-  const days = initial?.days ?? preview?.days ?? savedLength;
+  const days = linked?.days ?? preview?.days ?? savedLength;
   const [notice, setNotice] = useState("");
   const [lengthNotice, setLengthNotice] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
-  const plan = plans.find(item => item.id === (initial?.focus ?? preview?.focus ?? state.focus)) ?? plans[0];
+  const weekChoice = useRef<HTMLSelectElement>(null);
+  const plan = plans.find(item => item.id === (linked?.focus ?? preview?.focus ?? state.focus)) ?? plans[0];
   const prefs = preview?.prefs ?? stored ?? defaults;
   const guide = settings[prefs.setting];
   const sessions = plan.sessions.slice(0, days);
   const { done, next, marks } = planProgress(sessions.map(item => item.id), state.completed);
-  const picked = initial ? (initial.day ?? 0) - 1 : sessions.findIndex(item => item.id === preview?.reading);
+  const picked = linked || resume ? (linked?.day ?? 0) - 1 : sessions.findIndex(item => item.id === preview?.reading);
   const index = picked >= 0 ? picked : next >= 0 ? next : days - 1;
   const day = sessions[index];
   const { week, start, end, count } = planWindow(days, index);
@@ -43,17 +54,20 @@ export function ReadingPlan({ plans, linked, resume }: {
   const review = closing ? "What would you like to carry into your next conversation? Which reading would you like to revisit?"
     : plans.find(item => item.id === day.focus)!.review;
   const alternative = gentleAlternatives[day.id];
-  const pending = useRef(true);
+  const pending = useRef<number | "arrival" | null>("arrival");
+  const [focusRequest, requestFocus] = useState(0);
 
-  // The chosen day depends on the loaded reader. A browser fragment may
-  // have been processed before the heading existed, especially in new tabs.
+  // Next can restore a retained page on Back. Give the reading one chance
+  // to receive focus once it exists, unless the reader has already moved on.
+  useEffect(() => { pending.current = "arrival"; }, []);
   useEffect(() => {
-    if (!pending.current || (!resume && location.hash !== "#plan-day")) return;
-    const stop = () => { pending.current = false; };
+    if (pending.current === null || (!resume && location.hash !== "#plan-day")) return;
+    const stop = () => { pending.current = null; };
     const events = ["pointerdown", "keydown", "wheel", "touchstart"];
     for (const event of events) window.addEventListener(event, stop, { passive: true });
-    const frame = ready ? requestAnimationFrame(() => {
-      if (!pending.current || !title.current) return;
+    const active = pending.current === "arrival" || pending.current === index + 1;
+    const frame = ready && active ? requestAnimationFrame(() => {
+      if (pending.current === null || !title.current) return;
       stop();
       title.current.focus({ preventScroll: true });
       title.current.scrollIntoView({ block: "start", behavior: "instant" });
@@ -62,20 +76,28 @@ export function ReadingPlan({ plans, linked, resume }: {
       if (frame !== undefined) cancelAnimationFrame(frame);
       for (const event of events) window.removeEventListener(event, stop);
     };
-  }, [ready, resume]);
+  }, [ready, resume, index, focusRequest]);
 
-  function choose(focus: Plan["id"], length: typeof days, reading?: string) {
-    setInitial(null);
-    if (location.search) window.history.replaceState(null, "", "/learn/plan");
-    pathPreview.update({ focus, days: length, reading });
+  function choose(focus: Plan["id"], length: typeof days, target?: number) {
+    // Replace this entry so Back from a review restores the visible day,
+    // without adding a separate history stop for every day button.
+    const suffix = target === undefined ? "" : "&day=" + (target + 1) + "#plan-day";
+    window.history.replaceState(null, "", `/learn/plan?plan=${focus}&days=${length}${suffix}`);
+    pathPreview.update({ focus, days: length, reading: target === undefined ? undefined : sessions[target].id });
   }
 
   function openDay(target: number) {
-    choose(plan.id, days, sessions[target].id);
-    requestAnimationFrame(() => {
-      title.current?.focus({ preventScroll: true });
-      title.current?.scrollIntoView({ block: "start" });
-    });
+    choose(plan.id, days, target);
+    pending.current = target + 1;
+    requestFocus(turn => turn + 1);
+  }
+
+  function openWeek() {
+    const selected = weekChoice.current?.value;
+    if (!selected || !/^[0-4]$/.test(selected) || Number(selected) >= count) return;
+    const first = Number(selected) * 7;
+    const gap = marks.slice(first, first + 7).indexOf(false);
+    openDay(first + Math.max(0, gap));
   }
 
   function rememberLength() {
@@ -148,9 +170,8 @@ export function ReadingPlan({ plans, linked, resume }: {
       {plan.id !== state.focus && <button type="button" className={link} disabled={busy} onClick={() => setFocus(plan.id)}>Use this focus in My library</button>}
       {days !== savedLength && <button type="button" className={link} onClick={rememberLength}>Remember {days} days in this browser</button>}
       <button type="button" className={link} onClick={() => {
-        setInitial(null);
         setLengthNotice("");
-        if (location.search) window.history.replaceState(null, "", "/learn/plan");
+        window.history.replaceState(null, "", "/learn/plan");
         pathPreview.clearReading();
       }}>Return to my saved plan</button>
     </div>}
@@ -164,17 +185,16 @@ export function ReadingPlan({ plans, linked, resume }: {
         {marks.map((mark, i) => <span key={sessions[i].id}
           className={"h-1.5 flex-1 rounded-full " + (mark ? "bg-[var(--teal)]" : i === index ? "bg-[var(--accent-hover)]" : "bg-white/15")} />)}
       </div>
-      {days > 7 && <label className="block min-w-0 text-sm font-semibold">Choose a week
-        <select className={field} value={week} onChange={event => {
-          const first = Number(event.target.value) * 7;
-          const gap = marks.slice(first, first + 7).indexOf(false);
-          openDay(first + Math.max(0, gap));
-        }}>
-          {Array.from({ length: count }, (_, n) => <option key={n} value={n}>
-            {n === 4 ? "Days 29–30" : "Week " + (n + 1)} · {sessions[n * 7].theme}{marks.slice(n * 7, n * 7 + 7).every(Boolean) ? " ✓" : ""}
-          </option>)}
-        </select>
-      </label>}
+      {days > 7 && <div className="flex flex-wrap items-end gap-2">
+        <label className="min-w-0 flex-[1_1_15rem] text-sm font-semibold">Choose a week
+          <select ref={weekChoice} key={plan.id + days + "-" + index} className={field} defaultValue={week}>
+            {Array.from({ length: count }, (_, n) => <option key={n} value={n}>
+              {n === 4 ? "Days 29–30" : "Week " + (n + 1)} · {sessions[n * 7].theme}{marks.slice(n * 7, n * 7 + 7).every(Boolean) ? " ✓" : ""}
+            </option>)}
+          </select>
+        </label>
+        <button type="button" className={button} onClick={openWeek}>Open week</button>
+      </div>}
       <ol aria-label="Choose a day" className="mt-2 grid grid-cols-4 gap-1.5 @md:grid-cols-7">
         {sessions.map((item, i) => i >= start && i < end && <li key={item.id}>
           <button type="button" aria-current={index === i ? "step" : undefined}
@@ -204,7 +224,12 @@ export function ReadingPlan({ plans, linked, resume }: {
               <sup className="mr-2 font-sans text-xs font-bold text-[var(--teal)]">{line.number}</sup>{line.text}
             </p>)}
           </details>
-          <Link className={link} prefetch={false} href={`/explore?passage=${passageKey(day.passage)}&verse=${passageKey(day.verse)}`}>Explore {day.passage} →</Link>
+          <div className="flex flex-wrap gap-x-5">
+            <Link className={link} prefetch={false} href={`/explore?passage=${passageKey(day.passage)}&verse=${passageKey(day.verse)}`}>Explore {day.passage} →</Link>
+            <Link className={link} prefetch={false} href={{ pathname: "/learn/quiz", query: { plan: plan.id, days, day: index + 1 } }}>
+              Practise this reading →
+            </Link>
+          </div>
           <h4 className={heading + " mt-3"}>Pause and notice</h4>
           <p className="leading-7">{prefs.minutes === 5 ? shortQuestions[day.id] : day.question}</p>
           {prefs.minutes >= 10 && <>
@@ -249,7 +274,7 @@ export function ReadingPlan({ plans, linked, resume }: {
             </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={marks[index] ? button : primary} disabled={busy} onClick={() => {
-                choose(plan.id, days, day.id);
+                choose(plan.id, days, index);
                 toggleCompleted(day.id);
               }}>{marks[index] ? "Undo completion" : "Mark day complete"}</button>
               {next !== -1 && next !== index && <button type="button" className={marks[index] ? primary : button}

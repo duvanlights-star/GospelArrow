@@ -1,0 +1,53 @@
+import type { GuideLanguage } from "@/lib/gospel/languages";
+import { labelFor } from "@/lib/study/labels";
+import { checkLabels } from "@/lib/explore/check-labels";
+
+export function quizLabels(lang: GuideLanguage) {
+  const t = labelFor(lang);
+  return {
+    ...checkLabels[lang],
+    heading: t("Chapter quiz", "Preguntas por capítulo", "Quiz por capítulo", "Quiz par chapitre", "Maswali ya sura", "أسئلة حسب الإصحاح"),
+    intro: t("Choose a chapter. Read the selected verses, find a line and recall a word from the English text.",
+      "Elige un capítulo. Lee los versículos, busca una frase y recuerda una palabra del texto en inglés.",
+      "Escolha um capítulo. Leia os versículos, encontre uma frase e recorde uma palavra do texto em inglês.",
+      "Choisissez un chapitre. Lisez les versets, retrouvez une phrase et rappelez-vous un mot du texte anglais.",
+      "Chagua sura. Soma mistari, tafuta sentensi na ukumbuke neno la maandishi ya Kiingereza.",
+      "اختر إصحاحًا واقرأ الآيات المختارة، ثم ابحث عن عبارة وتذكّر كلمة من النص الإنجليزي."),
+    chapter: t("Chapter and verses", "Capítulo y versículos", "Capítulo e versículos", "Chapitre et versets", "Sura na mistari", "الإصحاح والآيات"),
+    start: t("Start quiz", "Comenzar", "Começar", "Commencer", "Anza", "ابدأ"),
+    revise: t("Revise my readings", "Repasar mis lecturas", "Rever minhas leituras", "Réviser mes lectures", "Rudia masomo yangu", "راجع قراءاتي"),
+    source: t("Practise up to three saved or completed readings from My library.",
+      "Repasa hasta tres lecturas guardadas o completadas en Mi biblioteca.",
+      "Reveja até três leituras salvas ou concluídas na Minha biblioteca.",
+      "Révisez jusqu’à trois lectures enregistrées ou terminées dans Ma bibliothèque.",
+      "Rudia hadi masomo matatu uliyohifadhi au kukamilisha katika Maktaba yangu.",
+      "راجع حتى ثلاث قراءات محفوظة أو مكتملة من مكتبتي."),
+    empty: t("Save or finish a plan reading to unlock personal revision. All chapters are open now.",
+      "Guarda o termina una lectura del plan para personalizar el repaso. Ya puedes elegir cualquier capítulo.",
+      "Salve ou conclua uma leitura do plano para personalizar a revisão. Todos os capítulos estão disponíveis.",
+      "Enregistrez ou terminez une lecture pour personnaliser la révision. Tous les chapitres sont accessibles.",
+      "Hifadhi au kamilisha somo la mpango ili upate marudio binafsi. Sura zote zinapatikana.",
+      "احفظ قراءة من الخطة أو أكملها لتخصيص المراجعة. كل الإصحاحات متاحة الآن."),
+    private: t("Your answers stay on this page. Practice never changes your reading progress.",
+      "Tus respuestas quedan en esta página. La práctica no cambia tu progreso.",
+      "Suas respostas ficam nesta página. A prática não altera seu progresso.",
+      "Vos réponses restent sur cette page. Cet exercice ne change pas votre progression.",
+      "Majibu yako yanabaki kwenye ukurasa huu. Mazoezi hayabadili maendeleo yako.",
+      "تبقى إجاباتك في هذه الصفحة ولا يغيّر التمرين تقدّمك في القراءة."),
+    locate: t("Which verse contains these words?", "¿Qué versículo contiene estas palabras?", "Qual versículo contém estas palavras?", "Dans quel verset trouvez-vous ces mots ?", "Maneno haya yako kwenye mstari gani?", "في أي آية تجد هذه الكلمات؟"),
+    recall: t("Which English word is missing?", "¿Qué palabra en inglés falta?", "Qual palavra em inglês está faltando?", "Quel mot anglais manque ?", "Ni neno gani la Kiingereza linalokosekana?", "ما الكلمة الإنجليزية الناقصة؟"),
+    hint: t("First letter", "Primera letra", "Primeira letra", "Première lettre", "Herufi ya kwanza", "الحرف الأول"),
+    skip: t("Show answer", "Ver respuesta", "Ver resposta", "Voir la réponse", "Onyesha jibu", "أظهر الإجابة"),
+    next: t("Next question", "Siguiente pregunta", "Próxima pergunta", "Question suivante", "Swali linalofuata", "السؤال التالي"),
+    finish: t("Review this round", "Revisar esta ronda", "Rever esta rodada", "Revoir cet exercice", "Pitia zoezi hili", "راجع هذا التمرين"),
+    complete: t("Practice complete", "Práctica terminada", "Prática concluída", "Exercice terminé", "Zoezi limekamilika", "اكتمل التمرين"),
+    revisit: t("Practise missed questions", "Repasar las preguntas pendientes", "Rever as questões pendentes", "Revoir les questions à reprendre", "Rudia maswali uliyokosa", "أعد الأسئلة التي تحتاج إلى مراجعة"),
+    another: t("Another set", "Otra serie", "Outra série", "Une autre série", "Maswali mengine", "مجموعة أخرى"),
+    choose: t("Choose another chapter", "Elegir otro capítulo", "Escolher outro capítulo", "Choisir un autre chapitre", "Chagua sura nyingine", "اختر إصحاحًا آخر"),
+    explore: t("Study this passage", "Estudiar este pasaje", "Estudar esta passagem", "Étudier ce passage", "Jifunze kifungu hiki", "ادرس هذا المقطع"),
+    plan: t("Back to day", "Volver al día", "Voltar ao dia", "Retour au jour", "Rudi kwenye siku ya", "العودة إلى اليوم"),
+    questionNo: t("Question", "Pregunta", "Pergunta", "Question", "Swali", "السؤال"),
+    all: t("More Bible quizzes", "Más preguntas bíblicas", "Mais quizzes bíblicos", "Autres quiz bibliques", "Maswali zaidi ya Biblia", "المزيد من أسئلة الكتاب المقدس"),
+    personal: t("My Day", "Mi día", "Meu dia", "Ma journée", "Siku yangu", "يومي"),
+  };
+}

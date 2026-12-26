@@ -37,7 +37,7 @@ export default async function JourneyPage() {
       </header>
       <div className="mt-3 grid items-start gap-7 @lg:mt-6 @4xl:grid-cols-[minmax(0,1.35fr)_minmax(16rem,1fr)]">
         <Journey tracks={tracks} readings={readingList} outside={outsidePaths}
-          recommendation={<PlanLink plans={planDays} tracks={tracks} outside={outsidePaths} />}>
+          recommendation={<PlanLink plans={planDays} tracks={tracks} outside={outsidePaths} journeys={guidedJourneys} />}>
           <ContinueStudy paths={groupStudies} />
           <ResumeCourse />
         </Journey>

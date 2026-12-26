@@ -49,7 +49,7 @@ export default async function Today() {
         <div className="grid gap-5 @4xl:grid-cols-[minmax(0,1.65fr)_minmax(16rem,1fr)]">
           <section className="flex min-w-0 flex-col justify-center rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-4 @4xl:col-start-2 @4xl:row-start-1 @4xl:p-6 [&>a]:self-start">
             <h2 className={heading}>Continue learning</h2>
-            <PlanLink plans={planDays} tracks={tracks} outside={outsidePaths} compact />
+            <PlanLink plans={planDays} tracks={tracks} outside={outsidePaths} journeys={guidedJourneys} compact />
             <ContinueStudy paths={groupStudies} />
             <ResumeCourse />
           </section>

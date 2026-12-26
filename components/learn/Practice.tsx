@@ -47,6 +47,10 @@ function Catalogue({ quiz, unavailable }: { quiz: boolean; unavailable: boolean 
         {quiz ? "Take five questions at your own pace. Open the Bible passage whenever you like, then check your answer and see the explanation."
           : "Choose one small practice for today. Each challenge has five steps with Scripture and prayer. You can spend a day or longer on each one."}
       </p>
+      {quiz && <div className="mt-5 flex flex-wrap items-center justify-between gap-x-5 rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-4">
+        <p className="max-w-xl leading-6">Explore a passage from 30 chapters or practise recalling verses from your saved and completed readings.</p>
+        <Link href={{ pathname: "/learn/quiz" }} className={link} prefetch={false}>Chapter quiz →</Link>
+      </div>}
       <div className="mt-7 grid gap-5 @3xl:grid-cols-3">
         {topics.map(topic => (
           <article key={topic.slug} className="ga-surface flex min-w-0 flex-col overflow-hidden rounded-2xl">

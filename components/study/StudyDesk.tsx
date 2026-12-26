@@ -11,6 +11,7 @@ import { comparisonLink, withLanguage, type SelectedVerse } from "@/lib/study/na
 import { studyPairs as pairs } from "@/lib/study/pairs";
 import type { Reading, Result, studyStart, matchPattern } from "@/lib/study/readings";
 import { noteLimit, type StudyEntry as Entry } from "@/lib/study/draft";
+import type { Comparison, RestoredComparison } from "@/lib/study/draft-library";
 import { draftLabels } from "@/lib/study/draft-labels";
 import { DraftBadge, StudyDraft } from "./StudyDraft";
 import { careForVerse, translatedCare } from "@/lib/explore/care";
@@ -96,7 +97,10 @@ function Search({ initial, index, loading, failed, retry, query, pattern, setQue
   </section>;
 }
 
-function Sheet({ saved, toggle, setSaved }: { saved: Entry[]; toggle: (verse: Entry) => void; setSaved: (entries: Entry[]) => void }) {
+function Sheet({ saved, toggle, setSaved, comparison, onRestore }: {
+  saved: Entry[]; toggle: (verse: Entry) => void; setSaved: (entries: Entry[]) => void;
+  comparison: Comparison; onRestore: (comparison: RestoredComparison) => void;
+}) {
   const [language] = useGuideLanguage();
   const t = deskLabels(language);
   const [notes, setNotes] = useState("");
@@ -119,7 +123,11 @@ function Sheet({ saved, toggle, setSaved }: { saved: Entry[]; toggle: (verse: En
         value={notes} onChange={event => setNotes(event.target.value)}
         placeholder={language === "en" ? "What changed when you read these verses in context? What question remains?" : t.customQuestion} />
     </label>
-    <StudyDraft entries={saved} notes={notes} replace={(entries, value) => { setSaved(entries); setNotes(value); }} />
+    <StudyDraft entries={saved} notes={notes} comparison={comparison} replace={(entries, value, restored) => {
+      if (restored) onRestore(restored);
+      setSaved(entries);
+      setNotes(value);
+    }} />
     <a className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="#compare">↑ {t.compare}</a>
   </section>;
 }
@@ -127,7 +135,7 @@ function Sheet({ saved, toggle, setSaved }: { saved: Entry[]; toggle: (verse: En
 export function StudyDesk({ initial, origin, guides, focus }: {
   initial: Initial; origin: string; guides: GuideData; focus?: SelectedVerse;
 }) {
-  const [language] = useGuideLanguage();
+  const [language, , displayLanguage] = useGuideLanguage();
   const t = deskLabels(language);
   const [selected, setSelected] = useState<Selection>([initial.left, initial.right]);
   const [warning, setWarning] = useState(initial.invalid);
@@ -142,6 +150,18 @@ export function StudyDesk({ initial, origin, guides, focus }: {
   const pattern = useMemo(() => index?.matchPattern(query, whole) ?? null, [index, query, whole]);
   const [a, b] = selected;
   const pair = pairs.find(p => (p.left === a.reference && p.right === b.reference) || (p.left === b.reference && p.right === a.reference));
+
+  function restoreComparison({ pair, language, focus }: RestoredComparison) {
+    // Supersede any pending pair load. The public address can contain only
+    // validated references and locale, never a draft id, name, notes or marks.
+    pending.current = "search";
+    setWarning(false);
+    setFailed(null);
+    displayLanguage(language);
+    setSelected(pair);
+    setTarget(focus);
+    window.history.replaceState(null, "", comparisonLink(pair[0].reference, pair[1].reference, language, focus));
+  }
 
   function change(selection: Selection, next = target) {
     setWarning(false);
@@ -259,7 +279,8 @@ export function StudyDesk({ initial, origin, guides, focus }: {
         })}
       </div>
     </section>
-    <Sheet saved={saved} setSaved={setSaved} toggle={toggle} />
+    <Sheet saved={saved} setSaved={setSaved} toggle={toggle} comparison={{ left: a.reference, right: b.reference, focus: target }}
+      onRestore={restoreComparison} />
     <nav className="mt-6 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
       <Link prefetch={false} href={withLanguage(explorePath(target?.passage ?? a.reference, target?.verse), language)}>{t.explorer}</Link>
       <Link prefetch={false} href={withLanguage(memorisePath(target?.passage ?? a.reference, target?.verse ?? a.verses[0].reference), language)}>{t.memory}</Link>

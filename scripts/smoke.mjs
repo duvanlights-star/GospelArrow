@@ -1378,3 +1378,15 @@ test("phase19 plan review links preserve focus, endpoints reject invalid section
   assert.ok(badDay.includes("That plan link is unavailable"));
   assert.ok(privacy.includes("/study-tools#sheet") && privacy.includes("Remove saved draft"));
 });
+
+test("phase20 dashboards, chapter quizzes and day-specific reviews are connected", async () => {
+  const [today, journey, quiz, fromPlan, review, arabic] = await Promise.all([
+    "/today", "/learn/journey", "/learn/quiz", "/learn/quiz?plan=prayer&days=14&day=13&notes=private-example",
+    "/learn/review?plan=service&days=30&week=5&day=30", "/learn/quiz?chapter=john-1&lang=ar",
+  ].map(courseHtml));
+  for (const page of [today, journey]) assert.ok(page.includes('href="/learn/quiz"') && page.includes("/study-tools#sheet"));
+  assert.ok(quiz.includes("Chapter and verses") && quiz.includes("Revise my readings"));
+  assert.ok(fromPlan.includes("/learn/plan?plan=prayer&days=14&day=13#plan-day") && !fromPlan.includes("private-example"));
+  assert.ok(review.includes("/learn/plan?plan=service&days=30&day=30#plan-day"));
+  assert.ok(arabic.includes('lang="ar" dir="rtl"') && arabic.includes("World English Bible · John 1:"));
+});

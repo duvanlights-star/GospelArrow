@@ -3,6 +3,7 @@ import type { Reading, Verse } from "./readings";
 export type StudyEntry = Verse & { passage: string };
 type Browser = { readonly localStorage: Pick<Storage, "getItem" | "setItem" | "removeItem"> };
 export const draftKey = "gospelarrow-study-draft-v1";
+export const libraryKey = "gospelarrow-study-drafts-v2";
 export const noteLimit = 6000;
 
 // Keep only the words the reader typed and the references they picked. The
@@ -34,17 +35,18 @@ export function resolveSheet(raw: string, library: Reading[]) {
 }
 
 // false means storage is unavailable. It is never treated as an empty slot.
-export function readDraft(browser: Browser) {
-  try { return browser.localStorage.getItem(draftKey); } catch { return false as const; }
+export function readDraft(browser: Browser, key: typeof draftKey | typeof libraryKey = draftKey) {
+  try { return browser.localStorage.getItem(key); } catch { return false as const; }
 }
 
-export function writeDraft(browser: Browser, expected: string | null, next: string | null) {
+export function writeDraft(browser: Browser, expected: string | null, next: string | null,
+  key: typeof draftKey | typeof libraryKey = draftKey) {
   try {
     const storage = browser.localStorage;
-    if (storage.getItem(draftKey) !== expected) return "conflict";
+    if (storage.getItem(key) !== expected) return "conflict";
     // Never pre-clear an existing draft. setItem keeps it intact on quota failure.
-    if (next === null) storage.removeItem(draftKey);
-    else storage.setItem(draftKey, next);
+    if (next === null) storage.removeItem(key);
+    else storage.setItem(key, next);
     return next === null ? "removed" : "saved";
   } catch {
     return "failed";
@@ -53,7 +55,7 @@ export function writeDraft(browser: Browser, expected: string | null, next: stri
 
 export function subscribeToDraft(update: () => void) {
   function refresh(event: StorageEvent) {
-    if (event.key === draftKey || event.key === null) update();
+    if (event.key === draftKey || event.key === libraryKey || event.key === null) update();
   }
   window.addEventListener("storage", refresh);
   window.addEventListener("pageshow", update);

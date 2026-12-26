@@ -16,7 +16,7 @@ export function PlanReview({ plan, origin }: { plan: PlanReviewData; origin: str
   );
   return <article className="@container mx-auto max-w-[68rem] [overflow-wrap:anywhere]">
     <nav aria-label="Plan review options" className="mb-3 flex flex-wrap items-center justify-between gap-x-4">
-      <Link prefetch={false} href={plan.returnPath} className={link}>← Return to this plan</Link>
+      <Link prefetch={false} href={plan.returnPath} className={link}>← Return to this plan · Day {plan.originDay ?? plan.first}</Link>
       <Link prefetch={false} href="/learn/review" className={link}>Weekly and monthly reviews →</Link>
     </nav>
     <header className="rounded-3xl border border-white/10 bg-gradient-to-br from-[#163935] to-[#294733] p-5 text-[#fffaf0] @xl:p-7">
@@ -63,7 +63,12 @@ export function PlanReview({ plan, origin }: { plan: PlanReviewData; origin: str
       <div className="min-w-0">
         <ReflectionNotes guide={selected} choices={guides} />
         <ReviewReminder kind="plan" origin={origin} />
-        <Link prefetch={false} href={plan.returnPath} className={link + " mt-2"}>Back to day {plan.first} →</Link>
+        <div className="mt-2 flex flex-wrap gap-x-5">
+          <Link prefetch={false} href={plan.returnPath} className={link}>Back to day {plan.originDay ?? plan.first} →</Link>
+          {plan.originDay && plan.originDay !== plan.first && <Link prefetch={false} href={plan.readings[0].href} className={link}>
+            {plan.first === 29 ? "Start the closing days" : "Start this week"} · Day {plan.first}
+          </Link>}
+        </div>
       </div>
     </div>
   </article>;

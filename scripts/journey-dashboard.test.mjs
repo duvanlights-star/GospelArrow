@@ -49,6 +49,7 @@ const { LearningPath } = await compile("components/learning/LearningPath.tsx");
 const { ContinueStudy, GuidedJourneys } = await compile("components/learning/GuidedJourneys.tsx");
 const { SuggestedReading } = modules["@/components/learning/DailyPractice"];
 modules["./DailyPractice"] = modules["@/components/learning/DailyPractice"];
+modules["@/components/study/DraftCount"] = { DraftCount: () => null };
 const { PlanLink } = await compile("components/learning/PlanLink.tsx");
 modules["@/lib/learning/short-questions"] = await loadModule("../lib/learning/short-questions.ts");
 const { ReadingPlan } = await compile("components/learning/SevenDayPlan.tsx");
@@ -284,4 +285,71 @@ test("My library keeps removal and undo alongside the same two choices for a sha
   for (const plan of item.plans) assert.equal(html.split(plan.href).length - 1, 2);
   assert.ok(html.includes(item.title + " from saved readings"));
   assert.ok(html.includes("completion of " + item.title));
+});
+
+modules["./chapter-practice"] = await loadModule("../lib/learning/chapter-practice.ts");
+for (const name of ["checks", "translated-checks"]) {
+  modules["@/lib/explore/" + name] = await loadModule("../lib/explore/" + name + ".ts");
+}
+const { chapters } = await compile("lib/learning/chapter-library.ts");
+const { acceptsWord, revisionPool, nextRevision, startRound, revisit } = modules["./chapter-practice"];
+
+test("all 30 readings have six complete quizzes and recover the exact WEB focus text", () => {
+  assert.equal(new Set(chapters.map(c => c.key)).size, 30);
+  for (const plan of planDays) {
+    assert.deepEqual(plan.sessions.map(s => s.id).sort(), chapters.map(c => c.id).sort());
+  }
+  for (const c of chapters) {
+    const verse = n => c.lines.find(line => line.number === n)?.text;
+    assert.equal(c.recall.gap.replace("_____", c.recall.word), verse(c.focus), c.chapter);
+    assert.ok(verse(c.trace) && verse(c.evidence) && c.numbers.includes(c.trace));
+    assert.notEqual(c.trace, c.focus);
+    assert.equal(new Set(c.numbers).size, 3);
+    for (const lang of ["en", "es", "pt", "fr", "ar", "sw"]) {
+      const { choices, question, explanation } = c.check[lang];
+      assert.equal(new Set(choices).size, 3);
+      assert.ok(question && explanation && choices[c.correct], c.chapter + " " + lang);
+    }
+    assert.ok(acceptsWord(c.recall.word, "  “" + c.recall.word.toUpperCase() + ".” "));
+    assert.ok(!acceptsWord(c.recall.word, c.recall.word + "x"));
+  }
+});
+
+test("personal practice cycles through known readings without altering marks and retries only misses", () => {
+  const [a,b,c,d] = chapters.map(item => item.id);
+  const state = { saved: [a, "legacy", b], completed: [b, "quiz:old", c, d] };
+  const before = structuredClone(state);
+  const pool = revisionPool(chapters, state);
+  assert.deepEqual(pool, [a,b,c,d]);
+  assert.deepEqual(nextRevision([], 0), []);
+  assert.deepEqual(nextRevision(pool, 3), [d,a,b]);
+  const practice = startRound(pool, true);
+  assert.deepEqual(practice.tasks.map(task => task.id), [a,b,c,a,b,c]);
+  assert.deepEqual(startRound([a]).tasks.map(task => task.kind), ["understand", "locate", "recall"]);
+  assert.deepEqual(revisit({ ...practice, answers: [true,false,true,false] }),
+    { tasks: [practice.tasks[1], practice.tasks[3]], answers: [] });
+  assert.deepEqual(state, before);
+});
+
+test("both dashboards link exact days, saved gaps, review and next uncompleted journey", () => {
+  const { afterPlan } = modules["@/lib/learning/dashboard"];
+  for (const plan of planDays) {
+    const ids = plan.sessions.map(s => s.id);
+    reading = { ready: true, state: { ...emptyLibrary, focus: plan.id, saved:[ids[4]], completed:[ids[1]] } };
+    for (const compact of [false,true]) {
+      const html = render(PlanLink, { ...overview, journeys: guidedJourneys, plans:planDays, compact });
+      assert.ok(html.includes("Saved for later · Day 5"));
+      assert.ok(html.includes("/learn/plan?plan=" + plan.id + "&days=7&day=5#plan-day"));
+      assert.ok(html.includes("&week=1&day=7") && html.includes("Revise my readings"));
+      assert.ok(html.includes("/study-tools#sheet") && html.includes("/learn/quiz"));
+    }
+    for (const count of [7,14,29]) {
+      const next = afterPlan(plan, 7, ids.slice(0,count), guidedJourneys);
+      assert.deepEqual(next.href.query, { plan:plan.id, days:count < 14 ? 14 : 30, day:count+1 });
+    }
+    const next = afterPlan(plan, 30, ids, guidedJourneys).href.query;
+    const marks = [...ids, "journey:" + next.journey + ":1"];
+    assert.equal(afterPlan(plan, 30, marks, guidedJourneys).href.query.stage, 2);
+    assert.equal(afterPlan(plan, 30, [...ids, ...guidedJourneys.flatMap(j => j.ids)], guidedJourneys), null);
+  }
 });

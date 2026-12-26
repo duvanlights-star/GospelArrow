@@ -73,7 +73,9 @@ export function promptsFor(slug: string) {
 export type ReflectionGuide = {
   title: string; slug: string; passage: string; prayer: string; prompts: readonly string[];
   review?: { label: string; period: "week" | "month"; start?: string; activity: string; followUp: string };
-  planReading?: { day: number; reference: string; text: string; note?: string; alternative?: string; marked?: boolean };
+  planReading?: { day: number; reference: string; text: string; note?: string; marked?: boolean };
+  alternative?: string;
+  alternativeVerse?: { verse: string; text: string };
   weekLabel?: string;
   returnUrl?: string;
 };
@@ -114,8 +116,10 @@ export function reflectionText(guide: ReflectionGuide, notes: string[], previous
     ...(guide.planReading ? [
       ...(guide.planReading.note ? ["GospelArrow reading note", guide.planReading.note, ""] : []),
       guide.planReading.reference + " · World English Bible", guide.planReading.text, "",
-      ...(guide.planReading.alternative ? ["Another way to reflect", guide.planReading.alternative, ""] : []),
     ] : []),
+    ...(guide.alternative ? ["Another way to reflect",
+      ...(guide.alternativeVerse ? [guide.alternativeVerse.verse + " · World English Bible", guide.alternativeVerse.text, ""] : []),
+      guide.alternative, ""] : []),
     ...(guide.review && previousStep.trim() ? ["A step from an earlier review", previousStep.trim(), ""] : []),
     ...(guide.review && choice ? ["How did it go?", choice.label, choice.prompt, ""] : []),
     ...(guide.review && extra.outcome?.trim() ? ["What I noticed", extra.outcome.trim(), ""] : []),

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+import ts from "typescript";
 import { loadModule, moduleUrl } from "./load-module.mjs";
 
 const data = await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8");
@@ -17,7 +18,8 @@ const { paths, sevenDayPlans, discipleshipPlans } = await loadModule("../lib/lea
     "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + data).toString("base64"),
   }),
 });
-const { progress, planText, parsePreferences, settings, planProgress, planLengths, parsePlanLink, planWindow, planReviewLink } = await loadModule("../lib/learning/plan.ts");
+const planTools = await loadModule("../lib/learning/plan.ts");
+const { progress, planText, parsePreferences, settings, planProgress, planLengths, parsePlanLink, planWindow, planReviewLink, planLocation } = planTools;
 
 test("all twelve plan choices retain the original week and lead to the right review on every day", async () => {
   const { shortQuestions } = await loadModule("../lib/learning/short-questions.ts");
@@ -48,7 +50,7 @@ test("all twelve plan choices retain the original week and lead to the right rev
         assert.equal(end - start, n >= 28 ? 2 : 7);
         const link = planReviewLink(plan.id, days, n);
         routes.add(link);
-        assert.equal(link, "/learn/review?plan=" + plan.id + "&days=" + days + "&week=" + (week + 1));
+        assert.equal(link, "/learn/review?plan=" + plan.id + "&days=" + days + "&week=" + (week + 1) + "&day=" + (n + 1));
         assert.deepEqual(parsePlanLink({plan:plan.id,days:String(days),day:String(n+1)}), {focus:plan.id,days,day:n+1});
         const gap = selected.filter((_, j) => j !== n);
         assert.equal(planProgress(selected, gap).next, n);
@@ -56,7 +58,7 @@ test("all twelve plan choices retain the original week and lead to the right rev
       assert.equal(planProgress(selected, selected).next, -1);
     }
   }
-  assert.equal(routes.size, 32);
+  assert.equal(routes.size, 204);
 });
 
 test("invalid or duplicate plan links never become selections", () => {
@@ -66,6 +68,118 @@ test("invalid or duplicate plan links never become selections", () => {
     {plan:["service"]},{days:"7.0"},{days:["14","14"]},{day:"1x"},{plan:undefined},{days:undefined}]) {
     assert.equal(parsePlanLink({...base,...change}), false);
   }
+  const search = text => planLocation(new URLSearchParams(text));
+  assert.deepEqual(search("resume=1"), { linked: null, resume: true });
+  assert.deepEqual(search("resume=1&resume=1"), { linked: null, resume: false });
+  const valid = "plan=hope&days=14&day=14";
+  assert.deepEqual(search(valid + "&resume=1"), { linked: { focus: "hope", days: 14, day: 14 }, resume: false });
+  for (const duplicate of ["day=14", "days=7", "plan=hope"]) {
+    assert.deepEqual(search(valid + "&" + duplicate), { linked: false, resume: false });
+  }
+});
+
+test("week changes wait for Open week and restore the chosen reading after a review without stealing focus", async () => {
+  const source = await readFile(new URL("../components/learning/SevenDayPlan.tsx", import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022,
+  } });
+  const location = new URL("https://example.invalid/learn/plan?plan=hope&days=30&day=1#plan-day");
+  let search = new URLSearchParams(location.search);
+  const window = new EventTarget();
+  window.history = { replaceState(_state, _title, url) { location.href = new URL(url, location).href; } };
+  const frames = new Set(), focused = [], scrolled = [];
+  const flush = () => { for (const run of frames) { frames.delete(run); run(); } };
+  const reading = { ready: false, state: { completed: [], focus: "prayer" } };
+  const { pathPreview } = await loadModule("../lib/learning/preview.ts");
+  const jsx = (type, props) => ({ type, props });
+  const modules = {
+    "next/link": { __esModule: true, default: "a" }, "next/navigation": { useSearchParams: () => search },
+    "react/jsx-runtime": { jsx, jsxs: jsx }, "@/components/learn/ReadingProvider": { useReading: () => reading },
+    "@/components/learn/ReadingControls": { ReadingStatus: "status" }, "@/lib/learning/preview": { pathPreview },
+    "@/lib/learning/plan": planTools, "@/lib/study/pairs": await loadModule("../lib/study/pairs.ts"),
+    "@/lib/learning/short-questions": await loadModule("../lib/learning/short-questions.ts"),
+  };
+  // Simulate Next's deferred search update separately from synchronous history
+  // changes. Run real selection, event, effect cleanup and frame callbacks.
+  let cursor = 0, hooks = [], pending = [];
+  modules.react = {
+    useSyncExternalStore: (_subscribe, read) => read(),
+    useRef(initial) { return hooks[cursor++] ??= { current: initial }; },
+    useState(initial) {
+      const key = cursor++;
+      hooks[key] ??= initial;
+      return [hooks[key], value => { hooks[key] = typeof value === "function" ? value(hooks[key]) : value; }];
+    },
+    useEffect(effect, deps) {
+      const key = cursor++;
+      if (hooks[key] && deps.every((item, i) => item === hooks[key].deps[i])) return;
+      pending.push(() => { hooks[key]?.cleanup?.(); hooks[key] = { deps, cleanup: effect() }; });
+    },
+  };
+  const exports = {};
+  new Function("exports", "require", "window", "location", "requestAnimationFrame", "cancelAnimationFrame", outputText)(
+    exports, name => modules[name], window, location, run => { frames.add(run); return run; }, run => frames.delete(run),
+  );
+  const flatten = node => Array.isArray(node) ? node.flatMap(flatten) : node?.props ? [node, ...flatten(node.props.children)] : [];
+  function render() {
+    cursor = 0;
+    const route = flatten(exports.PlanRoute({ plans: discipleshipPlans })).find(node => node.type === exports.ReadingPlan);
+    const nodes = flatten(route.type(route.props));
+    const currentDay = nodes.find(node => node.props["aria-current"] === "step")?.props["aria-label"];
+    const title = nodes.find(node => node.props.id === "plan-day");
+    if (title) title.props.ref.current = {
+      focus: () => focused.push(currentDay), scrollIntoView: () => scrolled.push(currentDay),
+    };
+    for (const run of pending) run();
+    pending = [];
+    return nodes;
+  }
+  function leave() {
+    for (const hook of hooks) hook.cleanup?.();
+    hooks = [];
+  }
+  const restore = () => { search = new URLSearchParams(location.search); return render(); };
+  render();
+  window.dispatchEvent(new Event("keydown"));
+  reading.ready = true;
+  const nodes = render();
+  flush();
+  assert.deepEqual(focused, [], "typing before the library arrives cancels late focus");
+  const select = nodes.find(node => node.type === "select" && node.props.ref).props;
+  select.ref.current = { value: "4" };
+  select.onChange?.({ target: select.ref.current });
+  flush();
+  assert.equal(location.searchParams.get("day"), "1");
+  assert.equal(focused.length, 0);
+  nodes.find(node => node.props.children === "Open week").props.onClick();
+  assert.equal(location.search, "?plan=hope&days=30&day=29");
+  render();
+  flush();
+  assert.equal(focused.length, 0, "the heading still belongs to the old route");
+  const week = restore();
+  flush();
+  assert.match(focused.at(-1), /^Day 29,/);
+  week.find(node => node.props["aria-label"]?.startsWith("Day 30,")).props.onClick();
+  const final = restore();
+  flush();
+  assert.match(focused.at(-1), /^Day 30,/);
+  assert.equal(location.search + location.hash, "?plan=hope&days=30&day=30#plan-day");
+  assert.ok(final.some(node => node.props.href === "/learn/review?plan=hope&days=30&week=5&day=30"));
+  assert.deepEqual(final.find(node => node.props.href?.pathname === "/learn/quiz").props.href.query,
+    { plan: "hope", days: 30, day: 30 });
+  leave();
+  pathPreview.reset();
+  const back = restore();
+  flush();
+  assert.equal(back.find(node => node.props["aria-current"] === "step").props["aria-label"], focused.at(-1));
+  assert.match(focused[2], /^Day 30,/);
+  assert.deepEqual(scrolled, focused);
+  leave();
+  restore();
+  window.dispatchEvent(new Event("wheel"));
+  flush();
+  assert.equal(focused.length, 3, "scrolling cancels a queued focus");
+  leave();
 });
 
 test("the four seven-day plans preserve reading IDs and add a distinct closing study, prayer and review", () => {
