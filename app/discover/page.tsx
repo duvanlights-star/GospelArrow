@@ -1,17 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
-import { HeartIcon, ListIcon, SparkIcon } from "@/components/ui/Icons";
+import { BookIcon, CommunityIcon, PencilIcon, HeartIcon, ListIcon, SparkIcon } from "@/components/ui/Icons";
 
 export const metadata: Metadata = {
   title: "Discover",
-  description: "Explore talents, personal testimonies, and the Christian News Feed on GospelArrow.",
+  description: "Explore Bible quizzes, discipleship challenges, Fellowship Chat, creative gifts, testimonies and Christian news on GospelArrow.",
 };
 
 const places = [
   { title: "Talent showcase", href: "/talents", description: "Music, writing, teaching, and creative work shared by the community.", Icon: SparkIcon },
   { title: "Testimonies", href: "/testimonies", description: "Personal stories of faith, hope, and encouragement.", Icon: HeartIcon },
   { title: "Christian News Feed", href: "/news", description: "Short, attributed briefings with links to the original publishers.", Icon: ListIcon },
+  { title: "Bible quizzes", href: "/learn?section=quizzes", description: "Read a passage and try five questions, on your own or with a friend.", Icon: BookIcon },
+  { title: "Discipleship challenges", href: "/learn?section=challenges", description: "Put a teaching of Jesus into practice, one step at a time.", Icon: PencilIcon },
+  { title: "Fellowship Chat", href: "/community", description: "Choose a question about Scripture, prayer or encouragement to discuss with other members.", Icon: CommunityIcon },
 ] as const;
 
 export default function DiscoverPage() {
@@ -19,7 +22,7 @@ export default function DiscoverPage() {
     <header className="max-w-2xl">
       <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">Explore GospelArrow</p>
       <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Discover</h1>
-      <p className="mt-4 text-base leading-7 text-[var(--text-secondary)]">Find a gift, read a story, or catch up on the news. Choose where you would like to begin.</p>
+      <p className="mt-4 text-base leading-7 text-[var(--text-secondary)]">Explore Scripture, meet people through their stories, or find a conversation to join.</p>
     </header>
     <section aria-label="Choose what to discover" className="mt-8 grid gap-4 md:grid-cols-3">{places.map(({ title, href, description, Icon }) => <Link key={href} href={href} className="group flex flex-col rounded-2xl border border-white/10 bg-[var(--bg-secondary)] p-6 transition hover:border-[var(--accent)]/40">
       <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/5 text-[var(--accent-hover)]"><Icon className="h-5 w-5" /></span>

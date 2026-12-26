@@ -3,7 +3,7 @@ import { PassageLink, ReferenceList, type ReferenceListProps } from "@/component
 import { featuredVerses, scriptureHref } from "@/lib/learn/scripture";
 import { getPassage } from "@/lib/learn/readings";
 
-function Passage({ reference, primary = false }: { reference: string; primary?: boolean }) {
+export function Passage({ reference, primary = false }: { reference: string; primary?: boolean }) {
   const verses = getPassage(reference);
   if (!verses) return <PassageLink reference={reference} />;
   return (

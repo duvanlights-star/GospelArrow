@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CommunityChat } from "@/components/community/CommunityChat";
 import type { CommunityConfig } from "@/lib/discord/community";
 import type { ReadingDiscussion } from "@/lib/learn/discussion";
+import type { Starter } from "@/lib/community/conversation";
 
 function VoiceIcon() {
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="h-5 w-5"><path strokeLinecap="round" strokeLinejoin="round" d="M11 5 6 9H3v6l5 4V5Zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" /></svg>;
@@ -87,21 +88,34 @@ function DiscordPanel({ config }: { config: CommunityConfig }) {
   );
 }
 
-export function CommunityHub({ config, discussion }: { config: CommunityConfig; discussion: ReadingDiscussion }) {
+export function CommunityHub({ config, discussion, initialStarter }: {
+  config: CommunityConfig; discussion: ReadingDiscussion; initialStarter: Starter;
+}) {
   return (
     <div className="mx-auto w-full max-w-5xl">
-      <header className="mb-5">
-        <h1 className="text-2xl font-bold tracking-tight">A place to belong</h1>
-        <p className="mt-2 text-sm leading-7 text-[var(--text-secondary)]">Share a prayer request, ask a question or encourage someone in Fellowship Chat.</p>
+      <header className="mb-4">
+        <h1 className="ga-display text-3xl text-[var(--cream)] sm:text-4xl">A place to belong</h1>
+        <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">Bring your questions about faith. You’re welcome to start by listening.</p>
       </header>
-      <CommunityChat discussion={discussion} />
+      <CommunityChat discussion={discussion} initialStarter={initialStarter} />
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3 text-xs leading-6 text-[var(--text-muted)]">
-        <p className="max-w-2xl">Fellowship Chat is public. Keep personal details and confidential prayer requests private.</p>
+        <p className="max-w-2xl">Other members can read your messages. Keep personal details and confidential prayer requests private.</p>
         <div className="flex flex-wrap gap-4">
           <Link href="/community-guidelines" className="font-semibold hover:text-white">Community guidelines</Link>
           <Link href="/faq#fellowship-chat" className="font-semibold hover:text-white">Chat help</Link>
         </div>
       </div>
+      <section aria-labelledby="community-encouragement" className="mt-6 border-t border-white/10 pt-5">
+        <h2 id="community-encouragement" className="text-lg font-bold">Encourage someone this week</h2>
+        <p className="mt-1 max-w-2xl text-sm leading-6 text-[var(--text-secondary)]">
+          Read a testimony or explore a creative gift. If something stays with you, tell the person what it meant to you.
+        </p>
+        <div className="mt-1 flex flex-wrap gap-x-6 text-sm font-semibold text-[var(--teal)]">
+          <Link href="/testimonies" className="inline-flex min-h-11 items-center gap-1 hover:underline">Read testimonies <span aria-hidden="true">→</span></Link>
+          <Link href="/talents" className="inline-flex min-h-11 items-center gap-1 hover:underline">Explore talents <span aria-hidden="true">→</span></Link>
+          <Link href="/learn?section=challenges" className="inline-flex min-h-11 items-center gap-1 hover:underline">Try a Bible challenge <span aria-hidden="true">→</span></Link>
+        </div>
+      </section>
       <DiscordPanel config={config} />
     </div>
   );

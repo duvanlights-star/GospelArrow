@@ -24,11 +24,17 @@ export const guestLibraryKey = "gospelarrow-reading-library-v1";
 export const emptyLibrary: ReadingState = { saved: [], completed: [], focus: "explore", largeText: false };
 
 const validId = /^(lesson|devotion):[a-z0-9-]{1,80}$/;
+// Practice uses the same private completion list, never the saved-reading
+// list. A completion carries no score, answers, dates or shared profile data.
+const practiceId = /^(?:quiz:[a-z0-9-]{1,60}|step:[a-z0-9-]{1,60}:[1-9][0-9]?)$/;
+function validEntry(id: unknown, practice: boolean): id is string {
+  return typeof id === "string" && (validId.test(id) || (practice && practiceId.test(id)));
+}
 const limit = 256;
 
-function ids(input: unknown) {
+function ids(input: unknown, practice = false) {
   if (!Array.isArray(input)) return [];
-  return [...new Set(input.filter((id): id is string => typeof id === "string" && validId.test(id)))].slice(0, limit);
+  return [...new Set(input.filter((id): id is string => validEntry(id, practice)))].slice(0, limit);
 }
 
 export function normalizeLibrary(input: unknown): ReadingState {
@@ -37,7 +43,7 @@ export function normalizeLibrary(input: unknown): ReadingState {
   const focus = data.focus;
   return {
     saved: ids(data.saved),
-    completed: ids(data.completed),
+    completed: ids(data.completed, true),
     focus: focus === "prayer" || focus === "hope" || focus === "service" ? focus : "explore",
     largeText: data.largeText === true,
   };
@@ -51,7 +57,7 @@ export function updateReading(state: ReadingState, action: ReadingAction): Readi
     case "focus": return { ...state, focus: action.value };
     case "largeText": return { ...state, largeText: action.value };
     default: {
-      if (!validId.test(action.id)) throw new Error("Invalid reading");
+      if (!validEntry(action.id, action.kind === "completed")) throw new Error("Invalid reading");
       const items = state[action.kind].filter(id => id !== action.id);
       if (action.enabled && items.length >= limit) throw new RangeError("Library full");
       return { ...state, [action.kind]: action.enabled ? [action.id, ...items] : items };

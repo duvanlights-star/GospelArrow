@@ -22,6 +22,10 @@ const sections: { id: string; title: string; questions: { id: string; question: 
         answer: <p>Try <Link href="/learn?lesson=gospel" className={answerLink}>The Gospel</Link> or the seven-day <Link href="/learn?section=plans&plan=meet-jesus&day=1" className={answerLink}>Meet Jesus plan</Link>. Select a passage to read it here in the World English Bible. For a shorter visit, open <Link href="/learn?section=daily" className={answerLink}>today’s devotional</Link>. Select Save on any reading to keep it in <Link href="/learn?section=library" className={answerLink}>My library</Link>.</p>,
       },
       {
+        id: "quizzes-and-challenges", question: "Can I try a quiz or challenge with a friend?",
+        answer: <><p>Choose a <Link href="/learn?section=quizzes" className={answerLink}>Bible quiz</Link> or a <Link href="/learn?section=challenges" className={answerLink}>discipleship challenge</Link>. Anyone can take part. Copy the link to invite a friend to the same topic. They start with their own answers and progress.</p><p className="mt-2">Open the passage as you go, then check each answer for an explanation. Leaving the quiz ends your attempt. You can mark the quiz or each challenge step complete in My library. Return there to pick up at the first unfinished step.</p></>,
+      },
+      {
         id: "reading-progress", question: "How do I keep my place or change my reading preferences?",
         answer: <><p>Choose Mark complete at the end of a reading. The same devotional counts toward every plan that includes it. Open <Link href="/learn?section=library" className={answerLink}>My library</Link> to continue at the first unfinished reading, undo a completion, choose a focus or switch to larger text.</p><p className="mt-2">While signed out, your library stays in this browser, where others using it can see it. Sign in to save to a separate account library across devices. Guest choices stay here. Use Clear library to reset the library you have open.</p></>,
       },
@@ -51,7 +55,7 @@ const sections: { id: string; title: string; questions: { id: string; question: 
     id: "chat-and-help", title: "Chat and help", questions: [
       {
         id: "fellowship-chat", question: "How do I join Fellowship Chat?",
-        answer: <p>Open the <Link href="/community" className={answerLink}>Community Forum</Link> and sign in with Google. You can read and join the conversation right here on GospelArrow. Choose Discuss in Fellowship Chat on a reading to open its question. Use question adds it to an empty draft for you to edit. Only Send posts your message. Other members can read what you share, so keep private details out of chat.</p>,
+        answer: <p>Open the <Link href="/community" className={answerLink}>Community Forum</Link> and sign in with Google. You can read and join the conversation right here on GospelArrow. Choose Discuss in Fellowship Chat on a reading to open its question. You can also choose Prayer or Encouragement. Use question adds the prompt to an empty draft for you to edit. Select Send or press Enter to post. Use Shift+Enter for a new line. Other members can read what you share, so keep private details out of chat.</p>,
       },
       {
         id: "discord-sign-in", question: "Why does a voice-room link ask me to sign in to Discord?",

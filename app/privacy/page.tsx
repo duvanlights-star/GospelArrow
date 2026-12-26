@@ -31,6 +31,7 @@ export default async function PrivacyPage() {
       <section>
         <h2 className={heading}>Saved readings and preferences</h2>
         <p>While signed out, saved readings, completions, reading focus and text size stay in this browser. Anyone using the same browser while signed out can see them. Signing in opens a separate library stored with your account in Supabase. Guest choices are not copied to your account.</p>
+        <p className="mt-2">Quiz answers and scores stay on the quiz page. If you mark a quiz or challenge step complete, your library records which one you finished. Copied invitations contain a public link without your progress or draft message.</p>
         <p className="mt-2">Your library is separate from your public profile. In <Link href="/learn?section=library" className={linkStyle}>My library</Link>, choose Clear library to remove saves, progress and preferences from the current library. Clearing the account library resets it on all your devices. Opening a discussion passes the reading link to Fellowship Chat. Only messages you send appear in the conversation.</p>
       </section>
       <section>

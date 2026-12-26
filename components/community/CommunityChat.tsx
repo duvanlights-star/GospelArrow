@@ -5,6 +5,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { DiscussionPrompt } from "@/components/community/DiscussionPrompt";
+import { conversationPrompt, starterDraft, type Starter } from "@/lib/community/conversation";
 import type { ReadingDiscussion } from "@/lib/learn/discussion";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ReportIcon, TrashIcon } from "@/components/ui/Icons";
@@ -66,8 +67,31 @@ function chatError(error: { code?: string; message: string } | null) {
   return "The message could not be sent. Please try again.";
 }
 
-export function CommunityChat({ discussion }: { discussion: ReadingDiscussion }) {
+export function CommunityChat({ discussion, initialStarter }: { discussion: ReadingDiscussion; initialStarter: Starter }) {
   const supabase = useMemo(() => createClient(), []);
+  const [owner, setOwner] = useState<string | null | undefined>(undefined);
+  const [picked, setPicked] = useState<{ source: string; choice: Starter } | null>(null);
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => setOwner(session?.user.id ?? null));
+    return () => data.subscription.unsubscribe();
+  }, [supabase]);
+
+  // Changing a question keeps the current draft. Changing account clears all
+  // private state, including the draft, message history and moderation controls.
+  const source = discussion.context + ":" + discussion.id + ":" + initialStarter;
+  const choice = picked?.source === source ? picked.choice : initialStarter;
+  return <ChatSession key={owner ?? "guest"} owner={owner} supabase={supabase} discussion={discussion}
+    choice={choice} onChoice={value => setPicked({ source, choice: value })} />;
+}
+
+function ChatSession({ owner, supabase, discussion, choice, onChoice }: {
+  owner: string | null | undefined;
+  supabase: ReturnType<typeof createClient>;
+  discussion: ReadingDiscussion;
+  choice: Starter;
+  onChoice: (choice: Starter) => void;
+}) {
   const [user, setUser] = useState<User | null>(null);
   const [account, setAccount] = useState<AccountProfile | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -82,10 +106,10 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
   const messagesRef = useRef<ChatMessage[]>([]);
   const atBottomRef = useRef(true);
 
-  const canModerate = account?.role === "admin" || account?.role === "moderator";
   const status = effectiveAccountStatus(account?.account_status, account?.suspended_until);
-  const canPost = Boolean(user && account && status === "active" && !setupRequired);
-  const questionDraft = `${discussion.question} (${discussion.passage})`;
+  const canModerate = status === "active" && (account?.role === "admin" || account?.role === "moderator");
+  const canPost = Boolean(user && account && status === "active" && !setupRequired && !loading);
+  const { question, draft: questionDraft, invitation, returnPath } = conversationPrompt(discussion, choice);
 
   const restriction: { text: string; href: "/profile" | "/profile#account-appeal"; label: string } | null = !account
     ? { text: "Your member profile is still being prepared, so posting is not available yet.", href: "/profile", label: "Open profile" }
@@ -139,10 +163,15 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
     let active = true;
     let realtime: ReturnType<typeof supabase.channel> | null = null;
     async function start() {
-      const { data: { user: currentUser } } = await supabase.auth.getUser();
-      if (!active) return;
-      setUser(currentUser);
-      if (currentUser) {
+      if (owner === undefined) return;
+      if (owner) {
+        const { data: { user: currentUser } } = await supabase.auth.getUser();
+        if (!active) return;
+        if (!currentUser || currentUser.id !== owner) {
+          setLoading(false);
+          return;
+        }
+        setUser(currentUser);
         const { data: profile } = await supabase
           .from("profiles")
           .select("role,account_status,suspended_until")
@@ -169,7 +198,7 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
     };
     // Supabase is stable for the lifetime of this component.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [supabase]);
+  }, [owner, supabase]);
 
   useEffect(() => {
     // Keep the new reading invitation in view while the conversation loads.
@@ -192,10 +221,12 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
     viewport?.scrollTo({ top: viewport.scrollHeight, behavior: "smooth" });
   }
 
-  function insertReadingQuestion() {
+  function insertQuestion() {
     const input = messageInputRef.current;
-    if (!input || input.value || draft || !canPost || sending || questionDraft.length > 500) return;
-    setDraft(current => current || questionDraft);
+    if (!input) return;
+    const text = starterDraft(questionDraft, { input: input.value, draft, canPost, sending });
+    if (!text) return;
+    setDraft(current => current || text);
     input.focus({ preventScroll: true });
     input.scrollIntoView({ block: "center" });
   }
@@ -243,29 +274,34 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
   const prompt = (
     <DiscussionPrompt
       discussion={discussion}
+      choice={choice}
+      onChoice={onChoice}
+      question={question}
+      invitation={invitation}
       hasDraft={draft.length > 0}
       sending={sending}
-      onUse={canPost && !loading && questionDraft.length <= 500 ? insertReadingQuestion : undefined}
+      onUse={canPost && questionDraft.length <= 500 ? insertQuestion : undefined}
     />
   );
-  const login = discussion.context === "selected"
-    ? { pathname: "/login", query: { next: `/community?discuss=${discussion.id}` } }
-    : "/login?next=/community";
+  const login = returnPath === "/community" ? "/login?next=/community" : { pathname: "/login", query: { next: returnPath } };
 
-  if (loading) return <>{prompt}<section aria-label="Fellowship Chat" className="flex min-h-[340px] items-center justify-center rounded-2xl border border-white/10 bg-[var(--bg-secondary)]"><span className="flex items-center gap-3 text-sm text-[var(--text-secondary)]"><Spinner label="Loading Fellowship Chat" /> Loading Fellowship Chat...</span></section></>;
+  if (loading) return <>{prompt}<section aria-label="Fellowship Chat" className="flex min-h-60 items-center justify-center rounded-2xl border border-white/10 bg-[var(--bg-secondary)]"><span className="flex items-center gap-3 text-sm text-[var(--text-secondary)]"><Spinner label="Loading Fellowship Chat" /> Loading Fellowship Chat...</span></section></>;
 
-  if (!user) return <>{prompt}<section aria-labelledby="fellowship-chat-heading" className="relative flex min-h-[390px] flex-col items-center justify-center overflow-hidden rounded-2xl border border-[var(--teal)]/20 bg-gradient-to-br from-[#263328] via-[var(--bg-secondary)] to-[#1d302f] px-6 py-10 text-center shadow-[0_20px_60px_rgba(0,0,0,0.14)]">
-    <span aria-hidden="true" className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[var(--sky-glow)] blur-3xl" />
-    <span aria-hidden="true" className="absolute -bottom-24 -left-12 h-64 w-64 rounded-full bg-[var(--accent-glow)] blur-3xl" />
-    <div className="relative flex flex-col items-center">
-    <span className="flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--teal)]/25 bg-[var(--teal-glow)] text-2xl font-semibold text-[var(--teal)]">#</span>
-    <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--teal)]">You are welcome here</p>
-    <h2 id="fellowship-chat-heading" className="mt-2 text-3xl font-bold tracking-tight">Fellowship Chat</h2>
-    <p className="mt-3 max-w-md text-sm leading-7 text-[#d3d8cc]">Join the conversation with the same Google sign-in you use across GospelArrow.</p>
-    <div className="mt-5 flex flex-wrap justify-center gap-2" aria-label="Conversation topics"><span className="rounded-full border border-white/10 bg-white/[0.055] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">Encouragement</span><span className="rounded-full border border-white/10 bg-white/[0.055] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">Prayer</span><span className="rounded-full border border-white/10 bg-white/[0.055] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]">Fellowship</span></div>
-    <Link href={login} className="mt-6 rounded-xl bg-[var(--accent)] px-5 py-3 text-sm font-bold text-[#201b0c] shadow-[0_10px_26px_var(--accent-glow)] transition hover:bg-[var(--accent-hover)]">Sign in to join the conversation</Link>
-    </div>
-  </section></>;
+  if (!user) return <>{prompt}
+    <section aria-labelledby="fellowship-chat-heading" className="flex min-h-60 flex-col justify-center rounded-2xl border border-[var(--teal)]/20 bg-gradient-to-br from-[#263328] via-[var(--bg-secondary)] to-[#1d302f] px-5 py-6 sm:px-7">
+      <div className="flex flex-wrap items-center justify-between gap-5">
+        <div className="max-w-lg flex-[1_1_18rem]">
+          <h2 id="fellowship-chat-heading" className="flex items-center gap-3 text-2xl font-bold tracking-tight">
+            <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--teal)]/25 bg-[var(--teal-glow)] text-[var(--teal)]">#</span>
+            Fellowship Chat
+          </h2>
+          <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">Sign in with Google to read members’ messages. You can follow along quietly or add the question above to an editable draft.</p>
+          <p className="mt-2 text-sm leading-6 text-[var(--teal)]">Choosing a question or copying its link shares nothing in chat.</p>
+        </div>
+        <Link href={login} className="rounded-xl bg-[var(--accent)] px-5 py-3 text-center text-sm font-bold text-[#201b0c] transition hover:bg-[var(--accent-hover)]">Sign in to join the conversation</Link>
+      </div>
+    </section>
+  </>;
 
   if (setupRequired) return <>{prompt}<section aria-labelledby="fellowship-chat-heading" className="flex min-h-[340px] flex-col items-center justify-center rounded-2xl border border-white/10 bg-[var(--bg-secondary)] px-6 text-center">
     <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--accent-glow)] text-2xl text-[var(--accent-hover)]">#</span>
@@ -276,7 +312,7 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
   return <>{prompt}<section aria-labelledby="fellowship-chat-heading" className="flex min-h-[560px] min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-[var(--bg-secondary)] shadow-[0_20px_60px_rgba(0,0,0,0.16)]">
     <div className="border-b border-white/[0.07] bg-gradient-to-r from-[var(--teal-glow)] to-transparent px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">Community conversation</p><h2 id="fellowship-chat-heading" className="mt-1 text-xl font-bold tracking-tight">Fellowship Chat</h2></div><span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />Live updates</span></div>
-      <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">A public space for encouragement, prayer, and respectful conversation.</p>
+      <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">Share encouragement or pray together. Leave names and private details out of prayer requests.</p>
     </div>
 
     <div className="relative">
@@ -291,8 +327,8 @@ export function CommunityChat({ discussion }: { discussion: ReadingDiscussion })
       {restriction && <div className="mb-3 rounded-lg border border-amber-400/25 bg-amber-400/10 p-3 text-sm leading-6 text-amber-100"><p>{restriction.text}</p><Link href={restriction.href} className="mt-1 inline-block font-semibold text-amber-200 underline decoration-amber-200/40 underline-offset-2">{restriction.label}</Link></div>}
       <label htmlFor="fellowship-message" className="mb-2 block text-xs font-semibold text-[var(--text-secondary)]">Message Fellowship Chat</label>
       <p role="status" className="sr-only">{draft === questionDraft && "Question added to your draft. You can edit it before sending."}</p>
-      <div className="flex items-end gap-2"><textarea ref={messageInputRef} id="fellowship-message" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!event.repeat) event.currentTarget.form?.requestSubmit(); } }} disabled={!canPost || sending} maxLength={500} rows={2} placeholder={canPost ? "Write an encouraging message..." : "Chat is unavailable for this account"} className="min-h-12 min-w-0 flex-1 resize-none scroll-mb-28 md:scroll-mb-5 rounded-xl border border-white/[0.07] bg-black/15 px-4 py-3 text-[15px] leading-6 text-white outline-none transition-colors placeholder:text-[var(--text-muted)] hover:border-white/10 disabled:opacity-60" /><button type="submit" disabled={!canPost || sending || !draft.trim()} className="inline-flex min-h-12 min-w-20 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-black transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50">{sending ? <Spinner label="Sending message" /> : "Send"}</button></div>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]"><span>Enter to send · Shift+Enter for a new line</span><span>{draft.length}/500</span></div>
+      <div className="flex items-end gap-2"><textarea ref={messageInputRef} id="fellowship-message" aria-label="Message for Fellowship Chat" aria-describedby="chat-keyboard-help" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); if (!event.repeat) event.currentTarget.form?.requestSubmit(); } }} disabled={!canPost || sending} maxLength={500} rows={2} placeholder={canPost ? "Write an encouraging message..." : "Chat is unavailable for this account"} className="min-h-12 min-w-0 flex-1 resize-none scroll-mb-28 md:scroll-mb-5 rounded-xl border border-white/[0.07] bg-black/15 px-4 py-3 text-[15px] leading-6 text-white outline-none transition-colors placeholder:text-[var(--text-muted)] hover:border-white/10 disabled:opacity-60" /><button type="submit" disabled={!canPost || sending || !draft.trim()} className="inline-flex min-h-12 min-w-20 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-black transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50">{sending ? <Spinner label="Sending message" /> : "Send"}</button></div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-muted)]"><span id="chat-keyboard-help">Enter to send · Shift+Enter for a new line</span><span>{draft.length}/500</span></div>
       {notice && <p role="status" className="mt-3 text-sm text-[var(--text-secondary)]">{notice}</p>}
     </form>
   </section></>;
@@ -362,7 +398,7 @@ const MessageHistory = memo(function MessageHistory({ userId, canModerate, messa
 
   return (
     <>
-      {messages.length === 0 ? <div className="flex min-h-40 items-center justify-center"><p className="rounded-xl border border-dashed border-white/15 px-5 py-4 text-center text-sm text-[var(--text-muted)]">No messages yet. Be the first to start the conversation.</p></div> : messages.map((message, index) => {
+      {messages.length === 0 ? <div className="flex min-h-40 items-center justify-center"><p className="rounded-xl border border-dashed border-white/15 px-5 py-4 text-center text-sm text-[var(--text-muted)]">It’s quiet here. You can return later or try a question above.</p></div> : messages.map((message, index) => {
         const name = memberName(message.profile);
         const ownMessage = message.author_id === userId;
         const showDay = index === 0 || messageDay(messages[index - 1].created_at) !== messageDay(message.created_at);

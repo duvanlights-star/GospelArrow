@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
+import { quizzes, challenges } from "@/lib/learn/practice";
 import { readingPlans } from "@/lib/learn/devotions";
 import { absoluteUrl } from "@/lib/seo";
 
@@ -12,8 +13,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const postRoutes: MetadataRoute.Sitemap = (posts ?? []).map((post) => ({ url: absoluteUrl(`/${post.type === "talent" ? "talents" : "testimonies"}/${post.id}`), lastModified: post.updated_at, changeFrequency: "weekly", priority: 0.6 }));
   const learnRoutes: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/learn?section=daily"), changeFrequency: "daily" },
-    ...["plans", "figures", "messengers"].map(section => ({ url: absoluteUrl(`/learn?section=${section}`) })),
+    ...["plans", "figures", "messengers", "quizzes", "challenges"].map(section => ({ url: absoluteUrl(`/learn?section=${section}`) })),
     // This Next.js version inserts the URL directly into <loc> without XML escaping.
+    ...quizzes.map(item => ({ url: absoluteUrl(`/learn?section=quizzes&quiz=${item.slug}`).replaceAll("&", "&amp;") })),
+    ...challenges.map(item => ({ url: absoluteUrl(`/learn?section=challenges&challenge=${item.slug}`).replaceAll("&", "&amp;") })),
     ...readingPlans.map(plan => ({ url: absoluteUrl(`/learn?section=plans&plan=${plan.slug}&day=1`).replaceAll("&", "&amp;") })),
   ];
   return [...routes, ...learnRoutes, ...postRoutes];

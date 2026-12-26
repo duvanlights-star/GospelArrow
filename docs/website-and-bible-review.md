@@ -1,5 +1,13 @@
 # GospelArrow website and Bible editorial review
 
+## Bible quizzes and discipleship challenges
+
+Each topic in `lib/learn/practice.ts` pairs five questions with a five-step challenge. Check each answer and explanation against the full World English Bible reading. Keep each practice optional, specific and safe to try privately. The prayer and discussion come from the linked devotional. When the reading changes, review all three together.
+
+Keep published topic slugs and step numbers stable because readers use them to resume in My library. Add new topic slugs to the invitation allowlist. Run `npm run test:reliability` for verse evidence, scoring, progress and invitation checks. Run `npm run test:smoke` against a running site to check the published links and every challenge step. Try a wrong answer, a retry, an out-of-order completion and an undo on a phone-sized screen.
+
+## Review responsibilities
+
 | Team | Responsibility | Handoff |
 | --- | --- | --- |
 | Bible editorial | Read the full passage, distinguish quotations from commentary, and check historical claims against sources. | Supply a lead reading, supporting references, an open question and a prayer. Flag interpretation that depends on a particular church tradition. |

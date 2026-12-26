@@ -1,4 +1,5 @@
 import test from "node:test";
+import { loadModule } from "./load-module.mjs";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import assert from "node:assert/strict";
 
@@ -216,4 +217,74 @@ test("a devotional opens its exact discussion without publishing or exposing pri
   assert.ok(chat.includes("A question for Fellowship Chat") && !chat.includes("Use question"));
   assert.ok(fallback.includes("That reading is unavailable") && fallback.includes("Today’s question"));
   assert.ok(login.includes("Sign in to join Fellowship Chat") && login.includes(decodeURIComponent(target)));
+});
+
+const { quizzes, challenges } = await loadModule("../lib/learn/practice.ts");
+const { readingPlans } = await loadModule("../lib/learn/devotions.ts");
+const sourceDays = readingPlans.find(plan => plan.slug === "follow-jesus").days;
+const visible = html => html.replace(/<!--.*?-->/g, "").replaceAll("&#x27;", "'").replaceAll("&amp;", "&");
+
+test("the homepage, Discover, and the sitemap lead to both activities", async () => {
+  const [home, discover, sitemap] = await Promise.all(["/", "/discover", "/sitemap.xml"].map(publicContent));
+  for (const page of [home, discover]) {
+    for (const path of ["/community", "/learn?section=quizzes", "/learn?section=challenges"]) {
+      assert.ok(page.includes('href="' + path + '"'), "Missing activity link " + path);
+    }
+  }
+  const links = new XMLParser().parse(sitemap).urlset.url.map(item => new URL(item.loc).search);
+  for (const { slug } of quizzes) assert.ok(links.includes("?section=quizzes&quiz=" + slug));
+  for (const { slug } of challenges) assert.ok(links.includes("?section=challenges&challenge=" + slug));
+});
+
+test("each quiz opens with one question, three choices and a readable passage", async () => {
+  const list = visible(await publicContent("/learn?section=quizzes"));
+  for (const { slug, title, questions } of quizzes) {
+    const path = "/learn?section=quizzes&quiz=" + slug;
+    assert.ok(list.includes('href="' + path + '"') && list.includes(title));
+    const page = visible(await publicContent(path));
+    const question = questions[0];
+    const day = sourceDays.find(day => day.slug === question.devotion);
+    for (const expected of [title, "Question 1 of 5", day.passage, question.question, ...question.choices, "Copy quiz link"]) {
+      assert.ok(page.includes(expected), "Missing " + expected + " on " + path);
+    }
+    assert.equal((page.match(/type="radio"/g) ?? []).length, 3);
+    assert.ok(!page.includes(question.explanation) && !page.includes("Mark quiz complete"));
+  }
+});
+
+test("all challenge steps match their reading, prayer, practice and discussion", async () => {
+  const list = visible(await publicContent("/learn?section=challenges"));
+  for (const { slug, title, steps } of challenges) {
+    const start = "/learn?section=challenges&challenge=" + slug;
+    assert.ok(list.includes('href="' + start + '&step=1"') && list.includes(title));
+    for (const [i, step] of steps.entries()) {
+      const path = i === 0 ? start : start + "&step=" + (i + 1);
+      const page = visible(await publicContent(path));
+      const day = sourceDays.find(day => day.slug === step.devotion);
+      for (const expected of [title, step.title, step.practice, day.prayer, day.passage, "Mark step complete", "Copy challenge link",
+        "Step " + (i + 1) + " of 5", "/community?discuss=devotion%3A" + day.slug, "/learn?section=quizzes&quiz=" + slug]) {
+        assert.ok(page.includes(expected), "Missing " + expected + " on " + path);
+      }
+      assert.equal((page.match(/aria-current="step"/g) ?? []).length, 1);
+    }
+  }
+});
+
+test("unknown topics, duplicate selections and invalid steps offer safe routes back", async () => {
+  for (const query of ["quiz=unknown", "quiz=meeting-jesus&quiz=meeting-jesus"]) {
+    const html = visible(await publicContent("/learn?section=quizzes&" + query));
+    assert.ok(html.includes("That quiz is unavailable") && html.includes("Start quiz"));
+  }
+  for (const query of ["challenge=unknown", "challenge=meeting-jesus&step=6", "challenge=meeting-jesus&step=1&step=2"]) {
+    const html = visible(await publicContent("/learn?section=challenges&" + query));
+    assert.ok(html.includes("That challenge step is unavailable") && html.includes("Start challenge"));
+  }
+});
+
+test("public prayer and encouragement invitations open the correct question without sending", async () => {
+  for (const [id, text] of [["prayer", "How could we pray this week"], ["encouragement", "What small act of kindness"]]) {
+    const page = visible(await publicContent("/community?starter=" + id));
+    assert.ok(page.includes(text) && page.includes("Copy invite link"));
+    assert.ok(!page.includes("Use question") && !page.includes('id="fellowship-message"'));
+  }
 });

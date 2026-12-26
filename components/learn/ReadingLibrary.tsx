@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { LibraryPractice } from "@/components/learn/PracticeControls";
+import type { PracticePath } from "@/lib/learn/practice-progress";
 import { LearnUnavailable } from "@/components/learn/LearnUnavailable";
 import { ReadingProgress, ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
@@ -9,7 +11,7 @@ import { readingFocuses } from "@/lib/learn/guidance";
 import { recommendations, type ReadingItem } from "@/lib/learn/library";
 
 type ReadingPath = { title: string; ids: string[]; unit: "day" | "chapter"; plan?: string };
-type LibraryProps = { items: ReadingItem[]; paths: ReadingPath[]; edited: string[]; lessonsUnavailable: boolean };
+type LibraryProps = { items: ReadingItem[]; paths: ReadingPath[]; edited: string[]; lessonsUnavailable: boolean; challenges: PracticePath[]; quizzes: { title: string; slug: string }[] };
 
 const heading = "ga-display text-2xl text-[var(--cream)]";
 const link = "text-sm font-semibold text-[var(--accent-hover)] underline-offset-4 hover:underline";
@@ -79,7 +81,7 @@ function ClearLibrary() {
   const [confirm, setConfirm] = useState(false);
   return confirm ? (
     <div className="rounded-xl border border-[var(--coral)]/40 p-4">
-      <p className={note}>Clear all saves, progress and reading preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone.</p>
+      <p className={note}>Clear all saves, reading progress, quiz and challenge completions and preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone.</p>
       <div className="mt-2 flex gap-5">
         <button type="button" className={`${link} min-h-11`} onClick={() => setConfirm(false)}>Cancel</button>
         <button type="button" className="min-h-11 text-sm font-bold text-[var(--coral)]" disabled={busy} onClick={() => { setConfirm(false); reset(); }}>Yes, clear library</button>
@@ -92,9 +94,10 @@ function ClearLibrary() {
   );
 }
 
-export function ReadingLibrary({ items, paths, edited, lessonsUnavailable }: LibraryProps) {
+export function ReadingLibrary({ items, paths, edited, lessonsUnavailable, challenges, quizzes }: LibraryProps) {
   const { state, scope, ready, busy, setFocus, setLargeText } = useReading();
-  const { saved, completed, focus, largeText } = state;
+  const { saved, focus, largeText } = state;
+  const completed = state.completed.filter(id => id.startsWith("devotion:") || id.startsWith("lesson:"));
   const catalogue = new Map(items.map(item => [item.id, item]));
   const selected = readingFocuses.find(option => option.id === focus)!;
   const suggested = recommendations(items.filter(item => !edited.includes(item.id)), selected.suggestions, completed);
@@ -102,7 +105,7 @@ export function ReadingLibrary({ items, paths, edited, lessonsUnavailable }: Lib
   return (
     <section>
       <h1 className="ga-display text-4xl text-[var(--cream)] @lg:text-5xl">My library</h1>
-      <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">Return to saved readings, find your next chapter and choose a reading focus.</p>
+      <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">Return to a reading, pick up a challenge or choose a reading focus.</p>
       <div className="mt-3 max-w-3xl">
         {lessonsUnavailable && <LearnUnavailable message="We couldn’t load the Good News lessons. You can still open the reading plans." />}
         <ReadingStatus announce errorsOnly={ready} />
@@ -131,6 +134,7 @@ export function ReadingLibrary({ items, paths, edited, lessonsUnavailable }: Lib
             {saved.length ? <ReadingList kind="saved" ids={saved} catalogue={catalogue} lessonsUnavailable={lessonsUnavailable} /> :
               <p className={`${note} mt-2`}>Choose Save on a <Link className={link} href="/learn">Gospel lesson</Link> or <Link className={link} href="/learn?section=daily">daily devotional</Link> to keep it here.</p>}
           </section>
+          <LibraryPractice challenges={challenges} quizzes={quizzes} />
           {completed.length > 0 && (
             <details className="border-t border-white/10 pt-2">
               <summary className="cursor-pointer py-3 font-semibold text-[var(--cream)]">Completed readings ({completed.length})</summary>
@@ -163,7 +167,7 @@ export function ReadingLibrary({ items, paths, edited, lessonsUnavailable }: Lib
             </label>
             <p className={note}>Use larger type for Scripture, reflections and prayers.</p>
           </div>
-          {(saved.length > 0 || completed.length > 0 || largeText || focus !== "explore") && <ClearLibrary />}
+          {(saved.length > 0 || state.completed.length > 0 || largeText || focus !== "explore") && <ClearLibrary />}
         </div>
       </div>}
     </section>
