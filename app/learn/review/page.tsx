@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { ReflectionNotes } from "@/components/learning/ReflectionNotes";
+import { ReviewReminder } from "@/components/learning/ReviewReminder";
 import { FaithInAction } from "@/components/learning/FaithInAction";
 import { getPassage } from "@/lib/learn/readings";
 import { devotions } from "@/lib/learn/devotions";
-import { growthReview } from "@/lib/learning/review";
+import { growthReview, weeklyReflectionPath } from "@/lib/learning/review";
 import { careNotes } from "@/lib/explore/care";
 import { passageKey } from "@/lib/study/pairs";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, siteUrl } from "@/lib/seo";
 
 const title = "Spiritual growth review";
 const description = "Take a quiet moment with Scripture to reflect on prayer, service and your next step with Jesus.";
@@ -29,7 +30,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
     <article className="@container mx-auto max-w-[68rem] [overflow-wrap:anywhere]">
       <nav aria-label="Reflection options" className="mb-3 flex flex-wrap justify-between gap-x-4">
         <Link prefetch={false} href="/learn/journey" className={link}>← My discipleship journey</Link>
-        <Link prefetch={false} href={period === "week" ? `/learn/reflections?guide=${guide.slug}${start ? "&start=" + start : ""}` : "/learn/reflections"} className={link}>Weekly guide questions →</Link>
+        <Link prefetch={false} href={period === "week" ? weeklyReflectionPath(guide.slug, start) : "/learn/reflections"} className={link}>Weekly guide questions →</Link>
       </nav>
       <h1 className="ga-display text-4xl leading-tight text-[var(--cream)] @xl:text-6xl">{title}</h1>
       <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">A new theme begins {period === "week" ? "each Monday" : "on the first of each month"}. Choose a date to look back, or pick a theme for any time.</p>
@@ -92,7 +93,11 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
           <p className="mt-2 font-serif text-xl leading-8">{reading.prayer}</p>
           <FaithInAction reading={reading.slug} />
         </section>
-        <ReflectionNotes key={href} guide={{ ...guide, returnUrl: absoluteUrl(href) }} />
+        <div className="min-w-0">
+          <ReflectionNotes key={href} guide={{ ...guide, returnUrl: absoluteUrl(href) }} />
+          <ReviewReminder key={period} kind={period} origin={siteUrl} />
+          <Link className={link + " mt-2"} prefetch={false} href={{ pathname: "/learn/plan" }}>Try a seven-day plan →</Link>
+        </div>
       </div>
     </article>
   </AppShell>;

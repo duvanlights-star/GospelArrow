@@ -150,6 +150,8 @@ function SessionReader({ group, number, current }: Selection) {
             <Link className={link} href={planHref(plan, day)}>Read the related devotional →</Link>
           </div>
           <nav aria-label="Previous and next sessions" className="mt-5 flex flex-wrap items-center justify-between gap-x-5 border-t border-white/10 pt-3">
+            <Link className={link} href="/today">My Day with God</Link>
+            <Link className={link} href="/learn/journey">My journey</Link>
             {number > 1 && <Link className={link} rel="prev" href={{ ...studyHref(group.slug, number - 1), hash: "study-session" }}>← Previous session</Link>}
             {number < group.sessions.length ? (
               <Link className={`${link} ml-auto`} rel="next" href={{ ...studyHref(group.slug, number + 1), hash: "study-session" }}>Next session →</Link>

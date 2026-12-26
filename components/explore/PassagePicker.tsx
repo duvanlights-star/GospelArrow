@@ -3,7 +3,7 @@
 import Form from "next/form";
 import { useState } from "react";
 import type { catalogue } from "@/lib/explore/library";
-import { useGuideLanguage } from "./GuideLanguages";
+import { useGuideLanguage } from "@/components/study/StudyLanguage";
 
 export function PassagePicker({ options, current }: { options: typeof catalogue; current: string }) {
   const [filter, setFilter] = useState("");

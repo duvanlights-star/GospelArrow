@@ -95,6 +95,7 @@ async function LearnContent({ activeSection, lessonSlug, plan, day, quiz, challe
 
 const resources = [
   ["/learn/journey", "My discipleship journey"],
+  ["/learn/plan", "My seven-day plan"],
   ["/learn/review", "Spiritual growth review"],
   ["/learn/week", "This week’s guide"],
   ["/learn/reflections", "Weekly reflections"],

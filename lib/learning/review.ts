@@ -10,6 +10,10 @@ function reviewPath(period: Period, theme: string, start?: string) {
   return `/learn/review?period=${period}&theme=${theme}${start ? "&start=" + start : ""}` as const;
 }
 
+export function weeklyReflectionPath(slug: string, start?: string) {
+  return `/learn/reflections?guide=${slug}${start ? "&start=" + start : ""}` as const;
+}
+
 function periodLabel(period: Period, start?: string) {
   const month = period === "month";
   if (!start) return month ? "Undated monthly review" : "Undated weekly review";
@@ -20,7 +24,7 @@ function periodLabel(period: Period, start?: string) {
 
 // A date belongs to a specific turn in the public schedule. A theme alone
 // carries no date, even if it happens to be the current week's reading.
-function scheduled(period: Period, slug: string, start: Param, now: Date) {
+export function isReviewStart(period: Period, slug: string, start: Param, now: Date): start is string {
   if (typeof start !== "string" || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(start)) return false;
   const date = new Date(start + "T00:00:00Z");
   if (!Number.isFinite(date.getTime()) || date > now || date.toISOString().slice(0, 10) !== start) return false;
@@ -59,7 +63,7 @@ export function growthReview(value: Param, now: Date, readings: Devotion[], them
     const start = date.toISOString().slice(0, 10);
     return { slug: topic.slug, title: topic.title, start, label: periodLabel(period, start), href: reviewPath(period, topic.slug, start) };
   });
-  const dated = chosen && scheduled(period, slug, start, now) && typeof start === "string" ? start : undefined;
+  const dated = chosen && isReviewStart(period, slug, start, now) ? start : undefined;
   const selectedStart = chosen ? dated : themes[0].start;
   const guide = {
     title, slug, passage: reading.passage, prayer: reading.prayer, prompts,

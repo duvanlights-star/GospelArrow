@@ -1142,7 +1142,8 @@ test("phase14 every weekly guide has a matching reflection page with three priva
   for (const week of weeks) {
     const path = "/learn/reflections?guide=" + week.slug;
     const guide = await courseHtml("/learn/week?guide=" + week.slug);
-    assert.ok(guide.includes('href="' + path + '"'));
+    const date = guide.match(/<time[^>]*datetime="(\d{4}-\d{2}-\d{2})"[^>]*>\s*(?:<span[^>]*>[^<]+<\/span>)?Week of /i)?.[1];
+    assert.ok(guide.includes('href="' + path + (date ? "&start=" + date : "") + '"'), week.slug);
     const html = await courseHtml(path + "&notes=private-example");
     const { passage } = devotions.find(entry => entry.slug === week.devotion);
     for (const text of [week.title, week.prayer, passage, ...studyText[passage].map(line => line.text), "Download blank reflection (TXT)"]) {
@@ -1335,10 +1336,10 @@ test("phase17 every translated check can be reached from a language link with th
   assert.ok(invalid.includes("Check your understanding") && !invalid.includes("undefined.txt"));
 });
 
-test("phase17 overlapping passages, pastoral alternatives and six cross-Testament connections", async () => {
+test("overlapping passages, pastoral alternatives and cross-Testament connections", async () => {
   const page = await courseHtml("/explore?passage=john-20-1-18&verse=john-20-16");
   assert.ok(page.includes('href="/explore?passage=john-20-11-18&verse=john-20-16"'));
-  for (const [verse, alternative] of [["genesis-39-12", "genesis-39-21"], ["matthew-18-6", "matthew-18-5"]]) {
+  for (const [verse, alternative] of [["genesis-39-12", "genesis-39-21"], ["matthew-18-6", "matthew-18-5"], ["matthew-5-43", "matthew-5-44"]]) {
     const html = await courseHtml("/learn/memorise?verse=" + verse);
     assert.ok(html.includes("Before you practise") && html.includes("/learn/memorise?verse=" + alternative + "&passage="));
   }
@@ -1350,4 +1351,16 @@ test("phase17 overlapping passages, pastoral alternatives and six cross-Testamen
     ]);
     assert.ok(left.includes(path) && right.includes(path) && desk.includes(pair.context) && desk.includes(pair.question), pair.title);
   }
+});
+
+test("phase18 seven-day plans, reflections, group returns and French edition notes", async () => {
+  const [plan, today, journey, review, group, french] = await Promise.all([
+    "/learn/plan?notes=private-example", "/today", "/learn/journey", "/learn/review?period=month",
+    "/community/studies?group=psalms&session=2", "/explore?passage=psalm-13-1-6&lang=fr",
+  ].map(courseHtml));
+  for (const text of ["My seven-day plan", "Explore the Gospel", "Learn to pray", "Find hope", "Serve others"]) assert.ok(plan.includes(text), text);
+  assert.ok(!plan.includes("private-example"));
+  for (const page of [today, journey, review]) assert.ok(page.includes('href="/learn/plan"'));
+  for (const href of ["/today", "/learn/journey"]) assert.ok(group.includes('href="' + href + '"'));
+  assert.ok(textDownloads(french).some(text => text.includes("WEB v. 5 · LSG v. 6")));
 });

@@ -37,7 +37,7 @@ test("all 62 guided passages have five additional guides with distinct questions
     "./prompts": await moduleUrl("../lib/explore/prompts.ts"),
   });
   const { studies } = await loadModule("../lib/explore/checks.ts");
-  const { careNotes } = await loadModule("../lib/explore/care.ts");
+  const { careNotes, translatedCare } = await loadModule("../lib/explore/care.ts");
   const questions = new Set();
   const reflections = new Set();
   const volumeCodes = { Philippians: "PHP", Genesis: "GEN", "1 Corinthians": "1CO", Romans: "ROM" };
@@ -57,6 +57,7 @@ test("all 62 guided passages have five additional guides with distinct questions
       if (bookCode) assert.ok(edition.url.includes("/" + bookCode + "." + range + "."), passage);
       assert.equal(Boolean(note), Boolean(careNotes[passage]));
       assert.ok(!note || note !== careNotes[passage]);
+      assert.equal(note, translatedCare(passage, locale), passage + " " + locale);
       if (locale === "ar") {
         assert.match(question, /[ء-ي]/u);
         assert.match(reflection, /[ء-ي]/u);
@@ -173,7 +174,16 @@ test("all 310 translated checks retain the English answer order and cite the mat
       const verse = locale === "ar"
         ? String(source.evidence).replace(/\d/g, n => "٠١٢٣٤٥٦٧٨٩"[Number(n)])
         : String(source.evidence);
-      assert.deepEqual(explanation.match(/[0-9٠-٩]+/gu), [verse], label);
+      if (passage === "Psalm 13:1–6" && locale === "fr") {
+        // The WEB verse stays selected on the page. The linked LSG edition
+        // numbers the heading separately and combines the final lines.
+        assert.equal(verse, "5");
+        assert.match(web[passage].find(line => line.number === verse).text, /trust in your loving kindness/);
+        assert.match(explanation, /WEB v\. 5 · LSG v\. 6/);
+        assert.deepEqual(explanation.match(/[0-9]+/g), ["5", "6"]);
+      } else {
+        assert.deepEqual(explanation.match(/[0-9٠-٩]+/gu), [verse], label);
+      }
       assert.ok(explanation.length > 30 && explanation !== source.explanation, label);
       questions.add(question);
     }

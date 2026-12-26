@@ -6,7 +6,8 @@ import { WeeklyPractice } from "@/components/learning/DailyPractice";
 import { ContinueStudy, GuidedJourneys } from "@/components/learning/GuidedJourneys";
 import { ResumeCourse } from "@/components/courses/ResumeCourse";
 import { WeekLandscape } from "@/components/learn/WeekLandscape";
-import { groupStudies, guidedJourneys, outsidePaths, readingList, tracks } from "@/lib/learning/overview";
+import { groupStudies, guidedJourneys, outsidePaths, planDays, readingList, tracks } from "@/lib/learning/overview";
+import { PlanLink } from "@/components/learning/PlanLink";
 import { references } from "@/lib/memory/selection";
 import { weekSelection } from "@/lib/learn/weeks";
 
@@ -36,6 +37,7 @@ export default async function JourneyPage() {
       </header>
       <div className="mt-3 grid items-start gap-7 @lg:mt-6 @4xl:grid-cols-[minmax(0,1.35fr)_minmax(16rem,1fr)]">
         <Journey tracks={tracks} readings={readingList} outside={outsidePaths}>
+          <PlanLink plans={planDays} />
           <ContinueStudy paths={groupStudies} />
           <ResumeCourse />
         </Journey>

@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { DraftGuard } from "./DraftGuard";
-import { reflectionText, promptLabels, type ReflectionGuide } from "@/lib/learning/reflections";
+import { monthlyPause, reflectionText, promptLabels, stepChoices, type ReflectionGuide, type ReviewExtras } from "@/lib/learning/reflections";
 
 const button = "inline-flex min-h-11 items-center justify-center rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-[var(--cream)] hover:bg-white/10 disabled:opacity-50";
 
@@ -10,6 +10,9 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
   const blank = () => guide.prompts.map(() => "");
   const [notes, setNotes] = useState<string[]>(blank);
   const [previousStep, setPreviousStep] = useState("");
+  const [extra, setExtra] = useState<ReviewExtras>({});
+  const [monthlyOpen, setMonthlyOpen] = useState(false);
+  const choice = stepChoices.find(item => item.id === extra.choice);
   const stages = promptLabels(guide);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState(false);
@@ -19,12 +22,17 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
   const nextStep = useRef<HTMLTextAreaElement>(null);
   const { review } = guide;
   const last = guide.prompts.length - 1;
-  const filled = previousStep.length > 0 || notes.some(value => value.length > 0);
+  const filled = !!previousStep || notes.some(Boolean) || Object.values(extra).some(Boolean);
   const canSuggest = !notes[last];
 
   function edited() {
     setCleared(false);
     setConfirm(false);
+  }
+
+  function updateExtra(field: keyof ReviewExtras, value: string) {
+    setExtra(previous => ({ ...previous, [field]: value }));
+    edited();
   }
 
   function fillStep(text: string) {
@@ -42,6 +50,8 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
   function clear() {
     setNotes(blank());
     setPreviousStep("");
+    setExtra({});
+    setMonthlyOpen(false);
     setError(false);
     setConfirm(false);
   }
@@ -49,7 +59,7 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
   function download() {
     setError(false);
     try {
-      const file = new Blob(["\uFEFF", reflectionText(guide, notes, previousStep)], { type: "text/plain;charset=utf-8" });
+      const file = new Blob(["\uFEFF", reflectionText(guide, notes, previousStep, extra)], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(file);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -83,15 +93,27 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
         <details className="border-t border-white/10">
           <summary className="min-h-11 cursor-pointer py-3 font-bold text-[var(--teal)]">Carry a step forward</summary>
           <label htmlFor="earlier-step" className="block font-semibold">A step from an earlier review</label>
-          <p id="step-help" className="mt-1 text-[var(--text-secondary)]">Type a step you remember or paste it from your own copy. Keep it, adapt it or let it go. It will be included in any copy you download.</p>
+          <p id="step-help" className="mt-1 text-[var(--text-secondary)]">Type a step you remember or paste it from your own copy. Only a text file you download will include these answers.</p>
           <input type="text" id="earlier-step" aria-describedby="step-help notes-help" maxLength={2400}
             autoComplete="off" autoCorrect="off" spellCheck={false} value={previousStep}
             onChange={event => { setPreviousStep(event.target.value); edited(); }}
             className="ga-control my-3 min-h-11 w-full rounded-xl px-3 text-base" />
-          <button type="button" className={button} disabled={!canSuggest || !previousStep.trim()}
-            onClick={() => fillStep(previousStep)}>Use as my next step</button>
+          <label className="block font-semibold" htmlFor="step-choice">How did it go?</label>
+          <select id="step-choice" autoComplete="off" className="ga-control mt-2 min-h-11 w-full rounded-xl px-3 text-base"
+            value={extra.choice ?? ""} onChange={event => updateExtra("choice", event.target.value)}>
+            <option value="">Choose if you like</option>
+            {stepChoices.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+          </select>
+          <p className="mt-2 text-[var(--teal)]" id="step-prompt" role="status">{choice?.prompt}</p>
+          <label className="mt-2 block font-semibold" htmlFor="step-outcome">What I noticed</label>
+          <input type="text" id="step-outcome" aria-describedby="step-prompt notes-help" maxLength={2400}
+            autoComplete="off" autoCorrect="off" spellCheck={false} value={extra.outcome ?? ""}
+            onChange={event => updateExtra("outcome", event.target.value)}
+            className="ga-control my-3 min-h-11 w-full rounded-xl px-3 text-base" />
+          {choice?.id !== "release" && <button type="button" className={button} disabled={!canSuggest || !previousStep.trim()}
+            onClick={() => fillStep(previousStep)}>Use as my next step</button>}
         </details>
-        <p className="text-[var(--text-secondary)]">{canSuggest ? "Either option fills the empty box below. You can edit it." : "Your next step is below. Edit it directly or empty the box to use a suggestion."}</p>
+        <p className="text-[var(--text-secondary)]">{canSuggest ? "You can write your own step below, edit a suggestion or leave it blank." : "Your next step is below. Edit it directly or empty the box to use a suggestion."}</p>
       </div>}
       <textarea className="ga-control mt-3 block w-full resize-y rounded-xl p-3 text-base leading-7" id={"reflection-" + index}
         ref={index === last ? nextStep : undefined}
@@ -104,6 +126,24 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
       {review && index === last && <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
         <strong className="block text-[var(--teal)]">When you come back</strong>{review.followUp}
       </p>}
+      {review?.period === "month" && index === 1 && <div className="mt-3 rounded-2xl border border-white/15 px-4">
+        <button type="button" aria-expanded={monthlyOpen} aria-controls="monthly-pause" onClick={() => setMonthlyOpen(!monthlyOpen)}
+          className="flex min-h-12 w-full items-center justify-between gap-3 text-start text-sm font-bold text-[var(--teal)]">
+          Prayer and gratitude · Optional <span aria-hidden="true">{monthlyOpen ? "−" : "+"}</span>
+        </button>
+        {!monthlyOpen && (extra.prayer || extra.gratitude) && <p className="pb-3 text-sm text-[var(--text-secondary)]">Your answers are included in the text download.</p>}
+        <div id="monthly-pause" hidden={!monthlyOpen}>
+          {monthlyOpen && monthlyPause.map(item => <div key={item.field} className="mb-4">
+            <label htmlFor={"monthly-" + item.field} className="block text-sm leading-6">
+              <span className="mb-1 block font-bold text-[var(--cream)]">{item.label}</span>{item.question}
+            </label>
+            <textarea id={"monthly-" + item.field} aria-describedby="notes-help" rows={3} maxLength={2400}
+              autoComplete="off" autoCorrect="off" spellCheck={false} value={extra[item.field] ?? ""}
+              onChange={event => updateExtra(item.field, event.target.value)}
+              className="ga-control mt-2 block w-full resize-y rounded-xl p-3 text-base leading-7" />
+          </div>)}
+        </div>
+      </div>}
     </div>)}
     <p className="mt-5 text-sm leading-6 text-[var(--text-secondary)]">The text file includes all the questions and any notes you wrote. Anyone with access to the file can read it.</p>
     <div className="mt-3 flex flex-wrap items-center gap-3">

@@ -3,12 +3,13 @@ import { AppShell } from "@/components/layout/AppShell";
 import { FaithInAction } from "@/components/learning/FaithInAction";
 import { passageKey } from "@/lib/study/pairs";
 import { ReflectionNotes } from "@/components/learning/ReflectionNotes";
+import { ReviewReminder } from "@/components/learning/ReviewReminder";
 import { weeks } from "@/lib/learn/weeks";
 import { devotions } from "@/lib/learn/devotions";
 import { getPassage } from "@/lib/learn/readings";
 import { promptsFor } from "@/lib/learning/reflections";
-import { growthReview } from "@/lib/learning/review";
-import { absoluteUrl } from "@/lib/seo";
+import { growthReview, weeklyReflectionPath } from "@/lib/learning/review";
+import { absoluteUrl, siteUrl } from "@/lib/seo";
 
 const title = "Weekly reflections";
 const description = "Pause with Scripture, bring the past week to God and choose one small step for the week ahead.";
@@ -24,7 +25,7 @@ export default async function Reflections({ searchParams }: { searchParams: Prom
   const week = weeks.find(item => item.slug === guide.slug)!;
   const lines = getPassage(passage)!;
   const { slug, title: topic, prayer } = week;
-  const returnUrl = absoluteUrl(`/learn/reflections?guide=${slug}${start ? "&start=" + start : ""}`);
+  const returnUrl = absoluteUrl(weeklyReflectionPath(slug, start));
   return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Prayer and reflection" }}>
     <article className="@container mx-auto max-w-[68rem] [overflow-wrap:anywhere]">
       <header className="mb-6">
@@ -51,14 +52,18 @@ export default async function Reflections({ searchParams }: { searchParams: Prom
           <h3 className="font-bold text-[var(--accent-hover)]">A prayer for the week</h3>
           <p className="mt-2 leading-7">{prayer}</p>
           <div className="mt-3 flex flex-wrap gap-x-4">
-            <Link prefetch={false} className={link} href={`/learn/week?guide=${slug}`}>Weekly guide</Link>
+            <Link prefetch={false} className={link} href={`/learn/week?guide=${slug}${start ? "&start=" + start : ""}`}>Weekly guide</Link>
             <Link prefetch={false} className={link} href={`/explore?passage=${passageKey(passage)}`}>Explore {passage}</Link>
             <Link prefetch={false} className={link} href="/learn/week#guides">Choose another guide</Link>
             <Link prefetch={false} className={link} href={href}>Spiritual growth review</Link>
           </div>
           <FaithInAction reading={week.devotion} />
         </section>
-        <ReflectionNotes key={href} guide={{ slug, title: topic, passage, prompts: promptsFor(slug), prayer, returnUrl, weekLabel: start ? label : "Undated" }} />
+        <div className="min-w-0">
+          <ReflectionNotes key={href} guide={{ slug, title: topic, passage, prompts: promptsFor(slug), prayer, returnUrl, weekLabel: start ? label : "Undated" }} />
+          <ReviewReminder kind="reflection" origin={siteUrl} />
+          <Link className={link + " mt-2"} prefetch={false} href={{ pathname: "/learn/plan" }}>Try a seven-day plan →</Link>
+        </div>
       </div>
     </article>
   </AppShell>;

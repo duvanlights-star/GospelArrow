@@ -1,9 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useSyncExternalStore } from "react";
-import { RememberLanguage } from "@/components/courses/RememberLanguage";
-import { studyLanguage } from "@/lib/courses/study-language";
-import { isLanguage, type GuideLanguage } from "@/lib/gospel/languages";
+import { StudyLanguagePicker, useGuideLanguage } from "@/components/study/StudyLanguage";
 import { Listen } from "@/components/gospel/Listen";
 import type { StudyLanguage } from "@/lib/explore/languages";
 import type { TranslatedCheck } from "@/lib/explore/translated-checks";
@@ -11,29 +8,10 @@ import { checkLabels } from "@/lib/explore/check-labels";
 import type { Reading } from "@/lib/study/readings";
 import { passageKey } from "@/lib/study/pairs";
 
-const LanguageChoice = createContext<[GuideLanguage, (language: string) => void] | null>(null);
-
-export function GuideLanguageProvider({ children, linked }: { children: React.ReactNode; linked?: GuideLanguage }) {
-  const active = useSyncExternalStore(studyLanguage.subscribe, studyLanguage.active, () => "en" as const);
-  const [override, setOverride] = useState(linked);
-  function choose(code: string) {
-    if (!isLanguage(code)) return;
-    setOverride(undefined);
-    studyLanguage.select(code);
-  }
-  return <LanguageChoice.Provider value={[override ?? active, choose]}>{children}</LanguageChoice.Provider>;
-}
-
-export function useGuideLanguage() {
-  const choice = useContext(LanguageChoice);
-  if (!choice) throw new Error("Missing Explorer language provider");
-  return choice;
-}
-
 export function GuideLanguages({ guides, reading, verseUrl, answer }: {
   guides: (StudyLanguage & { check: TranslatedCheck })[]; reading: Reading; verseUrl: string; answer: number;
 }) {
-  const [language, setLanguage] = useGuideLanguage();
+  const [language] = useGuideLanguage();
   const guide = guides.find(item => item.locale === language);
   const text = guide && [guide.reference, ...(guide.note ? [guide.note] : []), guide.question, guide.reflection];
   const file = guide && text && [
@@ -48,23 +26,7 @@ export function GuideLanguages({ guides, reading, verseUrl, answer }: {
   ].join("\r\n\r\n");
 
   return <section aria-label="Study languages" id="study-languages" className="mt-4 max-w-3xl scroll-mt-24">
-    <label className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-bold text-[var(--teal)]">
-      Study questions
-      <select className="ga-control min-h-11 min-w-0 max-w-full rounded-xl px-3 text-base text-[var(--cream)]"
-        lang={guide?.locale ?? "en"} dir={guide?.dir ?? "ltr"}
-        value={language} onChange={event => {
-          const next = event.target.value;
-          if (!isLanguage(next)) return;
-          setLanguage(next);
-          const link = new URL(verseUrl);
-          if (next !== "en") link.searchParams.set("lang", next);
-          window.history.replaceState(null, "", link.pathname + link.search);
-        }}>
-        <option value="en">English</option>
-        {guides.map(item => <option key={item.locale} value={item.locale} dir={item.dir} lang={item.locale}>{item.name}</option>)}
-      </select>
-    </label>
-    <RememberLanguage key={language} locale={language} />
+    <StudyLanguagePicker path={new URL(verseUrl).pathname + new URL(verseUrl).search} questions />
     <p role="status" aria-atomic="true" className="sr-only" lang={guide?.locale ?? "en"} dir={guide?.dir ?? "ltr"}>
       {guide ? guide.heading + " · " + guide.reference : ""}
     </p>

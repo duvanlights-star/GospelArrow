@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { StudyDesk } from "@/components/study/StudyDesk";
+import { StudyIntro } from "@/components/study/StudyGuide";
+import { GuideLanguageProvider } from "@/components/study/StudyLanguage";
+import { localeIds } from "@/lib/gospel/languages";
+import { connectionFor } from "@/lib/study/connections";
+import { connections } from "@/lib/study/pairs";
+import { comparisonVerse, linkedLanguage } from "@/lib/study/navigation";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
 import { studyStart, type CompareQuery } from "@/lib/study/readings";
 
@@ -10,15 +16,28 @@ const url = absoluteUrl("/study-tools");
 export const metadata = { title, description, alternates: { canonical: url },
   openGraph: { title, description, url }, twitter: { title, description, card: "summary" } };
 
-export default async function StudyTools({ searchParams }: { searchParams: Promise<CompareQuery> }) {
-  const initial = studyStart(await searchParams);
+type Query = CompareQuery & { lang?: string | string[]; verse?: string | string[]; side?: string | string[] };
+
+export default async function StudyTools({ searchParams }: { searchParams: Promise<Query> }) {
+  const query = await searchParams;
+  const initial = studyStart(query);
+  const language = linkedLanguage(query.lang);
+  const focus = comparisonVerse(initial, query);
+  const { left, right } = initial;
+  const first = connectionFor(left.reference, right.reference);
+  const guides = {
+    titles: Object.fromEntries(connections.map(pair => [pair.title,
+      Object.fromEntries(localeIds.map(code => [code, connectionFor(pair.left, pair.right, code)?.title]))])),
+    first: first && { name: first.title, versions: Object.fromEntries(localeIds.map(code =>
+      [code, connectionFor(left.reference, right.reference, code)])) },
+  };
   return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Search, compare and reflect" }}>
+    <GuideLanguageProvider key={language ?? "default"} linked={language}>
     <article className="@container mx-auto max-w-[74rem] [overflow-wrap:anywhere]">
       <header className="mb-6 flex items-center justify-between gap-6">
         <div>
           <p className="font-bold text-[var(--teal)]">World English Bible</p>
-          <h1 className="ga-display mt-3 text-4xl leading-tight text-[var(--cream)] @xl:text-6xl">{title}</h1>
-          <p className="mt-3 max-w-2xl text-lg leading-8 text-[var(--text-secondary)]">Follow a word across readings. Compare the speakers, the people they address and the response they invite.</p>
+          <StudyIntro />
         </div>
         <svg aria-hidden="true" viewBox="0 0 240 160" className="hidden w-1/4 max-w-56 shrink-0 @2xl:block">
           <circle cx="115" cy="79" r="72" fill="#28443e" />
@@ -35,14 +54,13 @@ export default async function StudyTools({ searchParams }: { searchParams: Promi
           <path fill="#ffe4a6" d="M57 9l3 13 12 3-12 3-3 13-3-13-12-3 12-3z"/>
         </svg>
       </header>
-      <StudyDesk initial={initial} key={JSON.stringify([initial.left.reference, initial.right.reference, initial.invalid])} origin={siteUrl} />
+      <StudyDesk initial={initial} focus={focus} guides={guides}
+        key={JSON.stringify([initial.left.reference, initial.right.reference, initial.invalid, focus])} origin={siteUrl} />
       <nav className="mt-7 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4" aria-label="More ways to study">
-        <Link href="/explore" prefetch={false}>Scripture explorer</Link>
-        <Link href="/learn/memorise" prefetch={false}>Memorise Scripture</Link>
-        <Link href="/courses" prefetch={false}>Deeper Bible courses</Link>
         <Link href="/family" prefetch={false}>Family Bible time</Link>
         <Link href="/churches/leadership" prefetch={false}>Church leadership development</Link>
       </nav>
     </article>
+    </GuideLanguageProvider>
   </AppShell>;
 }

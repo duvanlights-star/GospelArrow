@@ -6,9 +6,11 @@ import { loadModule, moduleUrl } from "./load-module.mjs";
 const data = await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8");
 const source = JSON.parse(data);
 const pairsModule = await moduleUrl("../lib/study/pairs.ts");
-const { pairs, studyPairs, testamentPairs, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
+const { pairs, studyPairs, testamentPairs, connections, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
+const { connectionFor } = await loadModule("../lib/study/connections.ts", { "./pairs": pairsModule });
+const { localeIds } = await loadModule("../lib/gospel/languages.ts");
 const care = await moduleUrl("../lib/explore/care.ts");
-const { careNotes, careForVerse } = await import(care);
+const { careNotes, careForVerse, translatedCare } = await import(care);
 const { studySheet } = await loadModule("../lib/study/sheet.ts", { "@/lib/explore/care": care });
 const { books, library, concordance, compareSelection, matchPattern, searchVerses, studyStart } =
   await loadModule("../lib/study/readings.ts", {
@@ -78,14 +80,98 @@ test("numbered books stay separate even for identical chapter and verse numbers"
   assert.equal(refs("2 Samuel 11:27").length, 1);
 });
 
-test("six additional Old and New Testament comparisons connect twelve distinct guided studies", async () => {
+test("twelve additional and two course comparisons connect twenty-eight distinct guided studies", async () => {
   const { studies } = await loadModule("../lib/explore/checks.ts");
-  assert.equal(testamentPairs.length, 6);
-  assert.equal(new Set(studyPairs.map(pair => pair.title)).size, 18);
-  assert.equal(new Set(testamentPairs.flatMap(p => [p.left, p.right])).size, 12);
-  for (const { left, right, question, context } of testamentPairs) {
+  assert.equal(testamentPairs.length, 12);
+  assert.equal(new Set(studyPairs.map(pair => pair.title)).size, 24);
+  assert.equal(connections.length, 14);
+  assert.equal(new Set(connections.flatMap(p => [p.left, p.right])).size, 28);
+  for (const pair of connections) {
+    const { left, right, question, context } = pair;
+    assert.ok(studyPairs.includes(pair));
     assert.ok(studies[left] && studies[right]);
     assert.ok(question.includes("?") && context.length > 80);
+  }
+});
+
+test("each comparison keeps its own WEB setting and all six guides when the readings swap sides", () => {
+  const cues = {
+    "Leviticus 19:15–18": ["favoritism to the great", "gold ring"],
+    "Psalm 13:1–6": ["How long", "Spirit himself makes intercession"],
+    "Isaiah 58:6–10": ["every yoke", "world’s goods"],
+    "Deuteronomy 6:4–9": ["teach them diligently", "Samaritan"],
+    "Proverbs 15:1–4": ["wrath", "mirror"],
+    "Genesis 9:8–17": ["rainbow", "every tear"],
+    "Psalm 23:1–6": ["my shepherd", "Feed my sheep"],
+    "Exodus 3:1–12": ["heard their cry", "Bartimaeus"],
+    "Micah 6:6–8": ["humbly", "four times"],
+    "Ruth 1:1–18": ["Orpah", "Jesus wept"],
+    "Psalm 119:9–16": ["my lips", "Jesus’ feet"],
+    "Genesis 15:1–6": ["stars", "Holy Spirit"],
+    "Genesis 12:1–9": ["families of the earth", "all nations"],
+    "Genesis 21:1–7": ["laugh with me", "Weep with those"],
+  };
+  assert.deepEqual(Object.keys(cues).sort(), connections.map(pair => pair.left).sort());
+  const prompts = new Set();
+  for (const { left, right, title, context, question } of connections) {
+    for (const [i, passage] of [left, right].entries()) {
+      assert.ok(source[passage].some(line => line.text.toLowerCase().includes(cues[left][i].toLowerCase())), passage);
+    }
+    const english = connectionFor(left, right);
+    assert.equal(english.title, title);
+    assert.equal(english.question, question);
+    assert.equal(english.context, context);
+    for (const locale of localeIds) {
+      const guide = connectionFor(left, right, locale);
+      assert.deepEqual(guide, connectionFor(right, left, locale));
+      for (const key of ["title", "context", "question", "interpretation", "family", "group"]) {
+        const text = guide[key];
+        const label = left + " " + locale + " " + key;
+        assert.ok(text && text.trim() === text, label);
+        assert.doesNotMatch(text, /[<>*]|https?:/u, label);
+        if (locale !== "en") assert.notEqual(text, english[key], label);
+        if (locale === "ar") assert.match(text, /[ء-ي]/u, label);
+        if (["question", "family", "group"].includes(key)) {
+          assert.match(text, locale === "ar" ? /؟$/u : /\?$/u, label);
+          assert.ok(!prompts.has(text), label);
+          prompts.add(text);
+        }
+      }
+    }
+  }
+  assert.equal(connectionFor("Psalm 13:1–6", "James 2:1–5"), undefined);
+  assert.equal(connectionFor("constructor", "Romans 8:26–27"), undefined);
+  assert.equal(connectionFor(pairs[0].left, pairs[0].right), undefined);
+});
+
+test("the questions distinguish the law’s powerful party from clothing, and our uncertainty from the Spirit’s groans", () => {
+  const judgement = connectionFor("Leviticus 19:15–18", "James 2:1–5");
+  assert.match(judgement.interpretation, /poor or the powerful/);
+  assert.match(judgement.interpretation, /fine clothes/);
+  const prayer = connectionFor("Psalm 13:1–6", "Romans 8:26–27");
+  assert.match(prayer.interpretation, /unsure how to pray/);
+  assert.match(prayer.interpretation, /groans to the Spirit/);
+});
+
+test("care notes stay with each verse in all six languages, including the saying Jesus rejects in Matthew 5", () => {
+  assert.match(source["Matthew 5:43–48"][0].text, /heard.*hate your enemy/);
+  assert.match(source["Matthew 5:43–48"][1].text, /love your enemies/);
+  assert.match(careForVerse("Matthew 5:43"), /rejects.*hate.*44.*love.*danger/);
+  assert.equal(careForVerse("Matthew 5:44"), careForVerse("Matthew 5:43"));
+  assert.equal(careForVerse("Matthew 5:42"), undefined);
+  assert.equal(translatedCare("__proto__", "es"), undefined);
+  for (const passage of Object.keys(careNotes)) {
+    const translations = new Set();
+    const reading = library.find(row => row.reference === passage);
+    for (const locale of localeIds) {
+      const guide = translatedCare(passage, locale);
+      assert.ok(guide && guide.trim() === guide, passage + " " + locale);
+      if (locale === "ar") assert.match(guide, /[ء-ي]/u);
+      if (passage === "Matthew 5:43–48") assert.match(guide, locale === "ar" ? /٤٣.*٤٤/u : /43.*44/);
+      for (const verse of reading.verses) assert.equal(careForVerse(verse.reference, locale), guide);
+      translations.add(guide);
+    }
+    assert.equal(translations.size, localeIds.length);
   }
 });
 

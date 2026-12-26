@@ -9,7 +9,7 @@ const devotions = await moduleUrl("../lib/learn/devotions.ts");
 const { readingPlans } = await import(devotions);
 const focus = await moduleUrl("../lib/learn/guidance.ts");
 const { readingFocuses } = await import(focus);
-const { paths } = await loadModule("../lib/learning/paths.ts", {
+const { paths, sevenDayPlans } = await loadModule("../lib/learning/paths.ts", {
   "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
   "@/lib/learn/guidance": focus,
   "@/lib/learn/devotions": devotions,
@@ -17,7 +17,46 @@ const { paths } = await loadModule("../lib/learning/paths.ts", {
     "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + data).toString("base64"),
   }),
 });
-const { progress, planText, parsePreferences, settings } = await loadModule("../lib/learning/plan.ts");
+const { progress, planText, parsePreferences, settings, planProgress } = await loadModule("../lib/learning/plan.ts");
+
+test("the four seven-day plans preserve reading IDs and add a distinct closing study, prayer and review", () => {
+  const follow = readingPlans.find(plan => plan.slug === "follow-jesus");
+  assert.deepEqual(sevenDayPlans.map(plan => plan.id), readingFocuses.map(item => item.id));
+  const allIds = new Set();
+  for (const [index, plan] of sevenDayPlans.entries()) {
+    assert.equal(plan.sessions.length, 7);
+    assert.match(plan.review, /\?/);
+    assert.deepEqual(plan.sessions.slice(0, 6).map(item => item.id), paths[index].sessions.map(item => item.id));
+    for (const session of plan.sessions) {
+      const source = follow.days[session.day - 1];
+      assert.equal(session.id, "devotion:" + source.slug);
+      assert.deepEqual(session.lines, web[source.passage]);
+      assert.ok(web[session.companion]?.length);
+      assert.equal(session.prayer, source.prayer);
+      assert.equal(session.reflection, source.reflection);
+      assert.equal(session.action, source.action);
+      assert.match(session.question, /\?/);
+      allIds.add(session.id);
+    }
+  }
+  assert.equal(allIds.size, 28);
+});
+
+test("seven-day plans resume the first gap and reopen undone readings for all 512 progress combinations", () => {
+  for (const plan of sevenDayPlans) {
+    const ids = plan.sessions.map(item => item.id);
+    for (let mask = 0; mask < 128; mask++) {
+      const completed = ids.filter((_, i) => mask & (1 << i));
+      const progress = planProgress(ids, [...completed, ...completed, "unrelated"]);
+      assert.equal(progress.done, completed.length);
+      assert.equal(progress.next, ids.findIndex(id => !completed.includes(id)));
+      assert.deepEqual(progress.marks, ids.map(id => completed.includes(id)));
+      if (completed.length) {
+        assert.equal(planProgress(ids, completed.slice(1)).done, completed.length - 1);
+      }
+    }
+  }
+});
 
 test("six unique sessions per library focus preserve all 24 WEB verses and plan destinations", () => {
   const follow = readingPlans.find(plan => plan.slug === "follow-jesus");

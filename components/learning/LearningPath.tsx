@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
 import { recommend } from "@/lib/learning/dashboard";
 import { pathPreview } from "@/lib/learning/preview";
 import { type Path } from "@/lib/learning/paths";
-import { defaults, parsePreferences, planText, preferenceKey, progress, settings, type Preferences } from "@/lib/learning/plan";
+import { defaults, parsePreferences, planText, preferenceKey, progress, readPace, settings, subscribeToPace, type Preferences } from "@/lib/learning/plan";
 import { comparisonPath, passageKey } from "@/lib/study/pairs";
 
 const field = "ga-control mt-2 block min-h-12 w-full min-w-0 max-w-full rounded-xl px-3 text-base";
@@ -15,22 +15,9 @@ const link = "inline-flex min-h-11 items-center gap-2 font-semibold text-[var(--
 const action = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[var(--accent-hover)] px-4 py-2 text-sm font-bold text-[#201e0e] hover:bg-[var(--cream)] disabled:opacity-60";
 const secondary = "min-h-11 rounded-xl border border-white/20 px-3 text-sm font-semibold text-[var(--cream)] hover:bg-white/5 disabled:opacity-60";
 
-function subscribe(refresh: () => void) {
-  window.addEventListener("storage", refresh);
-  window.addEventListener(preferenceKey, refresh);
-  return () => {
-    window.removeEventListener("storage", refresh);
-    window.removeEventListener(preferenceKey, refresh);
-  };
-}
-
-function snapshot() {
-  try { return window.localStorage.getItem(preferenceKey); } catch { return null; }
-}
-
 export function LearningPath({ paths, continueReading = false }: { paths: Path[]; continueReading?: boolean }) {
   const { state, ready, busy, setFocus } = useReading();
-  const raw = useSyncExternalStore(subscribe, snapshot, () => null);
+  const raw = useSyncExternalStore(subscribeToPace, readPace, () => null);
   const stored = parsePreferences(raw);
   const [notice, setNotice] = useState("");
   const preview = useSyncExternalStore(pathPreview.subscribe, pathPreview.read, () => null);
@@ -43,6 +30,27 @@ export function LearningPath({ paths, continueReading = false }: { paths: Path[]
   const path = paths.find(item => item.id === focus) ?? paths[0];
   const prefs = preview?.prefs ?? stored ?? defaults;
   const remembered = stored?.minutes === prefs.minutes && stored.setting === prefs.setting;
+  const destination = useRef<HTMLElement>(null);
+  const pending = useRef(continueReading);
+
+  // Keep the fragment target mounted while the account library resolves.
+  // Let a reader who has already moved elsewhere keep their position.
+  useEffect(() => {
+    if (!pending.current || location.hash !== "#path-name") return;
+    const cancel = () => { pending.current = false; };
+    const events = ["pointerdown", "keydown", "wheel", "touchstart"];
+    for (const event of events) window.addEventListener(event, cancel, { passive: true });
+    const frame = ready ? requestAnimationFrame(() => {
+      if (!pending.current || location.hash !== "#path-name") return;
+      pending.current = false;
+      destination.current?.focus({ preventScroll: true });
+      destination.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    }) : undefined;
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      for (const event of events) window.removeEventListener(event, cancel);
+    };
+  }, [ready]);
 
   function remember(clear: boolean) {
     try {
@@ -102,13 +110,17 @@ export function LearningPath({ paths, continueReading = false }: { paths: Path[]
         {(!resume || ready) && <ReadingStatus errorsOnly />}
       </div>
     </div>
-    {resume && !ready ? <section id="path-name" tabIndex={-1} className="mt-6 min-h-[65vh] scroll-mt-32">
-      <ReadingStatus announce />
-      <Link href="/learn/path" className={link}>Browse the learning paths</Link>
-    </section> : <Sessions key={path.id} path={path} prefs={prefs} picked={preview?.reading ?? suggested?.reading?.id} />}
+    <section ref={destination} id="path-name" tabIndex={-1} className="mt-6 scroll-mt-32"
+      aria-labelledby={resume && !ready ? undefined : "path-title"}>
+      {resume && !ready ? <div className="min-h-[65vh]">
+        <ReadingStatus announce />
+        <Link href="/learn/path" className={link}>Browse the learning paths</Link>
+      </div> : <Sessions key={path.id} path={path} prefs={prefs} picked={preview?.reading ?? suggested?.reading?.id} />}
+    </section>
     <nav aria-label="Practise together" className="mt-5 flex flex-wrap gap-x-6 text-sm">
       <Link prefetch={false} href="/today" className={link}>My Day with God</Link>
       <Link prefetch={false} href="/learn/journey" className={link}>My discipleship journey</Link>
+      <Link prefetch={false} href="/learn/plan" className={link}>My seven-day plan</Link>
       <Link prefetch={false} href="/learn/reflections" className={link}>Weekly reflections</Link>
       <Link prefetch={false} href="/learn/memorise" className={link}>Memorise Scripture</Link>
       <Link prefetch={false} href="/explore" className={link}>Scripture explorer</Link>
@@ -136,9 +148,9 @@ function Sessions({ path, prefs, picked }: { path: Path; prefs: Preferences; pic
     });
   }
 
-  return <section className="mt-6" aria-labelledby="path-name">
+  return <>
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 id="path-name" tabIndex={-1} className="ga-display scroll-mt-32 text-3xl text-[var(--cream)]">{path.label}</h2>
+      <h2 id="path-title" className="ga-display text-3xl text-[var(--cream)]">{path.label}</h2>
       <p role="status" className="text-sm font-bold text-[var(--teal)]">
         {ready && (next ? done + " of " + path.sessions.length + " complete" : "Path complete! Revisit a reading or choose another focus.")}
       </p>
@@ -209,5 +221,5 @@ function Sessions({ path, prefs, picked }: { path: Path; prefs: Preferences; pic
         <p className="text-sm text-[var(--text-secondary)]">Includes all six passages and activities without your progress.</p>
       </div>
     </div>
-  </section>;
+  </>;
 }

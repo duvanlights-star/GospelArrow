@@ -40,22 +40,54 @@ const sequences: Record<ReadingFocus, [slug: string, companion: string, compare:
   ],
 };
 
+function session([slug, companion, compare]: (typeof sequences)[ReadingFocus][number]) {
+  const day = devotions.findIndex(entry => entry.slug === slug) + 1;
+  const reading = devotions[day - 1];
+  const lines = reading && getPassage(reading.passage);
+  const excerpt = reading && devotionVerse(reading);
+  const question = discussionQuestions["devotion:" + slug];
+  if (!lines || !excerpt || !question || !getPassage(companion)) throw new Error("Missing path reading " + slug);
+  const { passage, title, action, verse } = reading;
+  return {
+    id: "devotion:" + slug, day, title, passage, lines, action, text: excerpt.text, reference: excerpt.verse, question, companion, compare,
+    verse: passage.split(":")[0] + ":" + verse,
+    note: careNotes[passage],
+  };
+}
+
 export const paths = readingFocuses.map(({ id, label }) => ({
-  id, label,
-  sessions: sequences[id].map(([slug, companion, compare]) => {
-    const day = devotions.findIndex(entry => entry.slug === slug) + 1;
-    const reading = devotions[day - 1];
-    const lines = reading && getPassage(reading.passage);
-    const excerpt = reading && devotionVerse(reading);
-    const question = discussionQuestions["devotion:" + slug];
-    if (!lines || !excerpt || !question || !getPassage(companion)) throw new Error("Missing path reading " + slug);
-    const { passage, title, action, verse } = reading;
-    return {
-      id: "devotion:" + slug, day, title, passage, lines, action, text: excerpt.text, reference: excerpt.verse, question, companion, compare,
-      verse: passage.split(":")[0] + ":" + verse,
-      note: careNotes[passage],
-    };
-  }),
+  id, label, sessions: sequences[id].map(session),
 }));
 
 export type Path = (typeof paths)[number];
+
+// Keep the six-reading paths and their completion rules intact. Each seventh
+// reading brings the focus back to an everyday decision and a time of review.
+const closing = {
+  explore: {
+    reading: session(["putting-things-right", "Mark 2:13–17", "How does Jesus welcome a tax collector in each account? What does Luke tell us about making amends?"]),
+    review: "Whose encounter with Jesus has stayed with you? What would you like to ask Him now?",
+  },
+  prayer: {
+    reading: session(["after-the-mirror", "Luke 10:38–42", "What does Mary do when Jesus visits? What might listening and acting look like together?"]),
+    review: "When did you find space to listen this week? What is one small way you could respond to what you heard?",
+  },
+  hope: {
+    reading: session(["your-part-in-peace", "Psalm 23:1–6", "What does the shepherd offer in the valley? Which of Paul’s invitations could help you accompany a friend?"]),
+    review: "Which words offered comfort, or left you with a question? Who could sit with you without trying to fix things?",
+  },
+  service: {
+    reading: session(["the-best-seat", "Leviticus 19:15–18", "Where might status affect a judgement or a welcome? How could you give each person a fair hearing?"]),
+    review: "Think of one act of service you tried. What did you learn by listening, and whose wishes will guide the next step?",
+  },
+};
+
+export const sevenDayPlans = paths.map(path => ({
+  id: path.id, label: path.label, review: closing[path.id].review,
+  sessions: [...path.sessions, closing[path.id].reading].map(item => {
+    const { prayer, reflection } = devotions[item.day - 1];
+    return { ...item, prayer, reflection };
+  }),
+}));
+
+export type SevenDayPlan = (typeof sevenDayPlans)[number];

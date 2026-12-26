@@ -4,18 +4,18 @@ import Link from "next/link";
 import { useMemo, useSyncExternalStore } from "react";
 import { createDeck, reviewSchedule } from "@/lib/memory/reviews";
 import { passageKey } from "@/lib/study/pairs";
+import type { GuideLanguage } from "@/lib/gospel/languages";
 
 // A single subscription also keeps temporary changes available across pages.
 const deck = createDeck(() => window);
 const serverSnapshot = () => null;
-const formatter = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
-
-export function Day({ day }: { day: string }) {
+export function Day({ day, language = "en" }: { day: string; language?: GuideLanguage }) {
+  const formatter = new Intl.DateTimeFormat(language === "en" ? "en-GB" : language, { dateStyle: "medium", timeZone: "UTC" });
   return <time dateTime={day}>{formatter.format(new Date(day + "T00:00:00Z"))}</time>;
 }
 
-export function practiceLink(verse: string) {
-  return { pathname: "/learn/memorise", query: { verse }, hash: "verse" };
+export function practiceLink(verse: string, language: GuideLanguage = "en") {
+  return { pathname: "/learn/memorise", query: language === "en" ? { verse } : { verse, lang: language }, hash: "verse" } as const;
 }
 
 export function useReviews(references: string[]) {

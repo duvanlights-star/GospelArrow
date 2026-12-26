@@ -9,7 +9,7 @@ export const pairs = [
   {
     title: "Blessing beyond home", left: "Genesis 12:1–9", right: "Matthew 28:16–20",
     context: "Abram leaves home with a promise for the families of the earth. The risen Jesus sends disciples from a mountain in Galilee.",
-    question: "Who moves and who benefits in each passage? Notice what God promises Abram and what Jesus promises His disciples as they go.",
+    question: "Who sets out and who benefits in each passage? What does God promise Abram and what does Jesus promise His disciples as they go?",
   },
   {
     title: "Faith with questions", left: "Genesis 15:1–6", right: "Psalm 13:1–6",
@@ -67,35 +67,71 @@ export const pairs = [
 export const testamentPairs = [
   {
     title: "Who gets a good seat?", left: "Leviticus 19:15–18", right: "James 2:1–5",
-    context: "Leviticus speaks to Israel about fair judgment and loving a neighbour. James places two visitors in a gathering and asks his readers to listen to the welcome each one receives.",
-    question: "How do rich and poor people appear in each reading? How could a welcome team offer everyone a real choice of where to sit?",
+    context: "Israel’s law connects fair judgement with love of neighbour. James asks believers to imagine two people in very different clothes entering their assembly.",
+    question: "Whose status could sway a judgement in Leviticus? How do the seats offered in James reveal a judgement about the visitors?",
   },
   {
     title: "When prayer is hard", left: "Psalm 13:1–6", right: "Romans 8:26–27",
-    context: "The psalm opens with a repeated question and ends in song. Paul writes to believers in Rome about the Spirit’s help when they have no words for prayer.",
-    question: "What can the singer put into words? What does Paul say about prayer when words fail? Leave room for either experience in a quiet moment today.",
+    context: "An Israelite song of lament moves from repeated questions to trust. Writing to believers in Rome, Paul includes himself among those unsure how to pray.",
+    question: "What does the singer ask God to do? In Romans, who needs help and who intercedes with groans beyond words?",
   },
   {
     title: "Love at the door", left: "Isaiah 58:6–10", right: "1 John 3:16–18",
-    context: "Isaiah challenges people who fast while others go hungry. The letter of John asks what happens when someone with resources sees a person in need.",
-    question: "Which needs are named in each passage? What is one way to ask what would help before offering something?",
+    context: "Isaiah challenges a community about the fast God desires. The letter of John recalls Christ giving His life and then asks about sharing everyday goods.",
+    question: "Which burdens does Isaiah ask people to lift? What does the person with resources see in the letter?",
   },
   {
     title: "Learning to love a neighbour", left: "Deuteronomy 6:4–9", right: "Luke 10:25–37",
     context: "Moses calls Israel to love God in the ordinary rhythms of home and travel. In Luke, a lawyer names love for God and neighbour before Jesus tells a story set on a road.",
-    question: "Where could a family speak about love in the first reading? Where does the Samaritan practise it in the second? Choose one ordinary place to start.",
+    question: "Where can children hear about love for God? How does Jesus shift the lawyer’s question about who counts as a neighbour?",
   },
   {
     title: "Time to listen", left: "Proverbs 15:1–4", right: "James 1:19–25",
     context: "The proverbs set two kinds of reply beside each other. James writes to a community about listening, speaking and putting the word into practice.",
-    question: "What can a reply change, and what must a listener still do? How might you make time to hear someone before answering today?",
+    question: "What can a gentle reply change? In James, what does the person who looks in the mirror forget?",
   },
   {
     title: "A promise for creation", left: "Genesis 9:8–17", right: "Revelation 21:1–5",
     context: "After the flood, God speaks to Noah and his family about a covenant with living creatures. In Revelation, John describes a vision of a new heaven and a new earth.",
-    question: "What does God promise in each scene? Notice what the rainbow signifies and what the voice says about tears. How could you care for a neighbour who is grieving?",
+    question: "Whom does the rainbow promise include? What does the voice from heaven say will happen to tears and death?",
+  },
+  {
+    title: "Whose sheep are they?", left: "Psalm 23:1–6", right: "John 21:15–19",
+    context: "An Israelite singer describes the Lord as a shepherd even in a dark valley. After breakfast the risen Jesus asks Peter three times about his love.",
+    question: "How does the shepherd care for the singer? When Jesus asks Peter to feed the flock, whose sheep does He say they are?",
+  },
+  {
+    title: "A cry that gets heard", left: "Exodus 3:1–12", right: "Mark 10:46–52",
+    context: "At Horeb, Moses hears what God has seen in Egypt. On the road out of Jericho, many people try to silence Bartimaeus as he calls out to Jesus.",
+    question: "Whose cries does God hear before sending Moses? What does Jesus ask Bartimaeus once the crowd calls him over?",
+  },
+  {
+    title: "Making things right", left: "Micah 6:6–8", right: "Luke 19:1–10",
+    context: "Micah sets increasingly costly offerings beside a call to justice. In Jericho a wealthy chief tax collector welcomes Jesus while the crowd complains.",
+    question: "Which three things does Micah name in verse 8? How does Zacchaeus distinguish giving to the poor from repaying someone he has wronged?",
+  },
+  {
+    title: "Company in grief", left: "Ruth 1:1–18", right: "John 11:32–36",
+    context: "In the days of the judges, famine sends Naomi’s family to Moab. After several deaths she sets out for Judah. In John, Mary meets Jesus after her brother has died.",
+    question: "What does Naomi say about both daughters-in-law before Ruth chooses to stay? How do the mourners understand Jesus’ tears?",
+  },
+  {
+    title: "Making room to listen", left: "Psalm 119:9–16", right: "Luke 10:38–42",
+    context: "In a prayer about God’s instruction, the psalmist asks to be taught. Luke takes us into Martha’s home, where Mary sits at Jesus’ feet.",
+    question: "How do the singer’s heart and lips take part in learning? What does Martha ask Jesus to do, and how does He respond?",
+  },
+  {
+    title: "Trust under the stars", left: "Genesis 15:1–6", right: "Romans 5:1–5",
+    context: "In a vision Abram asks about his heir and God leads him outside. Paul writes to believers in Rome about being put right with God through faith.",
+    question: "What does God show Abram before he believes? In Romans, what gives people hope even in suffering?",
   },
 ] as const;
+
+// Two course comparisons already span both Testaments. Keep one card per
+// comparison on the desk while making all of them available in Explore.
+export const connections = [...testamentPairs, ...pairs.filter(pair =>
+  pair.left === "Genesis 12:1–9" || pair.left === "Genesis 21:1–7"
+)] as const;
 
 export const studyPairs = [...pairs, ...testamentPairs];
 

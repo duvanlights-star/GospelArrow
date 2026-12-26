@@ -10,7 +10,8 @@ import { DueReviews } from "@/components/memory/DueReviews";
 import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
 import { weekSelection } from "@/lib/learn/weeks";
-import { groupStudies, guidedJourneys, outsidePaths, tracks } from "@/lib/learning/overview";
+import { groupStudies, guidedJourneys, outsidePaths, planDays, tracks } from "@/lib/learning/overview";
+import { PlanLink } from "@/components/learning/PlanLink";
 import { FaithInAction } from "@/components/learning/FaithInAction";
 import { passageKey } from "@/lib/study/pairs";
 import { absoluteUrl } from "@/lib/seo";
@@ -49,6 +50,7 @@ export default async function Today() {
           <section className="flex min-w-0 flex-col justify-center rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-4 @4xl:col-start-2 @4xl:row-start-1 @4xl:p-6 [&>a]:self-start">
             <h2 className={heading}>Continue learning</h2>
             <SuggestedReading tracks={tracks} outside={outsidePaths} compact />
+            <PlanLink plans={planDays} />
             <ContinueStudy paths={groupStudies} />
             <ResumeCourse />
           </section>

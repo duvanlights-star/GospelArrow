@@ -22,6 +22,25 @@ export type Preferences = { minutes: 5 | 10 | 20; setting: keyof typeof settings
 export const defaults: Preferences = { minutes: 10, setting: "solo" };
 export const preferenceKey = "gospelarrow-path-v1";
 
+export function subscribeToPace(refresh: () => void) {
+  window.addEventListener("storage", refresh);
+  window.addEventListener(preferenceKey, refresh);
+  return () => {
+    window.removeEventListener("storage", refresh);
+    window.removeEventListener(preferenceKey, refresh);
+  };
+}
+
+export function readPace() {
+  try { return window.localStorage.getItem(preferenceKey); } catch { return null; }
+}
+
+export function planProgress(ids: string[], completed: string[]) {
+  const marks = ids.map(id => completed.includes(id));
+  const next = marks.indexOf(false);
+  return { done: marks.filter(Boolean).length, next, marks };
+}
+
 export function parsePreferences(raw: string | null): Preferences | null {
   if (!raw) return null;
   try {

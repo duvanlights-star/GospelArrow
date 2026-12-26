@@ -9,7 +9,12 @@ import { explorePath, memorisePath } from "@/lib/explore/links";
 import { parts, traceWords, wordKey } from "@/lib/explore/words";
 import type { Reading } from "@/lib/study/readings";
 import { UnderstandingCheck } from "./UnderstandingCheck";
-import { GuideLanguages, useGuideLanguage } from "./GuideLanguages";
+import { GuideLanguages } from "./GuideLanguages";
+import { ExploreFurther, type FurtherStudy } from "./ExploreFurther";
+import { StudyLanguagePicker, useGuideLanguage } from "@/components/study/StudyLanguage";
+import { studyLabels } from "@/lib/study/labels";
+import { withLanguage } from "@/lib/study/navigation";
+import { translatedCare } from "@/lib/explore/care";
 import type { StudyLanguage } from "@/lib/explore/languages";
 import type { TranslatedCheck } from "@/lib/explore/translated-checks";
 import { checkLabels } from "@/lib/explore/check-labels";
@@ -50,10 +55,12 @@ type Props = {
   matchesByVerse?: string[][];
   lessons?: { lang: string; dir: string; name: string; href: string }[];
   url: string;
+  further: FurtherStudy;
 };
 
-export function VerseExplorer({ reading, sections, theme, initialIndex, study, note, lessons, guides, matchesByVerse, url }: Props) {
+export function VerseExplorer({ reading, sections, theme, initialIndex, study, note, lessons, guides, matchesByVerse, url, further }: Props) {
   const [language] = useGuideLanguage();
+  const t = studyLabels(language);
   const guide = guides?.find(item => item.locale === language);
   const suffix = language === "en" ? "" : `&lang=${language}` as const;
   const { verses } = reading;
@@ -159,11 +166,11 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
       </div>}
     </div>
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-      <Link prefetch={false} href={memorisePath(reading.reference, verse.reference)}
+      <Link prefetch={false} lang={language} dir={t.dir} href={withLanguage(memorisePath(reading.reference, verse.reference), language)}
         className="inline-flex min-h-11 items-center gap-2 font-bold text-[var(--teal)] underline underline-offset-4">
-        Memorise {verse.reference} <span aria-hidden="true">→</span>
+        {t.memorise} <bdi lang="en" dir="ltr">{verse.reference}</bdi> <span aria-hidden="true">{t.arrow}</span>
       </Link>
-      <CopyText label="Copy verse link" text={new URL(versePath, url).href} />
+      <div dir={t.dir} lang={language}><CopyText label={t.copyVerse} text={new URL(withLanguage(versePath, language), url).href} /></div>
       <Link prefetch={false} href="/today" className="inline-flex min-h-11 items-center font-bold text-[var(--teal)] underline underline-offset-4 @3xl:hidden">My Day with God</Link>
     </div>
   </aside>;
@@ -176,9 +183,10 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
       </div>
       <button className={quiet} onClick={() => setPlain(!plain)}>{plain ? "Show study prompts" : "Read without prompts"}</button>
     </header>
-    {note && <aside aria-label="GospelArrow reading note" className="mt-4 max-w-3xl border-l-2 border-[var(--accent)] pl-4 text-sm leading-6 text-[var(--text-secondary)]">
-      <strong className="text-[var(--cream)]">Reading note</strong> · {note}
+    {note && <aside aria-label={t.note} dir={t.dir} lang={language} className="mt-4 max-w-3xl border-s-2 border-[var(--accent)] ps-4 text-sm leading-6 text-[var(--text-secondary)]">
+      <strong className="text-[var(--cream)]">{language === "en" ? "Reading note" : t.note}</strong> · {translatedCare(reading.reference, language) ?? note}
     </aside>}
+    {!guides && !plain && <div className="mt-4"><StudyLanguagePicker path={versePath} /></div>}
     {study && guides && !plain && <GuideLanguages guides={guides} reading={reading} answer={study.answer} verseUrl={new URL(versePath, url).href} />}
     {study && !plain && <div className="mt-5 max-w-3xl">
       <h3 className="font-bold text-[var(--teal)]">In context</h3>
@@ -186,7 +194,7 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
       <div className="flex flex-wrap gap-x-5 text-sm font-bold text-[var(--teal)]">
         <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#understanding"
           lang={language} dir={guide?.dir}>{checkLabels[language].title} ↓</a>
-        {lessons && <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#lesson-languages">Read or listen in six languages ↓</a>}
+        {lessons && <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#lesson-languages" lang={language} dir={t.dir}>{language === "en" ? "Read or listen in six languages" : t.listen} ↓</a>}
       </div>
     </div>}
     {!plain && sections && <div role="group" aria-label="Guided sections"
@@ -224,9 +232,9 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
     {study && !plain && <UnderstandingCheck study={guide ? { ...study, ...guide.check } : study}
       locale={language} reference={guide?.reference ?? reading.reference}
       onReview={() => choose(verses.findIndex(item => Number(item.number) === study.evidence))} />}
-    {lessons && <nav aria-labelledby="lesson-languages" className="mt-7">
-      <h2 id="lesson-languages" tabIndex={-1} className="ga-display scroll-mt-24 text-2xl text-[var(--cream)]">Read or listen to this lesson</h2>
-      <p className={"mt-2 text-sm leading-6 " + muted}>Choose a guide language. Listening uses voices available on your device. The included Bible text is in English.</p>
+    {lessons && <nav dir={t.dir} lang={language} aria-labelledby="lesson-languages" className="mt-7">
+      <h2 id="lesson-languages" tabIndex={-1} className="ga-display scroll-mt-24 text-2xl text-[var(--cream)]">{t.listen}</h2>
+      <p className={"mt-2 text-sm leading-6 " + muted}>{t.voices} {t.web}</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {lessons.map(item => <Link key={item.lang} lang={item.lang} hrefLang={item.lang} dir={item.dir} prefetch={false}
           href={{ pathname: item.href, hash: "verse-" + verse.number }}
@@ -235,5 +243,6 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
         </Link>)}
       </div>
     </nav>}
+    <ExploreFurther data={further} passage={reading.reference} verse={verse.reference} single={verses.length === 1} />
   </section>;
 }

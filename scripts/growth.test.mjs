@@ -9,10 +9,12 @@ const { devotions } = await loadModule("../lib/learn/devotions.ts");
 const { weeks, weekSelection } = await loadModule("../lib/learn/weeks.ts");
 const { serviceFor } = await loadModule("../lib/learning/service.ts");
 const { journeyOverview } = await loadModule("../lib/learning/milestones.ts");
-const { growthReview } = await loadModule("../lib/learning/review.ts", {
+const reviews = await loadModule("../lib/learning/review.ts", {
   "@/lib/learn/weeks": await moduleUrl("../lib/learn/weeks.ts"),
   "./review-themes": await moduleUrl("../lib/learning/review-themes.ts"),
 });
+const { growthReview } = reviews;
+const { suggestedReturn, returnReminder } = await loadModule("../lib/learning/review-reminder.ts");
 const { careNotes } = await loadModule("../lib/explore/care.ts");
 const { offlineReading } = await loadModule("../lib/learning/offline.ts", {
     "@/lib/seo": await moduleUrl("../lib/seo.ts"),
@@ -138,18 +140,24 @@ test("a dated review needs a real UTC period start that matches the public sched
   }
 });
 
-test("dated pages link both ways and free themes stay undated in both downloads", async () => {
+test("the current weekly guide, reflection and review agree through a rollover and free themes stay undated", async () => {
+  let now = "2026-12-27T23:59:59Z";
+  class Clock extends Date {
+    constructor(value) { super(value ?? now); }
+  }
   const jsx = (type, props) => ({ type, props });
   const modules = {
+    react: { cache: fn => fn },
     "react/jsx-runtime": { jsx, jsxs: jsx }, "next/link": { __esModule: true, default: "a" },
     "@/components/layout/AppShell": { AppShell: "shell" },
     "@/components/learning/ReflectionNotes": { ReflectionNotes: "questions" },
+    "@/components/learning/ReviewReminder": { ReviewReminder: "reminder" },
     "@/components/learning/FaithInAction": { FaithInAction: "service" },
-    "@/lib/learn/weeks": { weeks }, "@/lib/learn/devotions": { devotions },
+    "@/lib/learn/weeks": { weeks, weekSelection }, "@/lib/learn/devotions": { devotions },
     "@/lib/learn/readings": { getPassage: ref => web[ref] }, "@/lib/explore/care": { careNotes },
-    "@/lib/learning/review": { growthReview }, "@/lib/learning/reflections": reflections,
+    "@/lib/learning/review": reviews, "@/lib/learning/reflections": reflections,
     "@/lib/study/pairs": await loadModule("../lib/study/pairs.ts"),
-    "@/lib/seo": { absoluteUrl: path => new URL(path, "https://example.invalid").href },
+    "@/lib/seo": { siteUrl: "https://example.invalid", absoluteUrl: path => new URL(path, "https://example.invalid").href },
   };
   async function renderPage(file) {
     const source = await readFile(new URL("../app/learn/" + file + "/page.tsx", import.meta.url), "utf8");
@@ -157,20 +165,39 @@ test("dated pages link both ways and free themes stay undated in both downloads"
       jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
     } }).outputText;
     const exports = {};
-    new Function("exports", "require", js)(exports, name => modules[name]);
+    new Function("exports", "require", "Date", js)(exports, name => modules[name] ?? {}, Clock);
     const flatten = node => Array.isArray(node) ? node.flatMap(flatten) : node?.props ? [node, ...flatten(node.props.children)] : [];
     return async path => {
       const { searchParams } = new URL(path, "https://example.invalid");
       const query = { ...Object.fromEntries(searchParams), notes: "private-example" };
       const nodes = flatten(await exports.default({ searchParams: Promise.resolve(query) }));
       assert.ok(!JSON.stringify(nodes).includes("private-example"));
+      const links = nodes.filter(node => node.type === "a").map(({ props }) => ({ ...props, href: props.href.pathname ?? props.href }));
+      if (file === "week") return { links };
       const guide = nodes.find(node => node.type === "questions").props.guide;
-      const links = nodes.filter(node => node.type === "a").map(node => node.props);
+      assert.ok(links.some(link => link.href === "/learn/plan"));
+      assert.deepEqual(nodes.find(node => node.type === "reminder").props, {
+        kind: guide.review?.period ?? "reflection", origin: "https://example.invalid",
+      });
       return { guide, links, download: reflections.reflectionText(guide, []) };
     };
   }
   const review = await renderPage("review");
   const reflect = await renderPage("reflections");
+  const week = await renderPage("week");
+  const toQuestions = page => page.links.find(link => link.href.startsWith("/learn/reflections?")).href;
+  const first = toQuestions(await week("/learn/week"));
+  assert.equal(first, "/learn/reflections?guide=come-and-see&start=2026-12-21");
+  assert.equal(toQuestions(await week("/learn/week?guide=still-waters")), "/learn/reflections?guide=still-waters");
+  now = "2026-12-28T00:00:00Z";
+  assert.equal(toQuestions(await week("/learn/week?guide=still-waters")), "/learn/reflections?guide=still-waters&start=2026-12-28");
+  assert.equal(toQuestions(await week("/learn/week?guide=come-and-see&start=2026-12-28")), "/learn/reflections?guide=come-and-see");
+  const previous = await reflect(first);
+  const back = previous.links.find(link => link.href.startsWith("/learn/week?guide="));
+  assert.equal(toQuestions(await week(back.href)), first);
+  const forward = previous.links.find(link => link.href.startsWith("/learn/review?"));
+  assert.equal((await review(forward.href)).guide.review.start, "2026-12-21");
+  await review("/learn/review?period=month");
   const current = await review("/learn/review");
   const dated = current.links.filter(link => link.href.includes("&start=") && link.href.startsWith("/learn/review?"));
   const archive = current.links.filter(link => link.href.startsWith("/learn/review?") && link.href.includes("&theme=") && !link.href.includes("&start="));
@@ -187,6 +214,43 @@ test("dated pages link both ways and free themes stay undated in both downloads"
     if (href.includes("&start=")) assert.ok(weekly.download.includes(page.guide.review.label));
     else assert.ok(page.download.includes("Undated") && weekly.download.includes("Undated"));
   }
+});
+
+test("return reminders are one local pause with a generic link and no theme or private answers", () => {
+  const now = new Date(2028, 0, 31, 8, 0);
+  assert.equal(suggestedReturn(now, "month"), "2028-02-29");
+  assert.equal(suggestedReturn(now, "week"), "2028-02-07");
+  assert.equal(suggestedReturn(new Date(2026, 11, 28), "reflection"), "2027-01-04");
+  const origin = "https://example.invalid/learn/review?theme=still-waters&answers=private-example#notes";
+  for (const [kind, path] of [["reflection", "/learn/reflections"], ["week", "/learn/review"], ["month", "/learn/review?period=month"]]) {
+    const { calendar, at } = returnReminder(now, kind, "2028-02-29", "15:45", origin);
+    assert.deepEqual(at, new Date(2028, 1, 29, 15, 45));
+    assert.ok(calendar.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
+    assert.ok(calendar.endsWith("END:VEVENT\r\nEND:VCALENDAR\r\n"));
+    assert.equal(calendar.match(/BEGIN:VEVENT/g)?.length, 1);
+    assert.ok(calendar.includes("SUMMARY:Time to reflect\r\n"));
+    assert.ok(calendar.includes("DTSTART:20280229T154500\r\nDURATION:PT10M\r\nCLASS:PRIVATE\r\n"));
+    assert.ok(calendar.includes("TRIGGER:PT0S\r\nACTION:DISPLAY\r\n"));
+    assert.deepEqual(calendar.match(/https?:\/\/\S+/g), ["https://example.invalid" + path]);
+    assert.doesNotMatch(calendar, /ATTENDEE|ORGANIZER|EMAIL|mailto:|RRULE|private-example|answers|still-waters|theme=|#notes/);
+    assert.ok(calendar.split("\r\n").every(line => Buffer.byteLength(line) <= 75));
+  }
+  for (const [day, time] of [["2028-01-31", "08:00"], ["2028-02-30", "09:00"], ["2028-02-01", "25:00"], ["2028-02-01", "09:00\r\nATTENDEE:x"]]) {
+    assert.ok(returnReminder(now, "week", day, time, origin).error);
+  }
+  assert.ok(returnReminder(now, "__proto__", "2028-02-01", "09:00", origin).error);
+  assert.doesNotMatch(returnReminder(now, "month", "2028-02-01", "09:00", "http://localhost:3000").calendar, /URL:|localhost/);
+});
+
+test("return reminders reject a missing local hour rather than shifting a reader's chosen time", t => {
+  const old = process.env.TZ;
+  t.after(() => { if (old === undefined) delete process.env.TZ; else process.env.TZ = old; });
+  process.env.TZ = "America/New_York";
+  const now = new Date(2027, 2, 7, 9);
+  const day = suggestedReturn(now, "week");
+  assert.equal(day, "2027-03-14");
+  assert.ok(returnReminder(now, "week", day, "02:30", "https://example.invalid").error);
+  assert.ok(returnReminder(now, "week", day, "09:00", "https://example.invalid").calendar.includes("DTSTART:20270314T090000"));
 });
 
 test("reviews follow 12 weekly guides, rotate through 12 months and only offer valid public themes", () => {
@@ -337,6 +401,45 @@ test("all blank, filled and earlier-step TXT files stay local, preserve drafts o
     button(/^Yes/).props.onClick();
     assert.equal(earlier().props.value, "");
     assert.ok(!view().some(x => x.type === "guard"));
+
+    const field = id => view().find(x => x.props.id === id)?.props;
+    const input = (id, value) => field(id).onChange({ target: { value } });
+    const monthly = () => view().find(x => x.props["aria-controls"] === "monthly-pause")?.props;
+    if (guide.review.period === "month") {
+      assert.equal(monthly()["aria-expanded"], false);
+      monthly().onClick();
+      assert.equal(fields().length, 6);
+      assert.equal(field("monthly-prayer").autoComplete, "off");
+      assert.equal(field("monthly-gratitude").spellCheck, false);
+      input("monthly-prayer", "A private prayer");
+      input("monthly-gratitude", "A private thank you");
+      monthly().onClick();
+      assert.equal(fields().length, 4);
+      assert.ok(view().some(x => x.type === "guard"), "collapsed monthly notes still need protection");
+      monthly().onClick();
+      assert.equal(field("monthly-prayer").value, "A private prayer");
+    } else assert.equal(monthly(), undefined);
+    input("step-choice", "release");
+    assert.equal(button(/^Use as my next step/), undefined);
+    assert.ok(view().some(x => x.type === "guard"));
+    input("step-choice", "adapt");
+    input("step-outcome", "A smaller step");
+    button(/^Download/).props.onClick();
+    const check = await resolveObjectURL(files.at(-1)[0]).text();
+    assert.ok(check.includes("A smaller step") && check.includes("I’d like to adapt it"));
+    for (const value of ["A private prayer", "A private thank you"]) assert.equal(check.includes(value), guide.review.period === "month");
+    assert.ok(check.endsWith(guide.returnUrl));
+    queue.shift()();
+    button(/^Clear/).props.onClick();
+    button(/^Yes/).props.onClick();
+    assert.equal(field("step-choice").value, "");
+    assert.equal(field("step-outcome").value, "");
+    assert.ok(!view().some(x => x.type === "guard"));
+    if (monthly()) {
+      monthly().onClick();
+      assert.equal(field("monthly-prayer").value, "");
+      assert.equal(field("monthly-gratitude").value, "");
+    }
   }
-  assert.equal(files.length, 72 + 24);
+  assert.equal(files.length, 72 + 24 + 24);
 });

@@ -81,17 +81,43 @@ export function promptLabels(guide: ReflectionGuide) {
   return guide.review ? ["Scripture", "Prayer", "Service", "My next step"] : stages;
 }
 
+export const monthlyPause = [
+  { field: "prayer", label: "A prayer to carry", question: "Which prayer would you like to bring to God again, even if you are still waiting for an answer?" },
+  { field: "gratitude", label: "A moment of gratitude", question: "Was there a kindness or a moment of rest this month that you would like to give thanks for?" },
+] as const;
+
+export const stepChoices = [
+  { id: "tried", label: "I tried it", prompt: "What did you notice, and is there anything you would like to repeat?" },
+  { id: "adapt", label: "I’d like to adapt it", prompt: "What would make a smaller version of the step possible?" },
+  { id: "waiting", label: "I haven’t started", prompt: "Would a different time, some help or a little more rest make a difference?" },
+  { id: "release", label: "I’m letting it go", prompt: "What would you like to release in prayer? You can leave the next step blank." },
+] as const;
+
+export type ReviewExtras = {
+  prayer?: string;
+  gratitude?: string;
+  choice?: string;
+  outcome?: string;
+};
+
 // Called only by the download button. Do not send personal text to a URL,
 // analytics, the account library or browser storage.
-export function reflectionText(guide: ReflectionGuide, notes: string[], previousStep = "") {
+export function reflectionText(guide: ReflectionGuide, notes: string[], previousStep = "", extra: ReviewExtras = {}) {
+  const choice = stepChoices.find(item => item.id === extra.choice);
+  const answer = (value?: string) => value?.trim() || "________________________________________";
   return [
     guide.review ? "GospelArrow · Spiritual growth review · " + guide.review.label
       : "GospelArrow · Weekly reflections" + (guide.weekLabel ? " · " + guide.weekLabel : ""),
     guide.title, guide.passage, "",
     ...(guide.review && previousStep.trim() ? ["A step from an earlier review", previousStep.trim(), ""] : []),
+    ...(guide.review && choice ? ["How did it go?", choice.label, choice.prompt, ""] : []),
+    ...(guide.review && extra.outcome?.trim() ? ["What I noticed", extra.outcome.trim(), ""] : []),
     ...guide.prompts.flatMap((question, i) => [
-      promptLabels(guide)[i], question, notes[i]?.trim() || "________________________________________", "",
+      promptLabels(guide)[i], question, answer(notes[i]), "",
     ]),
+    ...(guide.review?.period === "month" ? monthlyPause.flatMap(item => [
+      item.label, item.question, answer(extra[item.field]), "",
+    ]) : []),
     guide.review ? "A prayer" : "A prayer for the week", guide.prayer,
     ...(guide.review ? ["", "An optional activity", guide.review.activity, "", "When you come back", guide.review.followUp] : []),
     ...(guide.returnUrl ? ["", "Open these questions with blank answers", guide.returnUrl] : []),

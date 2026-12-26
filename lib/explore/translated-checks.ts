@@ -142,7 +142,7 @@ export const translatedChecks: Record<string, Record<CourseLanguage, TranslatedC
   "Psalm 13:1–6": {
     es: check("¿En qué confía el salmista al final?", ["En el amor misericordioso de Dios", "En la derrota del enemigo", "En saber cuánto debe esperar"], "Confía en el amor de Dios aun sin saber cuánto durará la angustia (v. 5)."),
     pt: check("Em que o salmista confia no fim?", ["No amor bondoso de Deus", "Na derrota do inimigo", "Em saber quanto deve esperar"], "Ele confia no amor de Deus mesmo sem saber quanto tempo durará a aflição (v. 5)."),
-    fr: check("Sur quoi repose la confiance du psalmiste à la fin ?", ["La bonté de Dieu", "La défaite de l’ennemi", "Une réponse sur la durée de l’attente"], "Il compte sur l’amour de Dieu sans savoir combien de temps durera sa détresse (v. 5)."),
+    fr: check("Sur quoi repose la confiance du psalmiste à la fin ?", ["La bonté de Dieu", "La défaite de l’ennemi", "Une réponse sur la durée de l’attente"], "Il compte sur la bonté de Dieu sans savoir combien de temps durera sa détresse. Le même verset porte un numéro différent selon l’édition (WEB v. 5 · LSG v. 6)."),
     sw: check("Mwishoni mtunga zaburi anategemea nini?", ["Fadhili za Mungu", "Kushindwa kwa adui", "Jibu kuhusu muda wa kungoja"], "Anazitegemea fadhili za Mungu bila kujua shida itaisha lini (mstari wa 5)."),
     ar: check("على ماذا يتّكل صاحب المزمور في النهاية؟", ["رحمة الله ومحبّته", "هزيمة عدوّه", "معرفة مدّة الانتظار"], "يثق برحمة الله من دون أن يعرف متى تنتهي الضيقة (الآية ٥)."),
   },

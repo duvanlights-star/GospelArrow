@@ -1,9 +1,13 @@
-import { paths } from "./paths";
+import { paths, sevenDayPlans } from "./paths";
 import { planChoices } from "./dashboard";
 import { devotions } from "@/lib/learn/devotions";
 import { returnPaths } from "@/lib/learn/week-links";
 
 // The client only needs public titles and keys for personalised lists.
+export const planDays = sevenDayPlans.map(({ id, sessions }) => ({
+  id, ids: sessions.map(item => item.id),
+}));
+
 export const tracks = paths.map(({ id, label, sessions }) => ({
   id, label, sessions: sessions.map(({ id, title, passage, day }) => ({ id, title, passage, day })),
 }));
