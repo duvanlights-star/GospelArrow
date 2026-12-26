@@ -16,6 +16,11 @@ type LoginIntent = { title: string; description: string; back?: { href: Route; l
 
 function loginIntent(next: string): LoginIntent {
   const [path, query] = next.split("#")[0].split("?");
+  if (/^\/(talents|testimonies)\/[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(path)) return {
+    title: "Sign in to encourage someone",
+    description: "Return to the post after signing in. You can decide then whether to leave a public comment or a reaction.",
+    back: { href: next as Route, label: "Back to the post" },
+  };
   switch (path) {
     case "/submit": {
       const type = new URLSearchParams(query).get("type");
@@ -41,6 +46,12 @@ function loginIntent(next: string): LoginIntent {
         title: "Sign in to visit a Bible study group",
         description: "Return to this session and decide whether to join the group discussion.",
         back: { href: next as Route, label: "Back to Bible study" },
+      };
+    case "/learn/week":
+      return {
+        title: "Sign in to keep your weekly progress",
+        description: "Save a guide and pick it up on another device. Guest progress stays in this browser and remains separate.",
+        back: { href: next as Route, label: "Back to the weekly guide" },
       };
     case "/learn/achievements":
     case "/learn":

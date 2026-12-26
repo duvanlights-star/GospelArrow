@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Spinner } from "@/components/ui/Spinner";
@@ -20,7 +21,8 @@ function ReportIcon() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current stroke-[1.8]"><path d="M5 21V4m0 1c3-2 5 2 8 0 2-1.3 3.5-.5 5 1v8c-1.5-1.5-3-2.3-5-1-3 2-5-2-8 0" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
 
-export function PostQuickActions({ postId }: { postId: string }) {
+export function PostQuickActions({ postId, type }: { postId: string; type: "talent" | "testimony" }) {
+  const [guest, setGuest] = useState(false);
   const [counts, setCounts] = useState({ like: 0, pray: 0 });
   const [myReactions, setMyReactions] = useState({ like: false, pray: false });
   const [reactionsEnabled, setReactionsEnabled] = useState(defaultSiteSettings.reactions_enabled);
@@ -37,6 +39,7 @@ export function PostQuickActions({ postId }: { postId: string }) {
   useEffect(() => {
     async function load() {
       const { data: { user } } = await supabase.auth.getUser();
+      setGuest(!user);
       const [reactionResult, postResult, settingsResult] = await Promise.all([
         supabase.from("reactions").select("type,user_id").eq("post_id", postId).limit(2000),
         supabase.from("posts").select("reporting_locked").eq("id", postId).maybeSingle(),
@@ -118,7 +121,9 @@ export function PostQuickActions({ postId }: { postId: string }) {
 
   const buttonClass = (active: boolean) => `inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-base transition disabled:opacity-60 ${active ? "border-[var(--accent)] bg-[var(--accent-glow)] text-[var(--accent-hover)]" : "border-white/10 text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-white"}`;
 
-  return <div className="relative flex items-center gap-1">
+  return <div className="relative flex flex-wrap items-center justify-end gap-1">
+    {reactionsEnabled && guest && <Link prefetch={false} href={{ pathname: "/login", query: { next: (type === "talent" ? "/talents/" : "/testimonies/") + postId + "#reactions" } }}
+      className="mr-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] hover:underline">Sign in to react</Link>}
     {reactionsEnabled && <>
       <button type="button" onClick={() => void react("like")} disabled={reactionLoading !== null} aria-label={`Like this post${counts.like ? `, ${counts.like} likes` : ""}`} title="Like" aria-pressed={myReactions.like} className={buttonClass(myReactions.like)}><LikeIcon active={myReactions.like} /><span className="text-sm">{reactionLoading === "like" ? <Spinner label="Saving like" /> : counts.like}</span></button>
       <button type="button" onClick={() => void react("pray")} disabled={reactionLoading !== null} aria-label={`Pray for this post${counts.pray ? `, ${counts.pray} prayers` : ""}`} title="Pray" aria-pressed={myReactions.pray} className={buttonClass(myReactions.pray)}><PrayIcon active={myReactions.pray} /><span className="text-sm">{reactionLoading === "pray" ? <Spinner label="Saving prayer" /> : counts.pray}</span></button>

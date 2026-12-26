@@ -1,3 +1,4 @@
+import { returnPaths } from "@/lib/learn/week-links";
 import { achievementCatalogue } from "@/lib/learn/achievement-catalogue";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -71,7 +72,7 @@ async function LearnContent({ activeSection, lessonSlug, plan, day, quiz, challe
       })),
     ];
     const edited = lessons.filter(item => !matchesOriginalLesson(item)).map(item => `lesson:${item.slug}`);
-    return <ReadingLibrary catalogueData={achievementCatalogue} items={items} paths={paths} edited={edited} lessonsUnavailable={published === null}
+    return <ReadingLibrary returnPaths={returnPaths} catalogueData={achievementCatalogue} items={items} paths={paths} edited={edited} lessonsUnavailable={published === null}
       challenges={challenges.map(challengePath)} quizzes={quizzes.map(({ slug, title }) => ({ slug, title }))} />;
   }
 
@@ -114,6 +115,9 @@ export function LearnSections(props: LearnProps) {
             </Link>
           ))}
         </nav>
+        {activeSection === "good-news" && <Link className="mb-5 inline-flex min-h-11 items-center rounded-xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] px-4 py-2 text-sm font-bold text-[var(--teal)] hover:border-current" href="/learn/week" prefetch={false}>
+          Read, pray and serve with this week’s guide →
+        </Link>}
         <Suspense fallback={<Spinner label={`Loading ${sections[activeSection].label}`} className="mt-6 text-[var(--accent)]" />}>
           <LearnContent {...props} />
         </Suspense>

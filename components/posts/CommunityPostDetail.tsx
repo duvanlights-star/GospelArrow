@@ -5,6 +5,7 @@ import { cache } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { YouTubeEmbed } from "@/components/media/YouTubeEmbed";
 import { PostDetailHero } from "@/components/posts/PostDetailHero";
+import { BookmarkPost } from "@/components/posts/Bookmarks";
 import { PostInteractions } from "@/components/posts/PostInteractions";
 import type { PublicPostType } from "@/lib/posts/public";
 import { postMetadata } from "@/lib/seo";
@@ -78,8 +79,9 @@ export async function CommunityPostDetail({ id, type }: { id: string; type: Publ
           title={post.title} description={post.description} author={author}
           createdAt={post.created_at} videoId={post.youtube_video_id} imagePath={post.image_path}
         />
+        <BookmarkPost postId={post.id} />
         {post.youtube_video_id && <div className="mt-7"><YouTubeEmbed videoId={post.youtube_video_id} title={post.title} /></div>}
-        <PostInteractions postId={post.id} />
+        <PostInteractions key={post.id} postId={post.id} returnPath={`/${path}/${post.id}`} />
       </article>
     </AppShell>
   );

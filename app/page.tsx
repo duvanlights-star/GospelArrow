@@ -7,6 +7,7 @@ import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
 import { StoryArtwork } from "@/components/learn/StoryArtwork";
 import { DailyEncouragement } from "@/components/learn/EncouragementCard";
+import { ThisWeek } from "@/components/home/ThisWeek";
 import { GatherTogether } from "@/components/community/GatherTogether";
 import { CommunityPostCard } from "@/components/posts/CommunityPostCard";
 import { PostActivity } from "@/components/posts/PostCardStats";
@@ -155,6 +156,7 @@ export default function HomePage() {
     <AppShell>
       <div className="@container">
         <Welcome />
+        <ThisWeek now={now} />
         <div className="mt-5 grid items-stretch gap-5 @min-[52rem]:grid-cols-[1.05fr_1fr] @min-[64rem]:mt-6 @min-[64rem]:gap-6">
           <TodayInScripture now={now} />
           <StartingPoints />
@@ -187,9 +189,12 @@ async function HomePosts() {
     <section className="mt-9" aria-labelledby="community-posts-heading">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 id="community-posts-heading" className="ga-display text-2xl sm:text-3xl">From the community</h2>
-        <Link href="/discover" className="group inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-[var(--accent-hover)] hover:text-white">
-          Browse all <Arrow />
-        </Link>
+        <div className="flex flex-wrap gap-x-5 text-sm font-bold">
+          <Link href="/community/encourage" prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-[var(--teal)] hover:text-white">Encourage someone →</Link>
+          <Link href="/discover" className="group inline-flex min-h-11 items-center gap-2 text-[var(--accent-hover)] hover:text-white">
+            Browse all <Arrow />
+          </Link>
+        </div>
       </div>
       {loadError && <p role="status" className="mb-4 text-sm text-[var(--text-secondary)]">Some posts could not be loaded. Available posts are shown below.</p>}
       {homePosts.length > 0 ? (
@@ -217,6 +222,7 @@ function LibraryStories() {
 
   return (
     <section aria-labelledby="library-heading" className="mt-9">
+      <Link href="/community/encourage" className="mb-3 inline-flex min-h-11 items-center font-semibold text-[var(--teal)]">Encourage someone →</Link>
       <h2 id="library-heading" className="ga-display mb-5 text-2xl sm:text-3xl">Stories of faith</h2>
       <div className="grid gap-4 @min-[36rem]:grid-cols-2">
         {galleries.map(({ href, title, illustration }) => (

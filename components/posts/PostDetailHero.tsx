@@ -38,7 +38,7 @@ export function PostDetailHero({ type, category, title, description, author, cre
         <span>Shared by <strong className="font-semibold text-[var(--text-secondary)]">{author}</strong></span>
         <span aria-hidden="true" className="text-white/25">·</span>
         {createdAt ? <PostTime value={createdAt} /> : time}
-        {postId && <span className="ml-auto flex flex-wrap items-center justify-end gap-1.5"><PostQuickActions postId={postId} /><AdminPostActions postId={postId} /></span>}
+        {postId && <div id="reactions" tabIndex={-1} className="ml-auto flex scroll-mt-24 flex-wrap items-center justify-end gap-1.5"><PostQuickActions postId={postId} type={type} /><AdminPostActions postId={postId} /></div>}
       </div>
     </div>
   </div>;

@@ -15,6 +15,10 @@ const publicReadings = new Set([
   "a-body-with-many-parts", "what-you-can-offer", "the-clothes-tabitha-made",
   "comfort-to-pass-on", "on-the-mountain", "a-future-with-god",
 ]);
+const publicGuides = new Set([
+  "come-and-see", "still-waters", "room-to-listen", "grace-at-work", "a-shared-table", "quiet-prayer",
+  "gentle-words", "one-body", "giving-comfort", "bread-to-share", "called-by-name", "all-things-new",
+]);
 const publicActions = new Set(["listen", "lend-a-hand", "make-room", "encourage", "thank-a-creator", "pray-together"]);
 
 // Build from public identifiers only. Never copy a page URL, personal progress
@@ -22,6 +26,10 @@ const publicActions = new Set(["listen", "lend-a-hand", "make-room", "encourage"
 export function invitationPath(path: string) {
   const [route, query] = path.split("#", 1)[0].split("?");
   const params = new URLSearchParams(query);
+  if (route === "/learn/week") {
+    const guides = params.getAll("guide");
+    return guides.length === 1 && publicGuides.has(guides[0]) ? route + "?guide=" + guides[0] : route;
+  }
   if (route === "/community/studies") {
     const group = params.get("group");
     const session = params.get("session") ?? "1";

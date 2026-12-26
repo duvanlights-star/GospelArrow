@@ -9,6 +9,9 @@ export const metadata: Metadata = {
 };
 
 const places = [
+  { title: "This week’s Bible guide", href: "/learn/week", description: "Explore a passage through reading, prayer and one act of love. Return at your own pace.", Icon: BookIcon },
+  { title: "Encourage someone", href: "/community/encourage", description: "Explore a testimony or gift and find words for a thoughtful reply.", Icon: HeartIcon },
+  { title: "My library", href: "/learn?section=library", description: "Resume an activity or revisit a community post you saved.", Icon: ListIcon },
   { title: "Talent showcase", href: "/talents", description: "Music, writing, teaching, and creative work shared by the community.", Icon: SparkIcon },
   { title: "Testimonies", href: "/testimonies", description: "Personal stories of faith, hope, and encouragement.", Icon: HeartIcon },
   { title: "Christian News Feed", href: "/news", description: "Short, attributed briefings with links to the original publishers.", Icon: ListIcon },

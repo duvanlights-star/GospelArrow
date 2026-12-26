@@ -27,10 +27,17 @@ const validId = /^(lesson|devotion):[a-z0-9-]{1,80}$/;
 // Practice uses the same private completion list, never the saved-reading
 // list. A completion carries no score, answers, dates or shared profile data.
 const outreachId = /^outreach:(?:listen|lend-a-hand|make-room|encourage|thank-a-creator|pray-together)$/;
+// A guide can be saved as a whole. Its steps apply across weekly rotations.
+// A post bookmark contains only its public UUID, never the post or author.
+const weekId = /^(guide|week):(?:come-and-see|still-waters|room-to-listen|grace-at-work|a-shared-table|quiet-prayer|gentle-words|one-body|giving-comfort|bread-to-share|called-by-name|all-things-new)(:[1-3])?$/;
+const postId = /^post:[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/;
 const eventId = /^event:(?:peace|gratitude|neighbours):[1-9]\d{3}-\d{2}-\d{2}$/;
 const practiceId = /^(?:study:(?:mark|psalms|letters):[1-3]|journey:(?:peace|gratitude|neighbours):[1-5]|quiz:[a-z0-9-]{1,60}|step:[a-z0-9-]{1,60}:[1-9][0-9]?)$/;
 function validEntry(id: unknown, practice: boolean): id is string {
-  return typeof id === "string" && (validId.test(id) || outreachId.test(id) || (practice ? practiceId.test(id) : eventId.test(id)));
+  if (typeof id !== "string") return false;
+  const week = weekId.exec(id);
+  if (week) return practice ? week[1] === "week" && Boolean(week[2]) : week[1] === "guide" && !week[2];
+  return validId.test(id) || outreachId.test(id) || (practice ? practiceId.test(id) : eventId.test(id) || postId.test(id));
 }
 const limit = 256;
 

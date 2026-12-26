@@ -469,3 +469,84 @@ test("invalid and duplicate Phase 7 selections fall back with visible guidance",
     ["/learn/encouragement?reading=unknown", "That reading is unavailable"],
   ]) assert.ok(visible(await publicContent(path)).includes(text), path);
 });
+
+const { weeks, weekSelection } = await loadModule("../lib/learn/weeks.ts");
+const { discussionQuestions } = await loadModule("../lib/learn/guidance.ts");
+
+test("weekly guide and community participation are discoverable without exposing a visitor’s history", async () => {
+  const before = weekSelection().week;
+  const [home, community, discover, week, sitemap] = await Promise.all(["/","/community","/discover","/learn/week","/sitemap.xml"].map(publicContent));
+  const now = weekSelection().week;
+  for (const html of [home, community, discover]) {
+    assert.ok(html.includes('href="/learn/week"') && html.includes('href="/community/encourage"'));
+    assert.doesNotMatch(html, /Pick up where you left off|Guide saved · Remove|Resume practice/);
+  }
+  assert.ok([before,now].some(item => visible(home).includes(item.title)));
+  assert.ok([before,now].some(item => visible(week).includes(item.intro)));
+  assert.ok(week.includes("Weekly reading reminder") && !week.includes("Download .ics"));
+  const locations = new XMLParser().parse(sitemap).urlset.url.map(item => new URL(item.loc)).map(url => url.pathname + url.search);
+  assert.ok(locations.includes("/community/encourage") && locations.includes("/learn/week"));
+  for (const item of weeks) {
+    const path = "/learn/week?guide=" + item.slug;
+    assert.ok(locations.includes(path) && week.includes('href="' + path + '"'), path);
+  }
+});
+
+test("all twelve weekly guides include the right passage, three practices and matching group question", async () => {
+  for (const week of weeks) {
+    const path = "/learn/week?guide=" + week.slug;
+    const day = sourceDays.find(day => day.slug === week.devotion);
+    const html = visible(await publicContent(path));
+    const question = discussionQuestions["devotion:" + day.slug] ?? discussionQuestions[day.slug];
+    for (const text of [week.title, week.intro, week.prayer, day.passage, question, "World English Bible", "Save guide",
+      "Copy guide link", 'id="guide-text"', 'href="/journal"', 'href="/community/encourage"',
+      'href="/community?discuss=devotion%3A' + day.slug + '"']) {
+      assert.ok(text && html.includes(text), path + " missing " + text);
+    }
+    for (const [index,step] of week.steps.entries()) {
+      const n = index + 1;
+      for (const text of [step.title,step.practice,'id="practice-' + n + '"',"Mark practice " + n + " complete"])
+        assert.ok(html.includes(text), path + " missing " + text);
+    }
+    assert.equal((html.match(/<h1\b/g) ?? []).length,1);
+    assert.ok(!html.includes("That guide is unavailable"));
+  }
+});
+
+test("invalid guide URLs recover and sign-in retains the right guide", async () => {
+  for (const query of ["guide=bad","guide=still-waters&guide=come-and-see","guide="]) {
+    const html = await publicContent("/learn/week?" + query);
+    assert.ok(html.includes("That guide is unavailable") && html.includes("Weekly reading reminder"));
+    assert.match(html,/name="robots" content="noindex/);
+  }
+  const path = "/learn/week?guide=room-to-listen";
+  const login = visible(await publicContent("/login?next=" + encodeURIComponent(path)));
+  assert.ok(login.includes("Sign in to keep your weekly progress") && login.includes('href="' + path + '"'));
+});
+
+test("encouragement offers real post destinations and safe return links without publishing", async () => {
+  const page = visible(await publicContent("/community/encourage"));
+  assert.equal((page.match(/<h1\b/g) ?? []).length,1);
+  for (const text of ["Encourage someone", "You can read without signing in", 'href="/community?starter=encouragement"',
+    'href="/learn/week"', 'href="/testimonies"', 'href="/talents"']) assert.ok(page.includes(text),text);
+  const links = [...page.matchAll(/href="(\/(?:talents|testimonies)\/[a-f0-9-]{36})"/g)].map(match => match[1]);
+  assert.ok(links.length || page.includes("A note for someone you know"));
+  for (const path of new Set(links)) {
+    const detail = visible(await publicContent(path));
+    assert.ok(detail.includes("Save post") && detail.includes('href="/learn?section=library#saved-posts"'));
+    if (page.includes('href="' + path + '#reactions"')) {
+      assert.ok(detail.includes('id="reactions"'));
+      const target = path + "#reactions";
+      const login = await publicContent("/login?next=" + encodeURIComponent(target));
+      assert.ok(login.includes("Sign in to encourage someone") && login.includes('href="' + target + '"'));
+    }
+    if (page.includes('href="' + path + '#encouragement"')) {
+      assert.ok(page.includes("Copy reply") && page.includes("Your private reply draft"));
+      const target = path + "#encouragement";
+      assert.ok(detail.includes('id="encouragement"') && detail.includes("Sign in to comment"));
+      assert.ok(detail.includes('href="/login?next=' + encodeURIComponent(target) + '"'));
+      const login = await publicContent("/login?next=" + encodeURIComponent(target));
+      assert.ok(login.includes("Sign in to encourage someone") && login.includes('href="' + target + '"'));
+    }
+  }
+});

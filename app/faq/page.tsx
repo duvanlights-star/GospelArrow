@@ -54,6 +54,14 @@ const sections: { id: string; title: string; questions: { id: string; question: 
   {
     id: "chat-and-help", title: "Chat and help", questions: [
       {
+        id: "my-week", question: "How do I keep going with a weekly guide?",
+        answer: <><p>Open <Link href="/learn/week" className={answerLink}>this week’s Bible guide</Link> for three short practices. GospelArrow features a different guide each Monday at midnight UTC. You can work through any guide at your own pace. Save it or mark a practice complete to find it in <Link href="/learn?section=library" className={answerLink}>My library</Link>. Unsave keeps your completed practices. Use Undo next to a practice to change it.</p><p className="mt-2">The homepage suggests an unfinished guide, Bible study, challenge, journey or devotional plan based on what you’ve marked complete. For an optional reminder, choose your local day and time under Weekly reading reminder. Import the .ics file once to add four ten-minute readings. Set alerts or remove the series in your calendar.</p></>,
+      },
+      {
+        id: "support-a-member", question: "How do I encourage someone or save a post?",
+        answer: <><p>Visit <Link href="/community/encourage" className={answerLink}>Encourage someone</Link> to read a testimony or explore a creative gift. You can copy a draft if comments are open. Sign in before pasting it into the post’s comment box. Only choose Post comment when you’re ready to share it publicly.</p><p className="mt-2">Choose Save post on a testimony or talent to bookmark it in My library. Other guests using the same browser can see guest bookmarks. A post that is no longer approved can still be removed from your library.</p></>,
+      },
+      {
         id: "personal-prayer", question: "Can I keep a private prayer journal?",
         answer: <p>Sign in before writing in your <Link prefetch={false} href="/journal" className={answerLink}>prayer journal</Link> to return to prayers, mark answers or delete entries. A guest prayer disappears when you leave, reload or sign in. Leave out sensitive details. For a starting point, read <Link href="/learn/encouragement" className={answerLink}>today’s encouragement</Link>.</p>,
       },

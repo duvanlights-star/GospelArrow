@@ -394,7 +394,7 @@ function ChatSession({ owner, supabase, room }: {
             }
           }}
           disabled={!canPost || sending} maxLength={500} rows={2}
-          placeholder={canPost ? "Write an encouraging message…" : "Chat is unavailable right now"}
+          placeholder={!canPost ? "Chat is unavailable right now" : channel.startsWith("study-") ? "What did you notice in the passage?" : "Ask a question or share a thought…"}
           className="min-h-12 min-w-0 flex-1 resize-none scroll-mb-28 rounded-xl border border-white/[0.07] bg-black/15 px-4 py-3 text-[15px] leading-6 text-white transition-colors placeholder:text-[var(--text-muted)] hover:border-white/10 disabled:opacity-60 md:scroll-mb-5" />
         <button type="submit" disabled={!canPost || sending || !draft.trim() || missingTarget}
           className="inline-flex min-h-12 min-w-20 items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-3 text-sm font-bold text-black transition hover:bg-[var(--accent-hover)] disabled:cursor-not-allowed disabled:opacity-50">

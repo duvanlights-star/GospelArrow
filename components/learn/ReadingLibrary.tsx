@@ -1,5 +1,8 @@
 "use client";
 
+import { NextActivity, WeekLibrary } from "@/components/learn/WeekProgress";
+import { SavedPosts } from "@/components/posts/Bookmarks";
+import type { ReturnPaths } from "@/lib/learn/return";
 import type { AchievementCatalogue } from "@/lib/learn/achievement-catalogue";
 import { AchievementSummary, StudyLibrary } from "@/components/learn/Achievements";
 import { OutreachLibrary } from "@/components/community/OutreachLibrary";
@@ -16,7 +19,7 @@ import { readingFocuses } from "@/lib/learn/guidance";
 import { recommendations, type ReadingItem } from "@/lib/learn/library";
 
 type ReadingPath = { title: string; ids: string[]; unit: "day" | "chapter"; plan?: string };
-type LibraryProps = { catalogueData: AchievementCatalogue; items: ReadingItem[]; paths: ReadingPath[]; edited: string[]; lessonsUnavailable: boolean; challenges: PracticePath[]; quizzes: { title: string; slug: string }[] };
+type LibraryProps = { returnPaths: ReturnPaths; catalogueData: AchievementCatalogue; items: ReadingItem[]; paths: ReadingPath[]; edited: string[]; lessonsUnavailable: boolean; challenges: PracticePath[]; quizzes: { title: string; slug: string }[] };
 
 const heading = "ga-display text-2xl text-[var(--cream)]";
 const link = "text-sm font-semibold text-[var(--accent-hover)] underline-offset-4 hover:underline";
@@ -86,7 +89,7 @@ function ClearLibrary() {
   const [confirm, setConfirm] = useState(false);
   return confirm ? (
     <div className="rounded-xl border border-[var(--coral)]/40 p-4">
-      <p className={note}>Clear saved readings, events and outreach actions, all progress, achievements and preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone. Your journal and group memberships are unchanged.</p>
+      <p className={note}>Clear saved readings, weekly guides, community bookmarks, events and outreach actions, all progress, achievements and preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone. Your journal and group memberships are unchanged.</p>
       <div className="mt-2 flex gap-5">
         <button type="button" className={`${link} min-h-11`} onClick={() => setConfirm(false)}>Cancel</button>
         <button type="button" className="min-h-11 text-sm font-bold text-[var(--coral)]" disabled={busy} onClick={() => { setConfirm(false); reset(); }}>Yes, clear library</button>
@@ -99,10 +102,10 @@ function ClearLibrary() {
   );
 }
 
-export function ReadingLibrary({ catalogueData, items, paths, edited, lessonsUnavailable, challenges, quizzes }: LibraryProps) {
+export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edited, lessonsUnavailable, challenges, quizzes }: LibraryProps) {
   const { state, scope, ready, busy, setFocus, setLargeText } = useReading();
   const { focus, largeText } = state;
-  const saved = state.saved.filter(id => !id.startsWith("event:") && !id.startsWith("outreach:"));
+  const saved = state.saved.filter(id => id.startsWith("lesson:") || id.startsWith("devotion:"));
   const completed = state.completed.filter(id => id.startsWith("devotion:") || id.startsWith("lesson:"));
   const catalogue = new Map(items.map(item => [item.id, item]));
   const selected = readingFocuses.find(option => option.id === focus)!;
@@ -111,7 +114,7 @@ export function ReadingLibrary({ catalogueData, items, paths, edited, lessonsUna
   return (
     <section>
       <h1 className="ga-display text-4xl text-[var(--cream)] @lg:text-5xl">My library</h1>
-      <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">Return to a reading, pick up a challenge or choose a reading focus.</p>
+      <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">Continue a weekly guide, revisit a saved post or choose a reading focus.</p>
       <div className="mt-3 max-w-3xl">
         {lessonsUnavailable && <LearnUnavailable message="We couldn’t load the Good News lessons. You can still open the reading plans." />}
         <ReadingStatus announce errorsOnly={ready} />
@@ -126,9 +129,11 @@ export function ReadingLibrary({ catalogueData, items, paths, edited, lessonsUna
             </>}
         </p>}
       </div>
+      {ready && <div className="mt-4 overflow-hidden rounded-xl bg-[var(--teal-glow)]"><NextActivity paths={returnPaths} /></div>}
       {ready && <AchievementSummary catalogue={catalogueData} />}
       {ready && <div className="mt-6 grid items-start gap-7 @4xl:grid-cols-[1.25fr_1fr] @5xl:gap-10">
         <div className="min-w-0 space-y-7">
+          <WeekLibrary guides={returnPaths.weeks} />
           <section className="ga-surface rounded-2xl p-5 @lg:p-6">
             <h2 className={heading}>Reading progress</h2>
             <p className={`${note} mt-2`}>Mark a reading complete once. It counts everywhere it appears, including both plans and the daily devotional.</p>
@@ -141,6 +146,7 @@ export function ReadingLibrary({ catalogueData, items, paths, edited, lessonsUna
             {saved.length ? <ReadingList kind="saved" ids={saved} catalogue={catalogue} lessonsUnavailable={lessonsUnavailable} /> :
               <p className={`${note} mt-2`}>Choose Save on a <Link className={link} href="/learn">Gospel lesson</Link> or <Link className={link} href="/learn?section=daily">daily devotional</Link> to keep it here.</p>}
           </section>
+          <SavedPosts />
           <JourneyLibrary />
           <StudyLibrary catalogue={catalogueData} />
           <OutreachLibrary />

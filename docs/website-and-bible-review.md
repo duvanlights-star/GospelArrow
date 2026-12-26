@@ -93,3 +93,9 @@ A perfectly square, high resolution 2048x2048 contact sheet of EIGHT beautiful w
 Check the home encouragement and daily reading together at the UTC date boundary. Each of the 30 devotionals has one original reflection, prayer and action. Check the full World English Bible passage before editing a study prompt or an outreach suggestion. Leave space for different experiences. Do not promise outcomes, request personal details or pressure readers to post.
 
 Test each study link with the session number intact, then check the next unfinished session in My library. Membership, session completion and individual prayer entries are separate. Check undo, guest storage limits and the temporary journal warning. Use fictional entries only. Never include journal text in a support ticket, screenshot, public post or analytics report.
+
+## Weekly guides and member participation
+
+Each weekly guide points to one existing devotional by slug. Verify the full World English Bible passage, the question in Fellowship Chat, the linked plan day and the prayer together. Keep the 12 guide slugs, order and three practice numbers stable so saved links and completions keep their meaning. The Monday UTC rotation is anchored to 21 December 2026. A calendar file uses four occurrences at the reader’s chosen local time.
+
+Use fictional drafts to test the encouragement page. Never post a test comment to a member’s story. Confirm the settings suppress unavailable interactions, only approved posts appear, text can be copied manually if clipboard access fails, and sign-in retains the right post. Bookmarks store only the approved post ID. A removed bookmark should not affect any public reaction. Resetting the library should leave journals, comments and group memberships alone.

@@ -52,6 +52,9 @@ export function DailyDevotional() {
         <Link prefetch={false} href={{ pathname: "/learn/encouragement", query: { reading: devotion.slug } }} className="mt-5 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--accent-hover)] hover:underline">
           Daily encouragement <span aria-hidden="true">→</span>
         </Link>
+        <Link prefetch={false} href="/learn/week" className="ml-0 inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--teal)] hover:underline @lg:ml-6">
+          This week’s guide <span aria-hidden="true">→</span>
+        </Link>
         <p className="mt-3 border-t border-white/10 pt-5 text-sm leading-6 text-[var(--text-secondary)]">
           A new reading appears each day at midnight UTC in a 30-day cycle.
         </p>

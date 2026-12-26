@@ -1,3 +1,4 @@
+import { weeks } from "@/lib/learn/weeks";
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { quizzes, challenges } from "@/lib/learn/practice";
@@ -19,6 +20,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...["plans", "figures", "messengers", "quizzes", "challenges"].map(section => ({ url: absoluteUrl(`/learn?section=${section}`) })),
     // This Next.js version inserts the URL directly into <loc> without XML escaping.
     { url: absoluteUrl("/learn/encouragement"), changeFrequency: "daily" },
+    { url: absoluteUrl("/learn/week"), changeFrequency: "weekly" },
+    { url: absoluteUrl("/community/encourage"), changeFrequency: "daily" },
+    ...weeks.map(week => ({ url: absoluteUrl("/learn/week?guide=" + week.slug) })),
     ...studies.map(item => ({ url: absoluteUrl("/community/studies?group=" + item.slug) })),
     ...outreachActions.map(item => ({ url: absoluteUrl(outreachPath(item.slug)) })),
     ...prayerSchedule.flatMap(({ group }) => [

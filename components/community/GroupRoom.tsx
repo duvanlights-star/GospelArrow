@@ -43,7 +43,7 @@ function GroupAccess(props: Room & { kind: GroupKind; session?: number }) {
         {study && <p className="mt-2 text-sm leading-6 text-[var(--teal)]">All three sessions share this group’s conversation. Mention the passage when you reply.</p>}
         <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)]">
           Any active member can join. Members who join later and moderators can read earlier messages.
-          Keep names, contact details and confidential requests out of chat. You can listen without posting.
+          Leave out contact details, confidential requests and the names of people you’re praying for. You can listen without posting.
         </p>
         <Link href="/community-guidelines" className={minor}>Community guidelines</Link>
         {owner === undefined && <p role="status" className="mt-2 text-sm">Checking sign-in…</p>}

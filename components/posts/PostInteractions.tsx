@@ -28,7 +28,7 @@ function profileValue(profile: Comment["profiles"]) {
   return Array.isArray(profile) ? profile[0] : profile;
 }
 
-export function PostInteractions({ postId }: { postId: string }) {
+export function PostInteractions({ postId, returnPath }: { postId: string; returnPath: string }) {
   const [comments, setComments] = useState<Comment[]>([]);
   const [comment, setComment] = useState("");
   const [notice, setNotice] = useState("");
@@ -108,6 +108,11 @@ export function PostInteractions({ postId }: { postId: string }) {
       return;
     }
 
+    if (user.id !== currentUserId) {
+      setCommentLoading(false);
+      setNotice("Your account changed. Reload the page before commenting.");
+      return;
+    }
     const { error } = await supabase.from("comments").insert({ post_id: postId, author_id: user.id, body: text });
     if (error) {
       const message = error.message.toLowerCase();
@@ -227,12 +232,18 @@ export function PostInteractions({ postId }: { postId: string }) {
       })}{hasMoreComments && <button type="button" onClick={() => void loadMoreComments()} disabled={loadingMoreComments} className="mx-auto flex items-center gap-2 rounded-lg border border-white/10 px-4 py-2 text-xs font-semibold text-[var(--accent-hover)] hover:border-[var(--accent)] disabled:opacity-60">{loadingMoreComments && <Spinner label="Loading older comments" />}{loadingMoreComments ? "Loading..." : "Load older comments"}</button>}</div>}
     </div>
 
-    {commentsEnabled ? <><label className="mt-7 block text-sm font-semibold">Leave encouragement
-      <textarea value={comment} onChange={(event) => { setComment(event.target.value); event.currentTarget.style.height = "auto"; event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 288)}px`; }} maxLength={2000} rows={4} placeholder="Share an encouraging comment..." className="mt-2 min-h-28 max-h-72 w-full resize-none overflow-y-auto rounded-lg border border-white/10 bg-[var(--bg-tertiary)] p-3 font-normal text-white placeholder:text-[var(--text-muted)]" />
+    {commentsEnabled ? <><label id="encouragement" className="mt-7 block scroll-mt-24 text-sm font-semibold">Leave encouragement
+      <span className="mt-1 block text-xs font-normal leading-5 text-[var(--text-secondary)]">Comments are public. Leave out personal details.</span>
+      <textarea aria-label="Leave encouragement" value={comment} onChange={(event) => { setComment(event.target.value); event.currentTarget.style.height = "auto"; event.currentTarget.style.height = `${Math.min(event.currentTarget.scrollHeight, 288)}px`; }} maxLength={2000} rows={4} disabled={!currentUserId} placeholder={currentUserId ? "Share an encouraging comment…" : "Sign in before writing your comment."} className="mt-2 min-h-28 max-h-72 w-full resize-none overflow-y-auto rounded-lg border border-white/10 bg-[var(--bg-tertiary)] p-3 font-normal text-white placeholder:text-[var(--text-muted)]" />
     </label>
     <div className="flex items-center gap-4">
-      <button type="button" onClick={addComment} disabled={commentLoading} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-bold text-black disabled:cursor-wait disabled:opacity-60">{commentLoading ? <><Spinner label="Posting comment" /> Posting...</> : "Post comment"}</button>
+      {!currentUserId ? (
+        <Link prefetch={false} href={{ pathname: "/login", query: { next: returnPath + "#encouragement" } }}
+          className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-bold text-black hover:bg-[var(--accent-hover)]">
+          Sign in to comment
+        </Link>
+      ) : <button type="button" onClick={addComment} disabled={commentLoading} className="mt-3 inline-flex items-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-bold text-black disabled:cursor-wait disabled:opacity-60">{commentLoading ? <><Spinner label="Posting comment" /> Posting...</> : "Post comment"}</button>}
       {notice && <p role="alert" className="mt-3 text-sm text-[var(--text-secondary)]">{notice}</p>}
-    </div></> : <p className="mt-7 rounded-xl border border-dashed border-white/15 p-4 text-sm text-[var(--text-muted)]">Comments are currently disabled by the site administrator.</p>}
+    </div></> : <p id="encouragement" className="mt-7 scroll-mt-24 rounded-xl border border-dashed border-white/15 p-4 text-sm text-[var(--text-muted)]">Comments are currently disabled by the site administrator.</p>}
   </section>;
 }

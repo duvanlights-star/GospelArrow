@@ -98,6 +98,10 @@ export function CommunityHub({ config, discussion, initialStarter }: {
         <h1 className="ga-display text-3xl text-[var(--cream)] sm:text-4xl">A place to belong</h1>
         <p className="mt-1 text-sm leading-6 text-[var(--text-secondary)]">Bring your questions about faith. You’re welcome to start by listening.</p>
       </header>
+      <nav className="mb-3 flex flex-wrap items-center gap-x-6 text-sm font-bold" aria-label="Take part this week">
+        <Link href="/learn/week" prefetch={false} className="inline-flex min-h-11 items-center text-[var(--accent-hover)] hover:underline">This week’s Bible guide →</Link>
+        <Link href="/community/encourage" prefetch={false} className="inline-flex min-h-11 items-center text-[var(--teal)] hover:underline">Encourage someone →</Link>
+      </nav>
       <GatherTogether compact />
       <CommunityChat discussion={discussion} initialStarter={initialStarter} />
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3 text-xs leading-6 text-[var(--text-muted)]">
