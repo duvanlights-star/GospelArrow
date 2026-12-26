@@ -1,16 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { loadModule, moduleUrl } from './load-module.mjs';
+import { loadModule } from './load-module.mjs';
 
-async function configuredReminder(origin) {
-  const env = JSON.stringify({ NODE_ENV: 'production', NEXT_PUBLIC_SITE_URL: origin });
-  const { weeklyReminder } = await loadModule('../lib/learn/weekly-reminder.ts', {
-    '@/lib/site-origin': await moduleUrl('../lib/site-origin.ts', { 'process.env': '(' + env + ')' }),
-  });
-  return weeklyReminder;
+const { weeklyReminder } = await loadModule('../lib/learn/weekly-reminder.ts');
+function configuredReminder(origin) {
+  return (now, day, time) => weeklyReminder(now, day, time, origin);
 }
 
-const reminder = await configuredReminder('https://gospelarrow.example/start?invite=old#private');
+const reminder = configuredReminder('https://gospelarrow.example/start?invite=old#private');
 const unfold = calendar => calendar.replace(/\r\n /g, '');
 const line = (calendar, key) => unfold(calendar).split('\r\n').find(item => item.startsWith(key + ':'));
 
@@ -86,7 +83,7 @@ test('incomplete or invalid choices never produce a download', () => {
 
 test('long configured URLs fold on CRLF boundaries without breaking the link', async () => {
   const origin = 'https://' + 'a'.repeat(60) + '.' + 'b'.repeat(60) + '.' + 'c'.repeat(50) + '.example';
-  const generate = await configuredReminder(origin);
+  const generate = configuredReminder(origin);
   const { calendar } = generate(new Date(2026, 11, 25), 6, '20:00');
   assert.ok(calendar.includes('\r\n '));
   assert.ok(calendar.split('\r\n').every(value => Buffer.byteLength(value) <= 75));
@@ -95,10 +92,20 @@ test('long configured URLs fold on CRLF boundaries without breaking the link', a
 });
 
 test('missing or local configuration never inserts an address from the visitor’s browser', async () => {
-  for (const origin of [undefined, 'http://localhost:3000', 'https://localhost', 'https://127.0.0.1']) {
-    const generate = await configuredReminder(origin);
+  for (const origin of [undefined, 'not a URL', 'file:///home', 'http://localhost:3000', 'https://localhost', 'https://127.0.0.1']) {
+    const generate = configuredReminder(origin);
     const { calendar } = generate(new Date(2026, 11, 25), 3, '10:15');
     assert.ok(calendar);
     assert.doesNotMatch(calendar, /URL:|localhost|127\.0\.0\.1/);
+  }
+});
+
+test('a server-only Vercel production host supplies the direct weekly link with no credentials or preview parameters', async () => {
+  const { resolveSiteUrl } = await loadModule('../lib/seo.ts');
+  const origin = resolveSiteUrl({VERCEL_PROJECT_PRODUCTION_URL:'gospel-arrow.vercel.app', VERCEL_URL:'preview.example.com'});
+  for (const host of [origin, 'https://reader:sample@gospel-arrow.vercel.app/start?guide=a#draft']) {
+    const { calendar } = weeklyReminder(new Date(2026, 11, 26), 1, '09:00', host);
+    assert.equal(line(calendar, 'URL'), 'URL:https://gospel-arrow.vercel.app/learn/week');
+    assert.doesNotMatch(calendar, /reader:sample|preview\.example|#draft|guide=a/);
   }
 });

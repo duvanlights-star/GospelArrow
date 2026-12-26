@@ -483,7 +483,7 @@ test("weekly guide and community participation are discoverable without exposing
   }
   assert.ok([before,now].some(item => visible(home).includes(item.title)));
   assert.ok([before,now].some(item => visible(week).includes(item.intro)));
-  assert.ok(week.includes("Weekly reading reminder") && !week.includes("Download .ics"));
+  assert.ok(week.includes("Weekly reading reminder") && week.includes("Your calendar controls alerts") && !week.includes("Download .ics"));
   const locations = new XMLParser().parse(sitemap).urlset.url.map(item => new URL(item.loc)).map(url => url.pathname + url.search);
   assert.ok(locations.includes("/community/encourage") && locations.includes("/learn/week"));
   for (const item of weeks) {

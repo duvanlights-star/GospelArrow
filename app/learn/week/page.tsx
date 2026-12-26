@@ -9,6 +9,7 @@ import { WeekLandscape } from "@/components/learn/WeekLandscape";
 import { WeekProgress, GuideIndex } from "@/components/learn/WeekProgress";
 import { WeeklyGuide } from "@/components/learn/WeeklyGuide";
 import { WeeklyReminder } from "@/components/learn/WeeklyReminder";
+import { siteUrl } from "@/lib/seo";
 import { weekLinks } from "@/lib/learn/week-links";
 import { weekSelection } from "@/lib/learn/weeks";
 
@@ -63,7 +64,7 @@ export default async function WeeklyPage({ searchParams }: Props) {
           <WeeklyGuide week={week} />
         </div>
         <div className="my-6 grid items-start gap-4 @4xl:grid-cols-[1.4fr_1fr]">
-          <WeeklyReminder />
+          <WeeklyReminder origin={siteUrl} />
           <Link className="group flex min-h-20 items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/25 bg-[var(--accent-glow)] px-5 py-3 hover:border-[var(--accent)]" href="/community/encourage" prefetch={false}>
             <span><strong className="block text-[var(--cream)]">Encourage someone</strong>
               <span className="text-sm text-[var(--text-secondary)]">Respond to a gift or testimony.</span>

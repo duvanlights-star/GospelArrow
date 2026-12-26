@@ -5,12 +5,14 @@ import { weeklyReminder } from "@/lib/learn/weekly-reminder";
 
 const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-export function WeeklyReminder() {
+// The server resolves the canonical origin, including Vercel's production
+// hostname, which is not available in a browser environment.
+export function WeeklyReminder({ origin }: { origin: string }) {
   const panel = useRef<HTMLDetailsElement>(null);
   const [day, setDay] = useState(1);
   const [time, setTime] = useState("09:00");
   const [now, setNow] = useState<Date | null>(null);
-  const reminder = now && weeklyReminder(now, day, time);
+  const reminder = now && weeklyReminder(now, day, time, origin);
   const next = reminder && "first" in reminder ? reminder.first.getTime() : null;
 
   useEffect(() => {
@@ -87,9 +89,9 @@ export function WeeklyReminder() {
           )}
         </div>
         <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
-          Open the file in your calendar to add the four readings. Choose any alerts there. To stop, delete the whole series in your calendar.
+          Open the file in your calendar to add the four readings. To stop, delete the whole series in your calendar.
         </p>
-        <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">GospelArrow doesn’t save your time or send notifications.</p>
+        <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">Your calendar controls alerts. GospelArrow doesn’t store the time you choose.</p>
       </div>
     </details>
   );

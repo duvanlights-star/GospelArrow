@@ -1,14 +1,13 @@
-import { siteOrigin } from "@/lib/site-origin";
-
 type ReadingReminder =
   | { error: string }
   | { first: Date; last: Date; calendar: string };
 
-function publicWeek() {
-  const origin = siteOrigin();
-  if (!origin) return null;
-  const url = new URL("/learn/week", origin);
-  if (url.protocol !== "https:" || !url.hostname.includes(".") ||
+function publicWeek(origin: string) {
+  let base: URL;
+  try { base = new URL(origin); } catch { return null; }
+  if (base.protocol !== "https:") return null;
+  const url = new URL("/learn/week", base.origin);
+  if (!url.hostname.includes(".") ||
     url.hostname.endsWith(".localhost") || /^[\d.]+$/.test(url.hostname)) return null;
   return url;
 }
@@ -19,8 +18,8 @@ function fold(line: string) {
   return line.slice(0, 75) + line.slice(75).replace(/.{1,74}/g, "\r\n $&");
 }
 
-function calendarFile(first: Date, created: Date) {
-  const url = publicWeek();
+function calendarFile(first: Date, created: Date, origin: string) {
+  const url = publicWeek(origin);
   const pair = (part: number) => String(part).padStart(2, "0");
   // A floating DTSTART has no Z or TZID. Only the creation timestamp is UTC.
   const start = first.getFullYear() + pair(first.getMonth() + 1) + pair(first.getDate()) +
@@ -46,7 +45,7 @@ function calendarFile(first: Date, created: Date) {
 
 // Use local calendar days throughout. Adding 168 elapsed hours instead would
 // move the reading by an hour across many daylight-saving boundaries.
-export function weeklyReminder(now: Date, weekday: number, time: string): ReadingReminder {
+export function weeklyReminder(now: Date, weekday: number, time: string, origin: string): ReadingReminder {
   if (!Number.isFinite(now.getTime()) || !Number.isInteger(weekday) || weekday < 0 || weekday > 6 ||
     typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
     return { error: "Choose a day and a valid local time." };
@@ -61,5 +60,5 @@ export function weeklyReminder(now: Date, weekday: number, time: string): Readin
   if (dates.some(date => date.getDay() !== weekday || date.getHours() !== hour || date.getMinutes() !== minute)) {
     return { error: "The clocks change during these four weeks. Please choose another time that day." };
   }
-  return { first: dates[0], last: dates[3], calendar: calendarFile(dates[0], now) };
+  return { first: dates[0], last: dates[3], calendar: calendarFile(dates[0], now, origin) };
 }
