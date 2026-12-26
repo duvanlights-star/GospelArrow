@@ -47,6 +47,10 @@ function StudyCatalogue({ invalid }: { invalid: boolean }) {
       <p className="mt-3 max-w-2xl leading-7 text-[var(--text-secondary)]">
         Each study includes three short sessions with the Bible passage, questions and a prayer. Read at your own pace. If you’d like to talk it over, sign in and join the group.
       </p>
+      <div className="mt-3 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)]">
+        <Link href="/discipleship" className="inline-flex min-h-11 items-center underline underline-offset-4">Study in six languages</Link>
+        <Link href="/churches" className="inline-flex min-h-11 items-center underline underline-offset-4">Prepare a joint church study</Link>
+      </div>
       <MyStudyGroups />
       <ReadingStatus announce errorsOnly />
       <div className="mt-7 grid gap-5 @3xl:grid-cols-3">

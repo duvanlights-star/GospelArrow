@@ -1,3 +1,5 @@
+import type { studyPath } from "@/lib/discipleship/paths";
+
 export const localeIds = ["en", "es", "pt", "fr", "sw", "ar"] as const;
 export type GuideLanguage = (typeof localeIds)[number];
 
@@ -10,9 +12,11 @@ export function guidePath(locale: GuideLanguage) {
 }
 
 // Only share this public path. A browser address can contain private query or fragment data.
-export async function copyGuide(locale: GuideLanguage, publicUrl: string, browser: Pick<Navigator, "clipboard">) {
+export async function copyGuide(locale: GuideLanguage, publicUrl: string, browser: Pick<Navigator, "clipboard">, sessionPath?: ReturnType<typeof studyPath>) {
   try {
-    const link = new URL(guidePath(locale), publicUrl);
+    const link = new URL(publicUrl);
+    link.pathname = sessionPath ?? guidePath(locale);
+    link.search = link.hash = "";
     await browser.clipboard.writeText(link.href);
     return "copied" as const;
   } catch {

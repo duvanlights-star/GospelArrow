@@ -31,6 +31,11 @@ export function GatherTogether({ compact = false }: { compact?: boolean }) {
           </Link>
         )}
       </div>
+      <div className={compact ? "mt-2 flex flex-wrap gap-x-5 text-sm" : "mt-4 flex flex-wrap items-center gap-x-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-3"}>
+        {!compact && <span className="me-auto font-bold text-[var(--cream)]">Read Scripture across languages</span>}
+        <Link href="/discipleship" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Bible study in six languages</Link>
+        <Link href="/churches" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-hover)] underline underline-offset-4 hover:text-white">Church partnerships</Link>
+      </div>
     </nav>
   );
 }

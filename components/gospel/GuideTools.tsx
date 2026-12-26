@@ -1,9 +1,10 @@
 "use client";
 
 import { useLayoutEffect, useState } from "react";
+import type { studyPath } from "@/lib/discipleship/paths";
 import { copyGuide, languages, type GuideLanguage } from "@/lib/gospel/languages";
 
-export function GuideTools({ locale, url }: { locale: GuideLanguage; url: string }) {
+export function GuideTools({ locale, url, sessionPath }: { locale: GuideLanguage; url: string; sessionPath?: ReturnType<typeof studyPath> }) {
   const ui = languages[locale];
   const [status, setStatus] = useState<"copied" | "manual" | null>(null);
 
@@ -22,7 +23,7 @@ export function GuideTools({ locale, url }: { locale: GuideLanguage; url: string
   }, [locale, ui.dir]);
 
   async function copy() {
-    setStatus(await copyGuide(locale, url, navigator));
+    setStatus(await copyGuide(locale, url, navigator, sessionPath));
   }
 
   return <>

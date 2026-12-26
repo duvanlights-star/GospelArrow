@@ -651,3 +651,123 @@ test("sitemap advertises each localized guide with reciprocal language links", a
     }
   }
 });
+
+const { sessions: studySessions, sessionIds: courseIds, passages: coursePassages } = await loadModule("../lib/discipleship/sessions.ts");
+const { studyPath: coursePath } = await loadModule("../lib/discipleship/paths.ts");
+const { studyLabels } = await loadModule("../lib/discipleship/labels.ts");
+const { scriptureLink } = await loadModule("../lib/discipleship/scripture.ts");
+
+test("multilingual learning and church partnerships are discoverable from the site and sitemap", async () => {
+  const [index, home, discover, hub, groups, gospel, help, privacy, xml] = await Promise.all([
+    "/discipleship", "/", "/discover", "/community", "/community/studies", "/gospel", "/faq", "/privacy", "/sitemap.xml",
+  ].map(publicContent));
+  for (const html of [index, home, discover, hub, groups, gospel, help]) {
+    // Next can stream the loading landmark before the page's actual content.
+    const main = html.split('<main id="main-content"')[1].split("</main>")[0];
+    assert.ok(main.includes('href="/churches"'), "Missing church planner");
+    if (html !== index) assert.ok(main.includes('href="/discipleship"'), "Missing course");
+  }
+  assert.ok(privacy.includes("Reset progress") && privacy.includes("Bible.com"));
+  for (const locale of localeIds) assert.ok(index.includes('href="' + coursePath(locale, "follow") + '"'));
+  assert.equal(XMLValidator.validate(xml), true);
+  const items = new XMLParser({ ignoreAttributes: false }).parse(xml).urlset.url;
+  const paths = items.map(item => new URL(item.loc).pathname);
+  assert.ok(paths.includes("/discipleship") && paths.includes("/churches"));
+  assert.equal(paths.filter(path => path.startsWith("/discipleship/")).length, 24);
+  for (const id of courseIds) {
+    for (const locale of localeIds) {
+      const item = items.find(row => new URL(row.loc).pathname === coursePath(locale, id));
+      assert.ok(item);
+      const links = item["xhtml:link"];
+      assert.equal(links.length, 7);
+      for (const lang of [...localeIds, "x-default"]) {
+        const match = links.find(link => link["@_hreflang"] === lang);
+        assert.equal(match["@_href"], new URL(item.loc).origin + coursePath(lang === "x-default" ? "en" : lang, id));
+      }
+    }
+  }
+});
+
+for (const locale of localeIds) {
+  test("discipleship in " + locale + " supports all four studies, switching languages and offline access", async () => {
+    const path = "/discipleship/" + locale;
+    const [download, introduction, ...pages] = await Promise.all([
+      fetch(new URL(path + "/course.txt?draft=private-example", baseUrl)),
+      publicContent("/gospel/" + locale),
+      ...courseIds.map(id => publicContent(coursePath(locale, id) + "?draft=private-example").then(visible)),
+    ]);
+    assert.ok(introduction.includes('href="' + coursePath(locale, "follow") + '"'));
+    assert.equal(download.status, 200);
+    assert.equal(download.headers.get("content-disposition"), 'attachment; filename="GospelArrow-study-' + locale + '.txt"');
+    assert.equal(download.headers.get("content-language"), locale);
+    assert.match(download.headers.get("content-type"), /^text\/plain;\s*charset=utf-8/i);
+    const offline = await download.text();
+    assert.ok(!offline.includes("private-example"));
+    for (const [index, id] of courseIds.entries()) {
+      const page = pages[index];
+      const study = studySessions[locale][id];
+      const canonical = new URL(page.match(/<link rel="canonical" href="([^"]+)"/)?.[1]);
+      if (new URL(baseUrl).hostname === "gospel-arrow.vercel.app") assert.equal(canonical.origin, new URL(baseUrl).origin);
+      assert.equal(canonical.href, canonical.origin + coursePath(locale, id));
+      assert.equal(page.match(/<h1\b/g)?.length, 1);
+      assert.ok(page.includes('lang="' + locale + '" dir="' + languages[locale].dir + '"'));
+      assert.ok(page.includes('href="#guide"') && page.includes('id="guide"'));
+      assert.ok(page.includes('download="" href="' + path + '/course.txt"'));
+      assert.ok(page.includes('href="/churches?session=' + id + '&host=' + locale + '&guest=' + (locale === "en" ? "es" : "en") + '#meeting-plan"'));
+      assert.ok(page.includes('href="/gospel/' + locale + '"'));
+      assert.ok(page.includes(studyLabels[locale].compare) && page.includes(listenLabels[locale].listen));
+      assert.ok(page.includes('<blockquote dir="ltr" lang="en">'));
+      assert.ok(!page.includes("private-example"));
+      for (const value of [...Object.values(study), coursePassages[id], "World English Bible", canonical.href]) {
+        assert.ok(page.includes(value) && offline.includes(value), "Missing session content " + value.slice(0, 40));
+      }
+      for (const other of localeIds) {
+        const target = coursePath(other, id);
+        assert.ok(page.includes('href="' + target + '"'));
+        assert.ok(page.includes('rel="alternate" hrefLang="' + other + '" href="' + canonical.origin + target + '"'));
+      }
+      for (const other of courseIds) assert.ok(page.includes('href="' + coursePath(locale, other) + '"'));
+      const edition = scriptureLink(locale, id);
+      if (edition) {
+        assert.ok(page.includes('href="' + edition.url + '"') && offline.includes(edition.url));
+        assert.match(page, /<a [^>]*href="https:\/\/www\.bible\.com\/[^"]+"[^>]*rel="noreferrer"/);
+      }
+    }
+  });
+}
+
+test("unavailable study languages, sessions and course files have safe 404 responses", async () => {
+  for (const path of ["/discipleship/en/unknown", "/discipleship/xx/pray", "/discipleship/xx/course.txt"]) {
+    const response = await fetch(new URL(path, baseUrl));
+    assert.equal(response.status, 404, path);
+    await response.body?.cancel();
+  }
+});
+
+test("the church partnership planner makes a printable agenda and an invitation for the selected languages", async () => {
+  for (const [id, host, guest] of [["follow", "en", "es"], ["pray", "pt", "fr"], ["serve", "ar", "sw"], ["witness", "ar", "ar"]]) {
+    const route = "/churches?session=" + id + "&host=" + host + "&guest=" + guest;
+    const html = visible(await publicContent(route + "&draft=private-example"));
+    assert.ok(html.includes('id="meeting-plan"') && html.includes("45-minute agenda"));
+    for (const name of ["session", "host", "guest"]) assert.ok(html.includes('name="' + name + '"'));
+    assert.equal(html.match(/type="checkbox"/g)?.length, 5);
+    assert.ok(html.includes('download="gospelarrow-meeting-' + id + "-" + host + "-" + guest + '.txt"'));
+    const output = html.match(/href="data:text\/plain;charset=utf-8,([^"]+)"/i);
+    assert.ok(output, "Missing meeting download");
+    const plan = decodeURIComponent(output[1]);
+    assert.ok(plan.includes(route + "#meeting-plan"));
+    for (const locale of new Set([host, guest])) {
+      assert.ok(html.includes('href="' + coursePath(locale, id) + '"'));
+      for (const value of [studySessions[locale][id].question, studySessions[locale][id].practice, coursePath(locale, id)]) {
+        assert.ok(html.includes(value) && plan.includes(value), "Missing meeting content " + value.slice(0, 40));
+      }
+    }
+    assert.ok(!plan.includes("private-example"));
+  }
+});
+
+test("unknown and repeated church choices fall back to a safe meeting", async () => {
+  const page = await publicContent("/churches?session=bad&guest=es&guest=ar&host=unknown");
+  assert.ok(page.includes("We replaced an unavailable choice") && page.includes("45-minute agenda"));
+  assert.ok(page.includes('href="/discipleship/en/follow"'));
+});

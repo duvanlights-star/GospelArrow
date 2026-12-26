@@ -1,3 +1,6 @@
+import { localeIds } from "@/lib/gospel/languages";
+import { studyAlternates } from "@/lib/discipleship/course";
+import { sessionIds } from "@/lib/discipleship/sessions";
 import { guideAlternates } from "@/lib/gospel/publication";
 import { weeks } from "@/lib/learn/weeks";
 import type { MetadataRoute } from "next";
@@ -9,7 +12,7 @@ import { prayerSchedule } from "@/lib/community/events";
 import { readingPlans } from "@/lib/learn/devotions";
 import { absoluteUrl } from "@/lib/seo";
 
-const staticRoutes = ["/", "/discover", "/talents", "/testimonies", "/learn", "/community", "/community/groups", "/community/events", "/community/studies", "/community/outreach", "/learn/journeys", "/news", "/about", "/contact", "/faq", "/posting-guide", "/community-guidelines", "/privacy", "/terms"];
+const staticRoutes = ["/", "/discover", "/discipleship", "/churches", "/talents", "/testimonies", "/learn", "/community", "/community/groups", "/community/events", "/community/studies", "/community/outreach", "/learn/journeys", "/news", "/about", "/contact", "/faq", "/posting-guide", "/community-guidelines", "/privacy", "/terms"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
@@ -35,5 +38,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...readingPlans.map(plan => ({ url: absoluteUrl(`/learn?section=plans&plan=${plan.slug}&day=1`).replaceAll("&", "&amp;") })),
   ];
   const guideRoutes = Object.values(guideAlternates).map(url => ({ url, alternates: { languages: guideAlternates } }));
-  return [...routes, ...guideRoutes, ...learnRoutes, ...postRoutes];
+  const studyRoutes = sessionIds.flatMap(id => {
+    const languages = studyAlternates(id);
+    return localeIds.map(locale => ({ url: languages[locale], alternates: { languages } }));
+  });
+  return [...routes, ...guideRoutes, ...studyRoutes, ...learnRoutes, ...postRoutes];
 }

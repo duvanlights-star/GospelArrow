@@ -85,7 +85,7 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
   const sectionKey = pathname.split("/")[1] ?? "";
   const sectionLabels: Record<string, string> = { "": "Home", discover: "Discover", learn: "Learn", community: "Community", talents: "Talent showcase", testimonies: "Testimonies", news: "Christian News Feed", "my-submissions": "My submissions", faq: "Help & FAQ" };
   const sectionLabel = sectionLabels[sectionKey] ?? sectionKey.replaceAll("-", " ");
-  const sectionDescriptions: Record<string, string> = { "": "Welcome to GospelArrow", discover: "Gifts, stories, and news", gospel: "Read in six languages", learn: "Grow in faith", community: "Conversation and encouragement" };
+  const sectionDescriptions: Record<string, string> = { "": "Welcome to GospelArrow", discover: "Gifts, stories, and news", gospel: "Read in six languages", discipleship: "Study together in six languages", churches: "Plan a shared Bible study", learn: "Grow in faith", community: "Conversation and encouragement" };
   const showDiscoverBackLink = ["/talents", "/testimonies", "/news"].includes(pathname);
   return (
     <div className={`ga-app-shell min-h-screen md:grid ${sidebarCollapsed ? "md:grid-cols-[76px_1fr]" : "md:grid-cols-[248px_1fr]"}`}>
@@ -142,6 +142,8 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
             <nav aria-label="Footer navigation" className="space-y-3">
               <div className="flex flex-wrap gap-x-5 gap-y-2">
                 <Link href="/gospel" prefetch={false} className="font-semibold text-[var(--accent-hover)] hover:underline">Gospel in 6 languages</Link>
+                <Link href="/discipleship" prefetch={false} className="hover:text-white">Global discipleship</Link>
+                <Link href="/churches" prefetch={false} className="hover:text-white">Church partnerships</Link>
                 <Link href="/about" className="hover:text-white">About</Link><Link href="/faq" className="hover:text-white">Help &amp; FAQ</Link><Link href="/contact" className="hover:text-white">Contact</Link><a href="/talent" className="hover:text-white">Talent Rise preview</a>
               </div>
               <div className="flex flex-wrap gap-x-5 gap-y-2"><Link href="/posting-guide" className="hover:text-white">Posting guide</Link><Link href="/community-guidelines" className="hover:text-white">Community guidelines</Link><Link href="/privacy" className="hover:text-white">Privacy</Link><Link href="/terms" className="hover:text-white">Terms</Link></div>

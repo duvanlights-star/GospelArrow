@@ -34,10 +34,14 @@ export default function GospelPage() {
           </Link>)}
         </div>
       </nav>
+      <div className="mt-6 flex flex-wrap gap-x-6 text-[var(--teal)]">
+        <Link className="inline-flex min-h-11 items-center font-bold underline underline-offset-4" href="/discipleship" prefetch={false}>Continue with four Bible studies in six languages</Link>
+        <Link className="inline-flex min-h-11 items-center font-bold underline underline-offset-4" href="/churches" prefetch={false}>Plan a study with another church</Link>
+      </div>
       <div className="mt-8 grid gap-6 border-t border-[var(--border-subtle)] pt-6 leading-7 text-[var(--text-secondary)] @2xl:grid-cols-2">
         <section>
           <h2 className="mb-2 text-lg font-bold text-[var(--text-primary)]">Read at your own pace</h2>
-          <p>Each guide tells the story in its own words. Open a Bible reference for the full passage in English. The wider site is in English.</p>
+          <p>Each guide tells the story in its own words. Open a Bible reference for the full passage in English. Continue with a Bible study in the same language. Most other pages are in English.</p>
           <p className="mt-2">Use Aa to adjust the display or Listen if your device has a voice for the language. Save a small text file to read offline.</p>
         </section>
         <section>

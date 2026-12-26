@@ -23,7 +23,15 @@ const sections: { id: string; title: string; questions: { id: string; question: 
       },
       {
         id: "gospel-languages", question: "Can I read or share the Gospel in another language?",
-        answer: <><p>Choose <Link href="/gospel" className={answerLink}>a Gospel guide</Link> in English, Spanish, Portuguese, French, Swahili or Arabic. Each guide tells the story in its own words. Open a reference to read the World English Bible passage in English. The wider site is in English.</p><p className="mt-2">Use Save as text for a small offline copy, including all five passages. Copy link gives you the public address for that language. Ask before sharing it with someone.</p></>,
+        answer: <><p>Choose <Link href="/gospel" className={answerLink}>a Gospel guide</Link> in English, Spanish, Portuguese, French, Swahili or Arabic. Each guide tells the story in its own words. Open a reference to read the World English Bible passage in English. You can also study in six languages. Most other pages are in English.</p><p className="mt-2">Use Save as text for a small offline copy, including all five passages. Copy link gives you the public address for that language. Ask before sharing it with someone.</p></>,
+      },
+      {
+        id: "discipleship", question: "Can we study together in different languages?",
+        answer: <><p>Open <Link href="/discipleship" className={answerLink}>Follow Jesus together</Link> in your language. Select a second language to compare the reflections, questions, practices and prayers. The full English passages are available here. Links to Bible.com open the passage in the other languages.</p><p className="mt-2">Mark any session complete to keep your place across languages in this browser. You can undo that choice or reset all four session marks. This course has its own progress, separate from My library. Save all four sessions as text for offline reading.</p></>,
+      },
+      {
+        id: "church-partnerships", question: "How can our church lead a study with another group?",
+        answer: <p>Ask a group you know if they’d like to take part. Open <Link href="/churches" className={answerLink}>Church partnerships</Link>, choose the session and both languages, then build your meeting kit. Review the invitation before sharing it yourself. Arrange any date and contact details privately. GospelArrow does not send invitations or register either church.</p>,
       },
       {
         id: "accessibility", question: "How do I make reading more comfortable?",

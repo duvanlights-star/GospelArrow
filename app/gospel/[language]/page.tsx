@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AccessibilityButton } from "@/components/layout/Accessibility";
-import { BrandIcon } from "@/components/ui/BrandIcon";
+import { ReaderHeader } from "@/components/gospel/ReaderHeader";
+import { studyPath } from "@/lib/discipleship/paths";
+import { studyLabels } from "@/lib/discipleship/labels";
 import { Dawn } from "@/components/gospel/Dawn";
-import { LanguageLinks } from "@/components/gospel/LanguageLinks";
 import { Listen } from "@/components/gospel/Listen";
 import { GuideTools } from "@/components/gospel/GuideTools";
 import { guides } from "@/lib/gospel/guides";
@@ -46,16 +46,7 @@ export default async function GuidePage(props: Props) {
   </>;
 
   return <div id="top" className={styles.reader} lang={locale} dir={ui.dir}>
-    <a className="sr-only z-50 rounded-lg bg-[var(--accent-hover)] p-3 font-bold text-black focus:not-sr-only focus:fixed focus:top-3 focus:start-3" href="#guide">{ui.skip}</a>
-    <header className="border-b border-[var(--border-subtle)] py-3 print:hidden">
-      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
-        <Link href="/" prefetch={false} aria-label={`GospelArrow · ${ui.home}`} className="inline-flex min-h-11 items-center gap-2 text-lg font-bold text-[var(--cream)]">
-          <BrandIcon className="size-9 rounded-xl" /><bdi lang="en">GospelArrow</bdi>
-        </Link>
-        <div className="order-last w-full lg:order-0 lg:w-auto"><LanguageLinks current={locale} /></div>
-        <AccessibilityButton locale={locale} />
-      </div>
-    </header>
+    <ReaderHeader locale={locale} />
     <main id="guide" tabIndex={-1}>
       <div className={styles.hero}>
         <div>
@@ -104,6 +95,7 @@ export default async function GuidePage(props: Props) {
             <h2>{guide.nextTitle}</h2>
             <p>{guide.next}</p>
             <div className={styles.next}>
+              <Link href={studyPath(locale, "follow")} hrefLang={locale} prefetch={false}>{studyLabels[locale].start}</Link>
               <Link href="/learn?section=plans&plan=meet-jesus&day=1" hrefLang="en" prefetch={false}>{ui.plan}</Link>
               <Link href="/community" hrefLang="en" prefetch={false}>{ui.community}</Link>
             </div>

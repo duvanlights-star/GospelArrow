@@ -1,0 +1,45 @@
+.hub :is(h2, h3) { scroll-margin-block-start: 7rem; }
+.hub :is(select, textarea):focus-visible {
+  outline: 2px solid var(--accent-hover);
+  outline-offset: 3px;
+}
+
+@media (scripting: none) {
+  .hub :is(button[type="button"], [data-progress], input[type="checkbox"]) { display: none; }
+}
+
+@media print {
+  /* Keep the browser's print command useful even when it is opened from
+     the menu instead of the plan button. Scope shell changes to this page. */
+  body:has(.hub),
+  :global(.ga-app-shell):has(.hub) {
+    display: block !important;
+    color-scheme: light;
+    color: #000;
+    background: white;
+  }
+  :global(.ga-app-shell):has(.hub) > :not(div),
+  :global(.ga-app-shell):has(.hub) > div > :not(main) {
+    display: none !important;
+  }
+  :global(.ga-app-shell):has(.hub) main { padding: 0; }
+  .hub, .hub * {
+    color: #000 !important;
+    background: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+  .hub :is(header, :global(.grid)) { display: block; }
+  .hub :is(header, section, div, p, a, ol, ul, li, label) { margin-block: 0; padding: 0; min-height: 0; }
+  .hub :is(p, li, a, section, ol) { margin-top: 5pt; }
+  .hub ul { padding-inline-start: 14pt; }
+  .hub :is(h1, h2, h3, label) { break-after: avoid; }
+  .hub :is(li, a, p) { break-inside: avoid; }
+  .hub h1 { font-size: 20pt; margin-bottom: 6pt; }
+  .hub h2 { font-size: 16pt; margin-block: 5pt; }
+  .hub h3 { font-size: 14pt; margin-top: 10pt; }
+  .hub :is(p, a, span) { overflow-wrap: anywhere; }
+  .hub :is(button, input, nav, :global(.print\:hidden)) { display: none !important; }
+}
