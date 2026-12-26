@@ -5,11 +5,11 @@ import { useId, useRef, useState, useSyncExternalStore } from "react";
 import type { CourseId } from "@/lib/courses/curriculum";
 import { courseOrder, lessonPath, lessonsPerCourse } from "@/lib/courses/paths";
 import {
-  createCourseProgress, lessonList, nextLesson, reviewDate, reviews,
+  lessonList, nextLesson, reviewDate, reviews,
   type CourseAction, type CourseSnapshot, type LessonRef,
 } from "@/lib/courses/progress";
 
-const tracker = createCourseProgress(() => window);
+import { tracker } from "./CourseTracker";
 const serverSnapshot = () => null;
 const titles: Record<CourseId, string> = {
   promise: "Abraham and Sarah", jesus: "The way of Jesus", church: "Life together in Christ",

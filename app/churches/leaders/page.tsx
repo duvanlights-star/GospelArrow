@@ -165,6 +165,7 @@ export default async function LeadersPage({ searchParams }: { searchParams: Prom
       <article className={styles.desk + " @container mx-auto max-w-6xl [overflow-wrap:anywhere]"}>
         <nav className="mb-4 flex flex-wrap justify-between gap-x-5 print:hidden" aria-label="Related resources">
           <Link className={link} href="/churches">← Church partnerships</Link>
+          <Link className={link} href="/churches/leadership" prefetch={false}>Develop as a leader</Link>
           <Link className={link} href={{ pathname: "/courses" }}>Deeper Bible courses →</Link>
         </nav>
         <header className="mb-6 flex items-center justify-between gap-5 border-b border-[var(--border-subtle)] pb-6">

@@ -1,0 +1,43 @@
+.plan :is(a, button) { scroll-margin-block: 6rem; }
+
+@media screen and (scripting: none) {
+  .plan button { display: none; }
+}
+
+@media print {
+  body:has(.plan),
+  :global(.ga-app-shell):has(.plan) {
+    display: block !important;
+    color: #000;
+    color-scheme: light;
+    background: white;
+  }
+  :global(.ga-app-shell):has(.plan) > :not(div),
+  :global(.ga-app-shell):has(.plan) > div > :not(main),
+  .plan :is(nav, button, svg, :global(.print\:hidden)) {
+    display: none !important;
+  }
+  :global(.ga-app-shell):has(.plan) main { padding: 0; }
+  .plan, .plan * {
+    color: #000 !important;
+    background: none !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    font-size: 11pt;
+    line-height: 1.32;
+  }
+  .plan :is(header, div, section, p, ol, li, blockquote) {
+    display: block;
+    margin: 0;
+    padding: 0;
+  }
+  .plan :is(h1, h2, h3) { margin-top: 6pt; break-after: avoid; }
+  .plan h1 { font-size: 17pt; }
+  .plan h2 { font-size: 15pt; }
+  .plan h3 { font-size: 12pt; }
+  .plan :is(p, li, blockquote) { margin-top: 3pt; }
+  .plan :is(p, section) { break-inside: avoid; }
+  .plan ol { padding-inline-start: 16pt; }
+  .plan li { display: list-item; }
+  .plan sup { font-size: 8pt; }
+}

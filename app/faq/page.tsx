@@ -35,7 +35,19 @@ const sections: { id: string; title: string; questions: { id: string; question: 
       },
       {
         id: "courses", question: "Can I follow a longer Bible course?",
-        answer: <><p>Choose one of three <Link href="/courses" className={answerLink}>deeper Bible courses</Link> in English. Read the passage, consider the question, then open A closer look to compare your observations. Use the verse selector to copy one verse and a link back to its context.</p><p className="mt-2">Mark a lesson complete to pick it up again a week later. When you mark it reviewed, the next suggested review is 30 days later. The marks stay in this browser. You can also <Link href="/courses#schedule" className={answerLink}>plan your weeks</Link> and download a calendar file. Import it only once.</p></>,
+        answer: <><p>Choose one of three <Link href="/courses" className={answerLink}>deeper Bible courses</Link> in six languages. Change language at the top of a lesson to stay with the same passage. The shorter translated guides include questions, teaching and a prayer. Read the World English Bible here or follow a Bible.com link to read in another language. The English lesson also has a verse selector and expanded commentary.</p><p className="mt-2">Mark a lesson complete to pick it up again a week later. When you mark it reviewed, the next suggested review is 30 days later. The marks stay in this browser. You can also <Link href="/courses#schedule" className={answerLink}>plan your weeks</Link> and download a calendar file. Import it only once.</p></>,
+      },
+      {
+        id: "study-tools", question: "Can I search and compare Bible passages?",
+        answer: <p>Open <Link href="/study-tools" className={answerLink}>Bible study tools</Link> to search our selected World English Bible readings. Type a phrase or a reference, then open a match in either column. Choose a guided comparison or pick two readings yourself. Add verses with the plus button and download your study sheet before leaving. The notes disappear when you leave or reload.</p>,
+      },
+      {
+        id: "family", question: "Can we study together at home?",
+        answer: <p><Link href="/family" className={answerLink}>Family Bible time</Link> gives a trusted adult four short sessions to lead. Choose questions for younger children, older children or mixed ages. Everyone can pass. No child needs to join the site or share an answer online.</p>,
+      },
+      {
+        id: "leadership", question: "How do I practise leading a group?",
+        answer: <p>Choose a situation in <Link href="/churches/leadership" className={answerLink}>Church leadership development</Link>. Explore different responses, try a practice and use the debrief questions with a trusted leader. The activities offer coaching and do not award a qualification.</p>,
       },
       {
         id: "mentoring", question: "Will GospelArrow introduce me to a mentor?",

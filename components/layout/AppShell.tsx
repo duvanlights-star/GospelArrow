@@ -83,9 +83,9 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
     if (profile?.account_status === "suspended" && effectiveStatus === "active") router.refresh();
   }, [profile?.account_status, effectiveStatus, router]);
   const sectionKey = pathname.split("/")[1] ?? "";
-  const sectionLabels: Record<string, string> = { "": "Home", discover: "Discover", learn: "Learn", community: "Community", talents: "Talent showcase", testimonies: "Testimonies", news: "Christian News Feed", "my-submissions": "My submissions", faq: "Help & FAQ" };
+  const sectionLabels: Record<string, string> = { "study-tools": "Bible study tools", "": "Home", discover: "Discover", learn: "Learn", community: "Community", talents: "Talent showcase", testimonies: "Testimonies", news: "Christian News Feed", "my-submissions": "My submissions", faq: "Help & FAQ" };
   const sectionLabel = sectionLabels[sectionKey] ?? sectionKey.replaceAll("-", " ");
-  const sectionDescriptions: Record<string, string> = { "": "Welcome to GospelArrow", discover: "Gifts, stories, and news", gospel: "Read in six languages", discipleship: "Study together in six languages", churches: "Plan a shared Bible study", courses: "Read, practise and review", mentorship: "Prepare a conversation", learn: "Grow in faith", community: "Conversation and encouragement" };
+  const sectionDescriptions: Record<string, string> = { "study-tools": "Search and compare", family: "Study Scripture at home", "": "Welcome to GospelArrow", discover: "Gifts, stories, and news", gospel: "Read in six languages", discipleship: "Study together in six languages", churches: "Plan a shared Bible study", courses: "Read, practise and review", mentorship: "Prepare a conversation", learn: "Grow in faith", community: "Conversation and encouragement" };
   const showDiscoverBackLink = ["/talents", "/testimonies", "/news"].includes(pathname);
   return (
     <div className={`ga-app-shell min-h-screen md:grid ${sidebarCollapsed ? "md:grid-cols-[76px_1fr]" : "md:grid-cols-[248px_1fr]"}`}>
@@ -144,6 +144,9 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
                 <Link href="/gospel" prefetch={false} className="font-semibold text-[var(--accent-hover)] hover:underline">Gospel in 6 languages</Link>
                 <Link href="/discipleship" prefetch={false} className="hover:text-white">Global discipleship</Link>
                 <Link href="/churches" prefetch={false} className="hover:text-white">Church partnerships</Link>
+                <Link href="/study-tools" prefetch={false} className="hover:text-white">Bible study tools</Link>
+                <Link href="/family" prefetch={false} className="hover:text-white">Family Bible time</Link>
+                <Link href="/churches/leadership" prefetch={false} className="hover:text-white">Church leadership</Link>
                 <Link href="/courses" prefetch={false} className="hover:text-white">Bible courses</Link>
                 <Link href="/mentorship" prefetch={false} className="hover:text-white">Mentorship</Link>
                 <Link href="/churches/leaders" prefetch={false} className="hover:text-white">Leader resources</Link>

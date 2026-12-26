@@ -1,5 +1,5 @@
 import { allLessons } from "@/lib/courses/publication";
-import { lessonPath } from "@/lib/courses/paths";
+import { courseAlternates } from "@/lib/courses/alternates";
 import { localeIds } from "@/lib/gospel/languages";
 import { studyAlternates } from "@/lib/discipleship/course";
 import { sessionIds } from "@/lib/discipleship/sessions";
@@ -14,7 +14,7 @@ import { prayerSchedule } from "@/lib/community/events";
 import { readingPlans } from "@/lib/learn/devotions";
 import { absoluteUrl } from "@/lib/seo";
 
-const staticRoutes = ["/", "/discover", "/courses", "/mentorship", "/churches/leaders", "/discipleship", "/churches", "/talents", "/testimonies", "/learn", "/community", "/community/groups", "/community/events", "/community/studies", "/community/outreach", "/learn/journeys", "/news", "/about", "/contact", "/faq", "/posting-guide", "/community-guidelines", "/privacy", "/terms"];
+const staticRoutes = ["/", "/discover", "/family", "/study-tools", "/churches/leadership", "/mentorship", "/churches/leaders", "/discipleship", "/churches", "/talents", "/testimonies", "/learn", "/community", "/community/groups", "/community/events", "/community/studies", "/community/outreach", "/learn/journeys", "/news", "/about", "/contact", "/faq", "/posting-guide", "/community-guidelines", "/privacy", "/terms"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
@@ -44,6 +44,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const languages = studyAlternates(id);
     return localeIds.map(locale => ({ url: languages[locale], alternates: { languages } }));
   });
-  const courseRoutes = allLessons().map(({ course, lesson }) => ({ url: absoluteUrl(lessonPath(course, Number(lesson))) }));
+  const courseRoutes = [
+    courseAlternates(), ...allLessons().map(({ course, lesson }) => courseAlternates({ course, lesson: Number(lesson) })),
+  ].flatMap(languages => localeIds.map(locale => ({ url: languages[locale], alternates: { languages } })));
   return [...routes, ...courseRoutes, ...guideRoutes, ...studyRoutes, ...learnRoutes, ...postRoutes];
 }

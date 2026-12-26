@@ -12,7 +12,10 @@ const references: Record<SessionId, string> = {
 };
 
 export function scriptureLink(locale: GuideLanguage, session: SessionId) {
-  if (locale === "en") return null;
+  return locale === "en" ? null : editionLink(locale, references[session]);
+}
+
+export function editionLink(locale: Exclude<GuideLanguage, "en">, reference: string) {
   const [edition, code] = editions[locale];
-  return { code, url: `https://www.bible.com/${locale}/bible/${edition}/${references[session]}.${code}` };
+  return { code, url: `https://www.bible.com/${locale}/bible/${edition}/${reference}.${code}` };
 }

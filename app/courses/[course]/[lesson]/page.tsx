@@ -1,3 +1,6 @@
+import { courseAlternates } from "@/lib/courses/alternates";
+import { CourseLanguages } from "@/components/courses/CourseLanguages";
+import { comparisonFor } from "@/lib/study/pairs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -23,10 +26,10 @@ async function selection(props: Props) {
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { study, url } = await selection(props);
+  const { study, url, course, lesson } = await selection(props);
   const title = study.title + " · " + study.passage;
   const description = study.context;
-  return { title, description, alternates: { canonical: url },
+  return { title, description, alternates: { canonical: url, languages: courseAlternates({ course, lesson }) },
     openGraph: { title, description, type: "article", url }, twitter: { title, description, card: "summary" } };
 }
 
@@ -43,6 +46,7 @@ export default async function LessonPage(props: Props) {
         <Link className={link} href={`/courses#${course}`}>← All courses</Link>
         <a download className={link} href={`/courses/${course}/study.txt`}>Save all four lessons as text</a>
       </nav>
+      <CourseLanguages locale="en" study={{ course, lesson }} />
       <header className="mt-3 flex items-center justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
         <div className="min-w-0 p-5 @xl:p-7">
           <p className="text-sm font-bold text-[var(--teal)]">{volume.title} · Lesson {lesson} of {volume.lessons.length}</p>
@@ -62,6 +66,7 @@ export default async function LessonPage(props: Props) {
             <h2 className={heading}>{study.passage}</h2>
             <p className="mt-1 text-sm font-semibold text-[var(--teal)]">World English Bible</p>
             <VerseFocus key={url} passage={study.passage} verses={passageFor(study)} url={url} />
+            <Link href={comparisonFor(study.passage)} prefetch={false} className={link + " mt-2 text-sm"}>Compare with a related passage →</Link>
           </section>
           <section>
             <h2 className={heading}>What do you notice?</h2>

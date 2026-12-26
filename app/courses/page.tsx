@@ -1,3 +1,5 @@
+import { courseAlternates } from "@/lib/courses/alternates";
+import { CourseLanguages } from "@/components/courses/CourseLanguages";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
@@ -11,7 +13,7 @@ import { absoluteUrl, siteUrl } from "@/lib/seo";
 const title = "Deeper Bible courses";
 const description = "Study Genesis, the Gospels and the early church through twelve lessons. Read, reflect and return on your own, with a mentor or in a church group.";
 export const metadata: Metadata = {
-  title, description, alternates: { canonical: absoluteUrl("/courses") },
+  title, description, alternates: { canonical: absoluteUrl("/courses"), languages: courseAlternates() },
   openGraph: { title, description, url: absoluteUrl("/courses"), type: "website" },
   twitter: { title, description, card: "summary" },
 };
@@ -23,17 +25,20 @@ export default function CoursesPage() {
   return <AppShell>
     <div className="@container mx-auto max-w-6xl [overflow-wrap:anywhere]">
       <header className="mb-5">
-        <p className="text-sm font-bold text-[var(--teal)]">3 courses · 12 lessons · English</p>
+        <p className="text-sm font-bold text-[var(--teal)]">3 courses · 12 lessons · 6 languages</p>
         <h1 className="ga-display mt-3 text-4xl leading-[1.05] text-[var(--cream)] @2xl:text-6xl">Deeper Bible courses</h1>
         <p className="mt-4 max-w-3xl text-lg leading-relaxed text-[var(--text-secondary)]">
           What connects a promise under the stars, a meal with Jesus and a church meeting in a home?
           Read a passage closely each week, then try one small practice. You can start anywhere.
         </p>
+        <div className="mt-4 border-y border-[var(--border-subtle)] py-1"><CourseLanguages locale="en" /></div>
         <nav className="mt-3 flex flex-wrap gap-x-6 text-sm" aria-label="Ways to study">
           <a className={link} href="#schedule">Plan your weeks</a>
           <Link className={link} href="/mentorship" prefetch={false}>Meet with a mentor</Link>
           <Link className={link} href="/churches/leaders" prefetch={false}>Church leader resources</Link>
-          <Link className={link} href="/discipleship" prefetch={false}>Study in six languages</Link>
+          <Link className={link} href="/discipleship" prefetch={false}>Four introductory studies</Link>
+          <Link className={link} href="/study-tools" prefetch={false}>Compare passages</Link>
+          <Link className={link} href="/family" prefetch={false}>Family Bible time</Link>
         </nav>
       </header>
       <CourseProgress />

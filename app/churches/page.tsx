@@ -130,6 +130,7 @@ export default async function ChurchesPage({ searchParams }: { searchParams: Pro
         <nav aria-label="Related guides" className="mb-4 flex flex-wrap justify-between gap-x-4 print:hidden">
           <Link href="/discipleship" className={link}>← Discipleship guides</Link>
           <Link href="/churches/leaders" className={link} prefetch={false}>Church leader resources</Link>
+          <Link href="/churches/leadership" className={link} prefetch={false}>Church leadership development</Link>
           <Link href="/mentorship" className={link} prefetch={false}>Christian mentorship</Link>
           <Link href="/gospel" className={link}>Gospel in 6 languages →</Link>
         </nav>

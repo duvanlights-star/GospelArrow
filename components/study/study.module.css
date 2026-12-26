@@ -1,0 +1,29 @@
+.panel {
+  min-width: 0;
+  background: var(--bg-secondary);
+  padding: clamp(0.9rem, 3cqw, 1.65rem);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1rem;
+}
+.line {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.6rem;
+  align-items: start;
+  border-radius: 0.6rem;
+  scroll-margin-block: 7rem;
+  font: 1.19rem/1.82 Georgia, serif;
+}
+.line[data-target="true"] { background: var(--teal-glow); }
+.line button {
+  min-height: 2.75rem;
+  border-radius: 50%;
+  font: 1.25rem/1 system-ui, sans-serif;
+  color: var(--teal);
+  border: 1px solid var(--border-subtle);
+}
+.line button:hover { border-color: currentColor; }
+.line button[aria-pressed="true"] {
+  background: var(--accent-hover);
+  color: #172019;
+}

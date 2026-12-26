@@ -857,3 +857,134 @@ test("deeper course paths reject unknown lessons and planners explain invalid se
     assert.ok(textDownloads(html).every(doc => !doc.includes("course=unknown")));
   }
 });
+
+const { readFile: readStudyFile } = await import("node:fs/promises");
+const studyText = JSON.parse(await readStudyFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8"));
+const { guides: translatedGuides } = await loadModule("../lib/courses/translations.ts");
+const { cataloguePath, translatedPath, courseWords } = await loadModule("../lib/courses/language.ts");
+const { pairs: studyPairs, comparisonFor } = await loadModule("../lib/study/pairs.ts");
+
+test("advanced Bible tools, family and leader training are discoverable alongside all localized courses", async () => {
+  const hubs = ["/study-tools", "/family", "/churches/leadership"];
+  const xml = await publicContent("/sitemap.xml");
+  const items = new XMLParser({ ignoreAttributes: false }).parse(xml).urlset.url;
+  const paths = new Map(items.map(item => [new URL(item.loc).pathname, item]));
+  for (const route of hubs) assert.ok(paths.has(route));
+  for (const page of ["/", "/community", "/discover", "/faq"]) {
+    const main = (await courseHtml(page)).match(/<main\b[^>]*\bid="main-content"[^>]*>([\s\S]*?)<\/main>/)?.[1];
+    for (const path of hubs) assert.ok(main?.includes('href="' + path + '"'), page + " links to " + path);
+  }
+  for (const locale of localeIds) {
+    for (const path of [cataloguePath(locale), ...deeperIds.flatMap(course =>
+      [1, 2, 3, 4].map(lesson => translatedPath(locale, course, lesson)))]) {
+      const links = paths.get(path)?.["xhtml:link"];
+      assert.equal(links?.length, 7, path);
+      assert.equal(new URL(links.find(item => item["@_hreflang"] === locale)["@_href"]).pathname, path);
+    }
+  }
+});
+
+for (const locale of localeIds.filter(id => id !== "en")) {
+  test("advanced Bible courses in " + locale + " have twelve complete readings and three matching text files", async () => {
+    const root = cataloguePath(locale);
+    const home = await courseHtml(root);
+    assert.ok(home.includes(courseWords[locale].title));
+    for (const course of deeperIds) {
+      const volume = translatedGuides[locale][course];
+      const download = root + "/" + course + "/study.txt";
+      assert.ok(home.includes(volume.title) && home.includes('href="' + download + '"'));
+      const response = await fetch(new URL(download + "?draft=private-example", baseUrl));
+      assert.equal(response.status, 200);
+      assert.equal(response.headers.get("content-disposition"), 'attachment; filename="GospelArrow-' + course + "-" + locale + '.txt"');
+      assert.equal(response.headers.get("content-language"), locale);
+      const text = await response.text();
+      assert.ok(!text.includes("private-example"));
+      await Promise.all(volume.lessons.map(async (guide, index) => {
+        const path = translatedPath(locale, course, index + 1);
+        assert.ok(home.includes('href="' + path + '"'));
+        const page = await courseHtml(path + "?draft=private-example");
+        assert.equal(page.match(/<h1\b/g)?.length, 1, path);
+        assert.ok(page.includes('lang="' + locale + '" dir="' + languages[locale].dir + '"'));
+        const url = new URL(page.match(/<link rel="canonical" href="([^"]+)"/)?.[1]);
+        assert.equal(url.pathname, path);
+        assert.ok(!url.search && text.includes(url.href));
+        assert.ok(page.includes('href="' + download + '"') && page.includes(listenLabels[locale].listen));
+        for (const lang of localeIds) {
+          const target = translatedPath(lang, course, index + 1);
+          assert.ok(page.includes('href="' + target + '"'));
+          assert.ok(page.includes('rel="alternate" hrefLang="' + lang + '" href="' + url.origin + target + '"'));
+        }
+        const edition = page.match(/href="(https:\/\/www\.bible\.com\/[^"]+)"/)?.[1];
+        assert.ok(edition?.includes("/" + locale + "/bible/") && text.includes(edition));
+        const passage = deeperCourses[course].lessons[index].passage;
+        assert.ok(page.includes('href="' + comparisonFor(passage) + '"'));
+        for (const value of [...Object.values(guide), ...studyText[passage].map(row => row.text)]) {
+          assert.ok(page.replace(/<[^>]*>/g, "").includes(value) && text.replace(/[\u2066\u2069]/g, "").includes(value),
+            "Missing content in " + path + " " + value.slice(0, 40));
+        }
+      }));
+    }
+  });
+}
+
+test("advanced Bible comparisons follow every English lesson and render both exact passages", async () => {
+  for (const id of deeperIds) {
+    await Promise.all(deeperCourses[id].lessons.map(async (item, index) => {
+      const path = comparisonFor(item.passage);
+      const lesson = await courseHtml(translatedPath("en", id, index + 1));
+      assert.ok(lesson.includes('href="' + path + '"'));
+      for (const locale of localeIds) assert.ok(lesson.includes('href="' + translatedPath(locale, id, index + 1) + '"'));
+      const page = await courseHtml(path);
+      const pair = studyPairs.find(row => row.left === item.passage);
+      for (const value of [pair.context, pair.question, ...[pair.left, pair.right].flatMap(ref => studyText[ref].map(v => v.text))]) {
+        assert.ok(page.includes(value), "Missing " + value.slice(0, 32) + " in " + path);
+      }
+    }));
+  }
+  const invalid = await courseHtml("/study-tools?left=unknown&left=unknown&right=bad");
+  assert.ok(invalid.includes("Choose two different passages below"));
+});
+
+test("advanced Bible family weeks offer age-specific prompts and one complete take-home plan", async () => {
+  const file = await fetch(new URL("/family/plan.txt", baseUrl));
+  assert.equal(file.headers.get("content-disposition"), 'attachment; filename="GospelArrow-family-bible-time.txt"');
+  const text = await file.text();
+  for (const [i, [course, lesson]] of [["promise", 2], ["jesus", 1], ["church", 3], ["church", 4]].entries()) {
+    const readings = new Set();
+    for (const group of ["mixed", "younger", "older"]) {
+      const page = await courseHtml("/family?week=" + (i + 1) + "&group=" + group);
+      const reference = deeperCourses[course].lessons[lesson - 1].passage;
+      assert.ok(page.includes('href="' + translatedPath("en", course, lesson) + '"'));
+      assert.ok(page.includes('href="/family/plan.txt"') && page.includes("Print this week"));
+      assert.ok(page.includes('href="' + comparisonFor(reference) + '"'));
+      assert.ok(page.includes(reference) && page.includes('id="family-questions"'));
+      for (const verse of studyText[reference]) assert.ok(page.includes(verse.text) && text.includes(verse.text));
+      readings.add(page.split('id="family-questions"')[1].split("</section>")[0]);
+    }
+    assert.equal(readings.size, 3);
+  }
+  assert.ok((await courseHtml("/family?week=6&group=missing")).includes("unavailable"));
+});
+
+test("advanced Bible leadership cases include their Scripture, coaching plans and matching tools", async () => {
+  for (const [slug, course, lesson] of [["serve","jesus",2],["listen","church",3],["prepare","promise",2],["equip","church",4]]) {
+    const page = await courseHtml("/churches/leadership?module=" + slug + "&draft=private-example");
+    const reference = deeperCourses[course].lessons[lesson - 1].passage;
+    const plan = textDownloads(page)[0];
+    assert.ok(page.includes('aria-label="Possible responses"') && page.includes('download="gospelarrow-leadership-' + slug + '.txt"'));
+    assert.ok(plan.includes("COACH DEBRIEF") && plan.includes("FIELD PRACTICE") && !plan.includes("private-example"));
+    for (const value of [comparisonFor(reference), translatedPath("en", course, lesson),
+      "/mentorship?course=" + course + "&lesson=" + lesson, "/churches/leaders?course=" + course + "&lesson=" + lesson,
+      ...studyText[reference].map(row => row.text)]) assert.ok(page.includes(value) && plan.includes(value), slug + " " + value.slice(0, 30));
+  }
+  assert.ok((await courseHtml("/churches/leadership?module=serve&module=equip")).includes("unavailable"));
+});
+
+test("advanced Bible courses return 404 for missing languages, lessons and downloads", async () => {
+  for (const path of ["/courses/language/xx", "/courses/language/en/church/4", "/courses/language/es/promise/5",
+    "/courses/language/ar/unknown/study.txt", "/courses/language/xx/church/study.txt"]) {
+    const response = await fetch(new URL(path, baseUrl));
+    assert.equal(response.status, 404, path);
+    await response.body?.cancel();
+  }
+});

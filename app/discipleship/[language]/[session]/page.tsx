@@ -1,3 +1,4 @@
+import { cataloguePath, courseWords } from "@/lib/courses/language";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { StudyArt } from "@/components/discipleship/StudyArt";
@@ -88,6 +89,7 @@ export default async function SessionPage(props: Props) {
             <GuideTools key={path} locale={locale} url={url} sessionPath={path} />
           </div>
           <div className={styles.links}>
+            <Link href={cataloguePath(locale)} prefetch={false}>{locale === "en" ? "Deeper Bible courses" : courseWords[locale].title}</Link>
             <MeetingLink locale={locale} id={id}>{labels.churches}</MeetingLink>
             <Link href={guidePath(locale)} prefetch={false}>{labels.gospel}</Link>
           </div>
