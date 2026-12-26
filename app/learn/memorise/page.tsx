@@ -39,7 +39,7 @@ function GrowingWord() {
 }
 
 export default async function Memorise({ searchParams }: Props) {
-  const { verse, passage, id, invalid, explore } = memorySelection((await searchParams).verse);
+  const { verse, passage, id, invalid, explore, guidance } = memorySelection((await searchParams).verse);
   return (
     <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Read, recall and revisit" }}>
       <article className="@container mx-auto max-w-6xl [overflow-wrap:anywhere]">
@@ -59,18 +59,26 @@ export default async function Memorise({ searchParams }: Props) {
         </p>}
         <div className="grid min-w-0 items-start gap-6 @4xl:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)] @5xl:gap-8">
           <Practice key={id} verse={verse}>
-            <details className="mt-4 rounded-xl border border-white/15 px-4">
-              <summary className="min-h-12 cursor-pointer py-3 text-sm font-bold text-[var(--accent-hover)]">Read in context · {passage.reference}</summary>
-              <p className="text-sm text-[var(--text-secondary)]">World English Bible{passage.verses.length === 1 && " · This selection contains one verse."}</p>
+            {guidance && <aside aria-labelledby="reading-guide" className="mt-4 rounded-xl border-s-4 border-[#8a5e27] bg-white/50 px-4 pt-3 text-sm leading-6">
+              <h3 id="reading-guide" className="font-bold text-[#754a1a]">Before you practise · GospelArrow guide</h3>
+              <p className="mt-1">{guidance}</p>
+              <div className="flex flex-wrap gap-x-5 font-bold text-[#25513b] underline underline-offset-4">
+                <Link className="inline-flex min-h-11 items-center" href={explore as Route} prefetch={false}>Explore {passage.reference}</Link>
+                <a className="inline-flex min-h-11 items-center" href="#choose">Choose another verse</a>
+              </div>
+            </aside>}
+            <details className="mt-4 rounded-xl border border-[#2f4d38]/40 px-4">
+              <summary className="min-h-12 cursor-pointer py-3 text-sm font-bold text-[#264731]">Read in context · {passage.reference}</summary>
+              <p className="text-sm text-[#46593f]">World English Bible{passage.verses.length === 1 && " · This selection contains one verse."}</p>
               <blockquote className="mt-3 space-y-3">
                 {passage.verses.map(line => (
                   <p key={line.reference} aria-current={line.reference === verse.reference ? "true" : undefined}
-                    className="ga-reading-copy font-serif text-lg leading-8 aria-current:border-s-2 aria-current:border-[var(--accent)] aria-current:ps-3 aria-current:text-[var(--cream)]">
-                    <sup className="font-sans text-xs font-semibold text-[var(--teal)]">{line.number}</sup> {line.text}
+                    className="ga-reading-copy font-serif text-lg leading-8 aria-current:border-s-2 aria-current:border-[#8a5e27] aria-current:ps-3 aria-current:font-semibold">
+                    <sup className="font-sans text-xs font-semibold text-[#25513b]">{line.number}</sup> {line.text}
                   </p>
                 ))}
               </blockquote>
-              <Link className={link + " my-3"} href={explore as Route} prefetch={false}>Open {passage.reference} in Explore →</Link>
+              <Link className="my-3 inline-flex min-h-11 items-center text-sm font-bold text-[#25513b] underline underline-offset-4" href={explore as Route} prefetch={false}>Open {passage.reference} in Explore →</Link>
             </details>
           </Practice>
           <Collection key={"deck-" + id} id={id} references={references} starters={starters} />

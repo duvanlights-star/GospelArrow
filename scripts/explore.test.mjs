@@ -22,6 +22,15 @@ const { catalogue, exploreSelection } = await loadModule('../lib/explore/library
 });
 const { parts, traceWords, wordKey } = await loadModule('../lib/explore/words.ts');
 const { compareSelection } = await import(readingsUrl);
+const { studies } = await loadModule('../lib/explore/checks.ts');
+const { checkPath, explorePath } = await loadModule('../lib/explore/links.ts', { '@/lib/study/pairs': pairUrl });
+const { translatedPath } = await loadModule('../lib/courses/language.ts');
+const { localeIds } = await loadModule('../lib/gospel/languages.ts');
+const careUrl = await moduleUrl('../lib/explore/care.ts');
+const { careNotes } = await import(careUrl);
+const { memorySelection } = await loadModule('../lib/memory/selection.ts', {
+  '@/lib/study/readings': readingsUrl, '@/lib/study/pairs': pairUrl, '@/lib/explore/care': careUrl,
+});
 
 test('all 141 picker keys open the complete, unchanged local WEB text and keep unique verse destinations', () => {
   assert.equal(catalogue.length, 141);
@@ -137,4 +146,92 @@ test('word counts distinguish repeated uses from distinct lines and preserve apo
   assert.equal(rows[0].filter(word => word.key === 'love').length, 1);
   assert.equal(words.get("god's").count, 2);
   assert.ok(words.has('well-being') && !words.has('well'));
+});
+
+test('every passage retains its selected verse and every memory link returns to the same words', () => {
+  for (const { key, reference } of catalogue) {
+    const { reading } = exploreSelection(key);
+    for (const [index, verse] of reading.verses.entries()) {
+      const selected = passageKey(verse.reference);
+      assert.equal(explorePath(reference, verse.reference), '/explore?passage=' + key + '&verse=' + selected);
+      const first = exploreSelection(key, selected);
+      assert.equal(first.invalid, false);
+      assert.equal(first.initialIndex, index);
+      // The memory tool chooses the widest context for overlapping passages.
+      const memory = memorySelection(selected);
+      const link = new URL(memory.explore, 'https://example.test');
+      assert.deepEqual([...link.searchParams.keys()], ['passage', 'verse']);
+      const back = exploreSelection(link.searchParams.get('passage'), link.searchParams.get('verse'));
+      assert.equal(back.invalid, false);
+      assert.equal(back.reading.verses[back.initialIndex].reference, verse.reference);
+      assert.equal(back.reading.verses[back.initialIndex].text, verse.text);
+    }
+  }
+});
+
+test('a repeated, missing, mismatched or untrusted verse cannot change the passage or select another line', () => {
+  const key = 'mark-10-35-45';
+  const verse = 'mark-10-45';
+  for (const invalid of ['', ['mark-10-45'], [verse, verse], 'mark-10-46', 'luke-10-35', '__proto__', '45', 'mark-10-45#other']) {
+    const result = exploreSelection(key, invalid);
+    assert.ok(result.invalid && result.invalidVerse && !result.invalidPassage);
+    assert.equal(result.key, key);
+    assert.equal(result.initialIndex, 0);
+  }
+  for (const invalid of [undefined, [key, key], 'unknown']) {
+    const result = exploreSelection(invalid, verse);
+    assert.ok(result.invalid && result.invalidVerse);
+    assert.equal(result.initialIndex, 0);
+  }
+  assert.equal(checkPath('Mark 10:35–45'), '/explore?passage=mark-10-35-45#understanding');
+  assert.equal(checkPath('Mark 10:35–45', 'Mark 10:45'), '/explore?passage=mark-10-35-45&verse=mark-10-45#understanding');
+});
+
+test('all twelve checks point to matching evidence in the WEB and lesson routes in all six languages', () => {
+  const anchors = {
+    'Genesis 12:1–9': ['All the families', 'families throughout the earth'],
+    'Genesis 15:1–6': ['offspring', 'descendants'],
+    'Genesis 17:1–8': ['father of a multitude', 'father of many nations'],
+    'Genesis 21:1–7': ['Everyone who hears', 'Everyone who hears'],
+    'Mark 2:13–17': ['his disciples', 'disciples'],
+    'Mark 10:35–45': ['ransom for many', 'life He gives'],
+    'Luke 23:39–43': ['today you will be with me', 'together that day'],
+    'Luke 24:36–49': ['wait in the city of Jerusalem', 'Wait in Jerusalem'],
+    'Acts 2:32–41': ['all who are far off', 'people far away'],
+    'Acts 16:11–15': ['come into my house', 'her home'],
+    '1 Corinthians 12:14–22': ['are necessary', 'needs them'],
+    '1 Peter 4:8–11': ['strength which God supplies', 'God supplies'],
+  };
+  assert.deepEqual(Object.keys(studies).sort(), Object.keys(discoveries).sort());
+  const seen = new Set();
+  for (const [reference, study] of Object.entries(studies)) {
+    const { reading, lesson } = exploreSelection(passageKey(reference));
+    const evidence = reading.verses.find(line => line.number === String(study.evidence));
+    assert.ok(evidence.text.includes(anchors[reference][0]), reference);
+    assert.equal(study.choices.length, 3);
+    assert.equal(new Set(study.choices).size, 3);
+    assert.ok(study.choices[study.answer].includes(anchors[reference][1]), reference);
+    assert.match(study.question, /\?$/);
+    assert.ok(study.explanation.includes(String(study.evidence)));
+    for (const text of [study.introduction, study.question, study.explanation]) {
+      assert.ok(text.trim() && !seen.has(text));
+      seen.add(text);
+      assert.ok(!reading.verses.some(line => text.includes(line.text)));
+    }
+    const links = localeIds.map(lang => translatedPath(lang, lesson.course, lesson.number));
+    assert.equal(new Set(links).size, 6);
+    assert.equal(links[0], lesson.href);
+    for (const [index, link] of links.entries()) {
+      if (index) assert.equal(link, '/courses/language/' + localeIds[index] + '/' + lesson.course + '/' + lesson.number);
+    }
+  }
+});
+
+test('reading notes carry the same context from a sensitive verse into the whole passage', () => {
+  for (const [verse, cue] of [['genesis-22-2', 'Isaac is spared'], ['2-samuel-11-15', 'David is held responsible'],
+    ['acts-2-36', 'blaming Jewish people'], ['1-peter-4-8', 'covering up harm']]) {
+    const memory = memorySelection(verse);
+    assert.ok(careNotes[memory.passage.reference].includes(cue));
+    assert.equal(memory.guidance, careNotes[memory.passage.reference]);
+  }
 });

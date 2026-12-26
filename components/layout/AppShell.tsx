@@ -28,9 +28,9 @@ function NavigationIcon({ name }: { name: (typeof platformLinks)[number][0] }) {
 
 function isNavigationActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
-  if (href === "/learn" && ["/explore", "/study-tools"].includes(pathname)) return true;
-  if (href === "/community" && pathname === "/churches/support") return true;
-  const sections = href === "/discover" ? ["/discover", "/talents", "/testimonies", "/news"] : [href];
+  const sections = href === "/learn" ? ["/learn", "/courses", "/discipleship", "/family", "/explore", "/study-tools", "/journal"]
+    : href === "/community" ? ["/community", "/churches", "/mentorship", "/community-guidelines"]
+    : href === "/discover" ? ["/discover", "/talents", "/testimonies", "/news"] : [href];
   return sections.some((section) => pathname === section || pathname.startsWith(`${section}/`));
 }
 
@@ -107,7 +107,15 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
             const active = isNavigationActive(pathname, href);
             return <Link key={href} href={href} onClick={closeMenu} aria-label={label} aria-current={pathname === href ? "page" : active ? "true" : undefined} title={sidebarCollapsed ? label : undefined} className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${sidebarCollapsed ? "md:min-h-12 md:justify-center md:px-2" : ""} ${active ? "border border-white/[0.07] bg-white/[0.045] text-[var(--accent-hover)] shadow-[inset_3px_0_var(--accent)]" : "border border-transparent text-[var(--text-secondary)] hover:bg-white/[0.035] hover:text-white"}`}><span className="flex h-6 w-5 shrink-0 items-center justify-center"><NavigationIcon name={icon} /></span><span className={sidebarCollapsed ? "md:hidden" : ""}>{label}</span></Link>
           })}
-          <div className="pt-3">
+          <div className="space-y-2 pt-3">
+            <Link href="/today" onClick={closeMenu} prefetch={false} aria-label="My Day with God"
+              aria-current={pathname === "/today" ? "page" : undefined} title={sidebarCollapsed ? "My Day with God" : undefined}
+              className={`flex min-h-12 items-center gap-3 rounded-xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] px-3 py-2 text-sm font-bold text-[var(--teal)] hover:border-current aria-[current=page]:border-current ${sidebarCollapsed ? "md:justify-center md:px-1" : ""}`}>
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="size-5 shrink-0">
+                <path d="M2 17h20M6 17a6 6 0 0 1 12 0M12 3v3M4 8l2 2m12 0 2-2M6 21h12" />
+              </svg>
+              <span className={sidebarCollapsed ? "md:hidden" : ""}>My Day with God</span>
+            </Link>
             <Link href="/gospel" onClick={closeMenu} prefetch={false}
               aria-current={pathname === "/gospel" ? "page" : undefined} aria-label="Gospel in 6 languages"
               title={sidebarCollapsed ? "Gospel in 6 languages" : undefined}

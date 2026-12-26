@@ -8,8 +8,8 @@ type LibraryProps = { lessons: LearnLessonContent[]; lessonSlug?: string };
 
 function ChapterIndex({ lessons, current }: { lessons: LearnLessonContent[]; current: string }) {
   return (
-    <nav aria-label="Good News chapters" className="self-start @4xl:sticky @4xl:top-24 @4xl:col-start-2 @4xl:row-start-1">
-      <p className="mb-3 hidden text-xs font-bold tracking-[0.14em] text-[var(--text-muted)] uppercase @4xl:block">Chapters</p>
+    <nav id="chapters" tabIndex={-1} aria-label="Good News chapters" className="scroll-mt-24 self-start rounded-sm @4xl:sticky @4xl:top-24 @4xl:col-start-2 @4xl:row-start-1">
+      <p className="mb-3 text-xs font-bold tracking-[0.14em] text-[var(--text-secondary)] uppercase">Chapters</p>
       <ol className="grid grid-cols-2 @sm:grid-cols-3 gap-1 rounded-xl border border-white/10 bg-[var(--bg-secondary)] p-1 @4xl:grid-cols-1 @4xl:p-2">
         {lessons.map((lesson, index) => (
           <li key={lesson.slug}>
@@ -69,13 +69,15 @@ export function GoodNewsLibrary({ lessons, lessonSlug }: LibraryProps) {
 
   return (
     <div className="grid gap-6 [overflow-wrap:anywhere] @4xl:grid-cols-[minmax(0,1fr)_16rem] @4xl:gap-10 @5xl:gap-16">
-      <ChapterIndex lessons={lessons} current={chapter.slug} />
-      <article key={chapter.slug} id="lesson" tabIndex={-1} className="min-w-0 scroll-mt-24 @4xl:col-start-1 @4xl:row-start-1">
+      <article key={chapter.slug} className="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
         <header>
           {lessonSlug && lessonSlug !== chapter.slug && (
             <p role="status" className="mb-4 text-sm text-[var(--text-secondary)]">That chapter is unavailable. Showing the first chapter instead.</p>
           )}
-          {chapter.kicker && <p className="text-xs font-bold tracking-[0.15em] text-[var(--accent)] uppercase">{chapter.kicker}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-x-4">
+            {chapter.kicker && <p className="text-xs font-bold tracking-[0.15em] text-[var(--accent)] uppercase">{chapter.kicker}</p>}
+            <a href="#chapters" className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--teal)] underline underline-offset-4 @4xl:hidden">All chapters ↓</a>
+          </div>
           <h1 className="ga-display mt-2 text-[2rem] leading-[1.12] text-[var(--cream)] @lg:text-[2.75rem] @5xl:text-5xl">{chapter.title}</h1>
           <ReadingControls id={readingId} />
           <p className="ga-reading-copy mt-4 text-base leading-7 text-[var(--text-secondary)] @lg:text-lg @lg:leading-8">{chapter.introduction}</p>
@@ -117,6 +119,7 @@ export function GoodNewsLibrary({ lessons, lessonSlug }: LibraryProps) {
           </nav>
         )}
       </article>
+      <ChapterIndex lessons={lessons} current={chapter.slug} />
     </div>
   );
 }

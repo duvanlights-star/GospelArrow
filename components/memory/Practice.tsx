@@ -31,6 +31,7 @@ export function Practice({ verse, children }: { verse: Verse; children: ReactNod
           <h2 id="memory-reading" className="ga-display text-3xl">{verse.reference}</h2>
           <span className="text-sm font-semibold text-[#46593f]">World English Bible</span>
         </div>
+        <div key={level}>{children}</div>
         <blockquote className="ga-reading-copy my-6 font-serif text-2xl leading-[1.65] @4xl:text-[1.7rem]" aria-hidden={covered || undefined}>
           {!count ? verse.text : words.map((word, i) => (
             <Fragment key={i}>
@@ -54,7 +55,6 @@ export function Practice({ verse, children }: { verse: Verse; children: ReactNod
           <button type="button" className={control} disabled={!count} onClick={() => cover(0)}>Reveal verse</button>
         </div>
       </section>
-      <div key={level}>{children}</div>
       <section aria-labelledby="memory-writing" className="mt-5">
         <h2 id="memory-writing" className="ga-display text-2xl text-[var(--cream)]"><label htmlFor="memory-answer">Type from memory</label></h2>
         <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]" id="memory-help">

@@ -51,7 +51,7 @@ export function FeaturedScripture({ reference, excerpt }: { reference: string; e
       )}
       <Passage reference={reference} primary />
       {firstVerse && <div className="flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
-        <Link prefetch={false} href={`/explore?passage=${passageKey(key)}`}>Explore {key}</Link>
+        <Link prefetch={false} href={`/explore?passage=${passageKey(key)}&verse=${passageKey(firstVerse)}`}>Explore {key}</Link>
         <Link prefetch={false} href={`/learn/memorise?verse=${passageKey(firstVerse)}`}>Memorise {firstVerse}</Link>
       </div>}
     </div>

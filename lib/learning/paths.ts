@@ -1,6 +1,6 @@
 import { devotions } from "@/lib/learn/devotions";
 import { discussionQuestions, readingFocuses, type ReadingFocus } from "@/lib/learn/guidance";
-import { getPassage } from "@/lib/learn/readings";
+import { devotionVerse, getPassage } from "@/lib/learn/readings";
 
 // Pair each reading with a distinct scene or voice for a longer session.
 // Resolve the existing library IDs and the WEB text here on the server.
@@ -45,12 +45,12 @@ export const paths = readingFocuses.map(({ id, label }) => ({
     const day = devotions.findIndex(entry => entry.slug === slug) + 1;
     const reading = devotions[day - 1];
     const lines = reading && getPassage(reading.passage);
-    const text = lines?.find(line => Number(line.number) === reading.verse)?.text;
+    const excerpt = reading && devotionVerse(reading);
     const question = discussionQuestions["devotion:" + slug];
-    if (!lines || !text || !question || !getPassage(companion)) throw new Error("Missing path reading " + slug);
+    if (!lines || !excerpt || !question || !getPassage(companion)) throw new Error("Missing path reading " + slug);
     const { passage, title, action, verse } = reading;
     return {
-      id: "devotion:" + slug, day, title, passage, lines, action, text, question, companion, compare,
+      id: "devotion:" + slug, day, title, passage, lines, action, text: excerpt.text, reference: excerpt.verse, question, companion, compare,
       verse: passage.split(":")[0] + ":" + verse,
     };
   }),

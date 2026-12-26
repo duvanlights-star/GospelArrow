@@ -48,7 +48,7 @@ export function planText(path: Path, { minutes, setting }: Preferences) {
     ...path.sessions.map((session, index) => [
       "", (index + 1) + ". " + session.title + " • " + session.passage,
       ...session.lines.map(line => line.number + " " + line.text),
-      "Focus verse · " + session.verse,
+      "Focus verse · " + session.reference,
       session.question,
       ...(minutes >= 10 ? [guide.recall] : []),
       ...(minutes === 20 ? ["Read alongside " + session.companion + ". " + session.compare] : []),

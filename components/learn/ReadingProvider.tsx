@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { createClient } from "@/lib/supabase/client";
 import { changeAccountLibrary, initialVersion, readAccountLibrary } from "@/lib/learn/account-library";
 import { changeGuestLibrary, guestLibraryKey, loadGuestLibrary, updateReading, type ReadingAction, type ReadingState } from "@/lib/learn/library";
+import { pathPreview } from "@/lib/learning/preview";
 import type { ReadingFocus } from "@/lib/learn/guidance";
 
 type ReadingContextValue = {
@@ -47,7 +48,9 @@ export function ReadingProvider({ children }: { children: ReactNode }) {
   const activeOwner = useRef<Owner>(undefined);
   useEffect(() => {
     const { data } = createClient().auth.onAuthStateChange((_event, session) => {
-      activeOwner.current = session?.user.id ?? null;
+      const next = session?.user.id ?? null;
+      if (_event === "SIGNED_OUT" || (activeOwner.current !== undefined && activeOwner.current !== next)) pathPreview.reset();
+      activeOwner.current = next;
       setOwner(activeOwner.current);
     });
     return () => data.subscription.unsubscribe();

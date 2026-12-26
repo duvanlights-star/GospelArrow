@@ -37,6 +37,14 @@ export function compareSelection(query: CompareQuery) {
   };
 }
 
+// Keep the full concordance on the server until a search or a new selection.
+export function studyStart(query: CompareQuery) {
+  return {
+    ...compareSelection(query), books, count: concordance.length,
+    references: library.map(reading => reading.reference),
+  };
+}
+
 export function matchPattern(search: string, exact: boolean) {
   const clean = search.trim().slice(0, 100).replace(/\s+/g, " ");
   if (!clean) return null;
@@ -62,12 +70,4 @@ export function searchVerses(pattern: ReturnType<typeof matchPattern>, book: str
     const number = Number(verse.reference.slice(pattern.prefix.length));
     return number >= pattern.first && number <= pattern.last;
   });
-}
-
-export function studySheet(verses: Verse[], notes: string) {
-  return [
-    "GospelArrow · Bible study", "World English Bible",
-    ...verses.map(verse => verse.reference + "\r\n" + verse.text),
-    ...(notes.trim() ? ["My notes", notes.trim()] : []),
-  ].join("\r\n\r\n") + "\r\n";
 }

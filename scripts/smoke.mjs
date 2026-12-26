@@ -34,7 +34,7 @@ test("home offers a direct route to the Gospel lesson", async () => {
   const home = await publicContent("/");
   assert.ok(!/<button\b[^>]*aria-label="Notifications/i.test(home), "Guest should not have a notification menu");
   assert.ok(/<h1\b/i.test(home), "Missing home page heading");
-  assert.ok(/<a\b[^>]*\bhref="\/learn\?lesson=gospel"/.test(home), "Missing Gospel lesson link");
+  assert.ok(/<a\b[^>]*\bhref="\/learn\?lesson=gospel#lesson"/.test(home), "Missing direct Gospel lesson link");
 });
 
 test("help and privacy link to real actions without requiring a public address", async () => {
@@ -1010,7 +1010,7 @@ test("phase13 all twelve courses open the right guided reading, lesson and memor
       const path = "/explore?passage=" + scriptureKey(lesson.passage);
       assert.ok((await courseHtml(course)).includes('href="' + path + '"'), course);
       const html = await courseHtml(path);
-      for (const value of ["Guided sections", "Trace a word", "Look closely", 'href="' + course + '"',
+      for (const value of ["Guided sections", "Trace a word", "Look closely", 'href="' + course + '#verse-' + studyText[lesson.passage][0].number + '"',
         "/learn/memorise?verse=" + scriptureKey(lesson.passage.split(":")[0] + ":" + studyText[lesson.passage][0].number)]) {
         assert.ok(html.includes(value), path + " " + value);
       }
@@ -1042,11 +1042,11 @@ test("phase13 learning paths carry public readings into the right devotional, ex
   assert.ok(library.includes('href="/learn/path"') && library.includes('href="/learn/memorise"'));
 });
 
-test("phase13 nine church support choices give private messages and an offline plan", async () => {
+test("phase14 eighteen church support choices give private messages and an offline plan", async () => {
   assert.ok((await courseHtml("/community/groups")).includes("/churches/support?role=seek&need=prayer"));
   assert.ok((await courseHtml("/community/outreach")).includes("/churches/support?role=help&need=practical"));
   const headings = new Set();
-  for (const role of ["seek", "help", "organise"]) for (const need of ["company", "practical", "prayer"]) {
+  for (const role of ["seek", "help", "organise"]) for (const need of ["company", "practical", "prayer", "meal", "errands", "listening"]) {
     const path = "/churches/support?role=" + role + "&need=" + need;
     const html = await courseHtml(path + "&name=private-example");
     for (const text of ["Private message", "Copy message", "World English Bible", "gospelarrow-support-plan.txt", "/explore?passage="]) {
@@ -1059,7 +1059,7 @@ test("phase13 nine church support choices give private messages and an offline p
     assert.ok(plan.includes("BEFORE YOU START") && !plan.includes("private-example"));
     assert.equal(plan.includes("Week 4"), role === "organise");
   }
-  assert.equal(headings.size, 9);
+  assert.equal(headings.size, 18);
 });
 
 test("phase13 unknown and repeated selections fall back without echoing input", async () => {
@@ -1070,5 +1070,79 @@ test("phase13 unknown and repeated selections fall back without echoing input", 
   ]) {
     const html = await courseHtml(path);
     assert.ok(html.includes(warning) && !html.includes("private-example"), path);
+  }
+});
+
+test("phase14 public hubs include daily and weekly practice with working anchors", async () => {
+  const xml = new XMLParser().parse(await publicContent("/sitemap.xml"));
+  const listed = xml.urlset.url.map(item => new URL(item.loc).pathname);
+  for (const route of ["/today", "/learn/reflections"]) assert.equal(listed.filter(item => item === route).length, 1);
+  for (const page of ["/", "/community", "/discover", "/learn", "/learn?section=library", "/faq", "/privacy"]) {
+    const html = await courseHtml(page);
+    for (const route of ["/today", "/learn/reflections"]) assert.ok(html.includes('href="' + route + '"'), page + " links to " + route);
+  }
+  assert.ok((await courseHtml("/learn?lesson=gospel")).includes('id="lesson"'));
+});
+
+test("phase14 dashboard provides the current complete Scripture, prayer and personalisation controls", async () => {
+  const today = await courseHtml("/today?notes=private-example");
+  const daily = await courseHtml("/learn?section=daily");
+  const verse = today.match(/href="\/learn\/memorise\?verse=([a-z0-9-]+)"/)?.[1];
+  assert.ok(verse && daily.includes("/learn/memorise?verse=" + verse));
+  assert.ok(!today.includes("private-example"));
+  for (const item of ["My Day with God", "World English Bible", "A prayer for today", "Put it into practice", "Mark complete",
+    "Verse practice", "Continue learning", "/learn/reflections", "/learn/path", "/journal", "/churches/support"]) {
+    assert.ok(today.includes(item), item);
+  }
+});
+
+test("phase14 every weekly guide has a matching reflection page with three private prompts", async () => {
+  const { weeks } = await loadModule("../lib/learn/weeks.ts");
+  const { devotions } = await loadModule("../lib/learn/devotions.ts");
+  for (const week of weeks) {
+    const path = "/learn/reflections?guide=" + week.slug;
+    const guide = await courseHtml("/learn/week?guide=" + week.slug);
+    assert.ok(guide.includes('href="' + path + '"'));
+    const html = await courseHtml(path + "&notes=private-example");
+    const { passage } = devotions.find(entry => entry.slug === week.devotion);
+    for (const text of [week.title, week.prayer, passage, ...studyText[passage].map(line => line.text), "Download blank reflection (TXT)"]) {
+      assert.ok(html.includes(text), week.slug + " " + text.slice(0, 32));
+    }
+    assert.equal(html.match(/<textarea\b/g)?.length, 3);
+    assert.ok(!html.includes("private-example"));
+  }
+  assert.ok((await courseHtml("/learn/reflections?guide=x&guide=y")).includes("That guide is unavailable"));
+});
+
+test("phase14 all guided readings include teaching, evidence checks and six course languages", async () => {
+  const { studies } = await loadModule("../lib/explore/checks.ts");
+  for (const id of deeperIds) for (const [n, lesson] of deeperCourses[id].lessons.entries()) {
+    const path = "/explore?passage=" + scriptureKey(lesson.passage);
+    const study = studies[lesson.passage];
+    const html = await courseHtml(path);
+    for (const text of [study.introduction, study.question, ...study.choices, "Check your understanding",
+      ...localeIds.map(lang => translatedPath(lang, id, n + 1))]) assert.ok(html.includes(text), path + " " + text.slice(0, 50));
+  }
+});
+
+test("phase14 memory gives context before recall and opens Explorer at the chosen verse", async () => {
+  for (const [key, reference] of [["genesis-22-2","Genesis 22:2"], ["acts-2-36","Acts 2:36"], ["2-samuel-12-1","2 Samuel 12:1"], ["1-peter-4-8","1 Peter 4:8"]]) {
+    const practice = await courseHtml("/learn/memorise?verse=" + key);
+    const intro = practice.indexOf("Before you practise");
+    assert.ok(intro >= 0 && intro < practice.indexOf("Hide words"), key);
+    const href = practice.match(/href="(\/explore\?passage=[a-z0-9-]+&verse=[a-z0-9-]+)"/)?.[1];
+    assert.ok(href?.endsWith("&verse=" + key), key);
+    assert.ok((await courseHtml(href)).includes("Look closely at " + reference));
+  }
+  assert.ok((await courseHtml("/explore?passage=mark-10-35-45&verse=mark-10-45")).includes("Look closely at Mark 10:45"));
+  assert.ok((await courseHtml("/explore?passage=mark-10-35-45&verse=mark-10-45&verse=bad")).includes("didn’t match"));
+});
+
+test("phase14 Discover groups destinations by purpose and defaults to all groups for invalid filters", async () => {
+  for (const value of ["learn", "practice", "community", "church", "missing"]) {
+    const html = await courseHtml("/discover?purpose=" + value);
+    assert.ok(html.includes("Filter by purpose"));
+    const headings = [...html.matchAll(/<h2 id="(learn|practice|community|church)"/g)].map(match => match[1]);
+    assert.deepEqual(headings, value === "missing" ? ["learn","practice","community","church"] : [value]);
   }
 });

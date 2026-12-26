@@ -20,18 +20,18 @@ import type { ReadingItem } from "@/lib/learn/library";
 import { defaultLearnPeople } from "@/lib/learn/defaults";
 
 const sections = {
-  "good-news": { label: "The Good News", short: "Good News" },
-  daily: { label: "Daily devotional", short: "Daily" },
-  plans: { label: "Reading plans", short: "Plans" },
-  library: { label: "My library", short: "My library" },
-  quizzes: { label: "Quizzes", short: "Quizzes" },
-  challenges: { label: "Challenges", short: "Challenges" },
-  figures: { label: "Biblical Figures", short: "Figures", kind: "figure", description: "Meet people in the Bible and read the passages that tell their stories." },
-  messengers: { label: "Kingdom Messengers", short: "Messengers", kind: "messenger", description: "Discover how Christians through history have served their neighbours and shared the good news of Jesus." },
+  "good-news": { label: "The Good News" },
+  daily: { label: "Daily devotional" },
+  plans: { label: "Reading plans" },
+  library: { label: "My library" },
+  quizzes: { label: "Quizzes" },
+  challenges: { label: "Challenges" },
+  figures: { label: "Biblical Figures", kind: "figure", description: "Meet people in the Bible and read the passages that tell their stories." },
+  messengers: { label: "Kingdom Messengers", kind: "messenger", description: "Discover how Christians through history have served their neighbours and shared the good news of Jesus." },
 } as const;
 
 type Section = keyof typeof sections;
-const navigation = { ...sections, journeys: { label: "Journeys", short: "Journeys" } };
+const navigation = { ...sections, journeys: { label: "Journeys" } };
 type LearnProps = { activeSection: Section; lessonSlug?: string; plan?: string | string[]; day?: string | string[]; quiz?: string | string[]; challenge?: string | string[]; step?: string | string[] };
 
 async function LearnContent({ activeSection, lessonSlug, plan, day, quiz, challenge, step }: LearnProps) {
@@ -93,44 +93,59 @@ async function LearnContent({ activeSection, lessonSlug, plan, day, quiz, challe
   );
 }
 
+const resources = [
+  ["/learn/week", "This week’s guide"],
+  ["/learn/reflections", "Weekly reflections"],
+  ["/learn/path", "My learning path"],
+  ["/explore", "Scripture explorer"],
+  ["/learn/memorise", "Memorise Scripture"],
+  ["/study-tools", "Bible study tools"],
+  ["/gospel", "Gospel in six languages"],
+  ["/discipleship", "Bilingual study"],
+  ["/courses", "Deeper Bible courses"],
+  ["/family", "Family Bible time"],
+] as const;
+
 export function LearnSections(props: LearnProps) {
   const { activeSection, lessonSlug } = props;
+  const reading = activeSection === "good-news";
   // Keep the chapter in the URL while exploring the other sections.
   const lesson = lessonSlug ? { lesson: lessonSlug } : {};
+  const content = (
+    <Suspense fallback={<Spinner label={`Loading ${sections[activeSection].label}`} className="mt-6 text-[var(--accent)]" />}>
+      <LearnContent {...props} />
+    </Suspense>
+  );
 
   return (
     <div className="@container">
       <div className={activeSection !== "figures" && activeSection !== "messengers" ? "mx-auto max-w-[45rem] @4xl:max-w-[65rem]" : ""}>
-        <nav aria-label="Learn sections" className="mb-6 grid grid-cols-3 gap-x-0.5 border-b border-white/15 @3xl:mb-8 @3xl:flex @3xl:justify-between">
-          {(Object.keys(navigation) as (keyof typeof navigation)[]).map((section) => (
-            <Link
-              key={section}
-              aria-label={navigation[section].label}
-              href={section === "journeys" ? "/learn/journeys" : { pathname: "/learn", query: section === "good-news" ? lesson : { section, ...lesson } }}
-              aria-current={activeSection === section ? "page" : undefined}
-              className="flex min-h-11 min-w-0 items-center justify-center border-b-2 border-transparent px-0.5 py-2 text-center text-[0.6875rem] leading-4 [overflow-wrap:anywhere] @min-[21rem]:text-xs font-semibold text-balance text-[var(--text-secondary)] transition-colors hover:text-white aria-[current=page]:border-[var(--accent)] aria-[current=page]:text-[var(--accent-hover)] @sm:text-sm @3xl:pb-3 @4xl:text-[0.8125rem] @5xl:text-sm"
-            >
-              <span className="@5xl:hidden">{navigation[section].short}</span>
-              <span className="hidden @5xl:inline">{navigation[section].label}</span>
-            </Link>
-          ))}
-        </nav>
-        {activeSection === "good-news" && <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-          <Link className="inline-flex min-h-11 items-center rounded-xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] px-4 py-2 text-sm font-bold text-[var(--teal)] hover:border-current" href="/learn/week" prefetch={false}>
-            Read, pray and serve with this week’s guide →
-          </Link>
-          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/learn/path" prefetch={false}>My learning path</Link>
-          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/explore" prefetch={false}>Scripture explorer</Link>
-          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/learn/memorise" prefetch={false}>Memorise Scripture</Link>
-          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/gospel" prefetch={false}>Read the Gospel in six languages</Link>
-          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/discipleship" prefetch={false}>Study together in two languages</Link>
-          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/courses" prefetch={false}>Deeper Bible courses</Link>
-          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/study-tools" prefetch={false}>Bible study tools</Link>
-          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/family" prefetch={false}>Family Bible time</Link>
-        </div>}
-        <Suspense fallback={<Spinner label={`Loading ${sections[activeSection].label}`} className="mt-6 text-[var(--accent)]" />}>
-          <LearnContent {...props} />
-        </Suspense>
+        <div className="relative mb-4 border-b border-[var(--border-subtle)] pb-2 text-sm @lg:mb-6">
+          {reading && <a className="sr-only focus:not-sr-only focus:block focus:max-w-[52%] focus:py-3" href="#lesson">Skip to lesson</a>}
+          <details key={activeSection} className="group">
+            <summary className="flex min-h-11 w-fit max-w-[53%] cursor-pointer list-none items-center gap-2 rounded-lg py-2 font-bold text-[var(--cream)] hover:underline [&::-webkit-details-marker]:hidden">
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="size-4 shrink-0 text-[var(--teal)] group-open:rotate-180"><path d="m5 8 5 5 5-5" /></svg>
+              Learn menu
+            </summary>
+            <nav aria-label="Learn sections" className="my-3 grid gap-1 rounded-xl bg-[var(--bg-secondary)] p-2 @xs:grid-cols-2 @lg:grid-cols-3">
+              {(Object.keys(navigation) as (keyof typeof navigation)[]).map(section => (
+                <Link key={section} prefetch={false}
+                  href={section === "journeys" ? "/learn/journeys" : { pathname: "/learn", query: section === "good-news" ? lesson : { section, ...lesson } }}
+                  aria-current={activeSection === section ? "page" : undefined}
+                  className="flex min-h-11 min-w-0 items-center rounded-lg border border-transparent px-3 py-2 font-semibold text-[var(--text-secondary)] hover:bg-white/5 aria-[current=page]:border-[var(--accent)] aria-[current=page]:bg-[var(--accent-glow)] aria-[current=page]:text-[var(--accent-hover)]">
+                  {navigation[section].label}
+                </Link>
+              ))}
+            </nav>
+            <nav aria-label="More ways to learn" className="mb-2 grid min-w-0 gap-x-4 @xs:grid-cols-2 @2xl:grid-cols-3">
+              {resources.map(([href, label]) => (
+                <Link key={href} href={href} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md px-2 font-semibold text-[var(--teal)] underline-offset-4 hover:underline">{label} →</Link>
+              ))}
+            </nav>
+          </details>
+          <Link href="/today" prefetch={false} className="absolute end-0 top-0 inline-flex min-h-11 max-w-[46%] items-center justify-center rounded-xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] px-2 py-1 text-center text-xs font-bold text-[var(--teal)] hover:border-current @xs:px-4 @xs:text-sm">My Day with God</Link>
+        </div>
+        {reading ? <section id="lesson" aria-label="Gospel lesson" tabIndex={-1} className="scroll-mt-24 rounded-sm">{content}</section> : content}
       </div>
     </div>
   );

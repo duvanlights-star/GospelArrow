@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { StudyDesk } from "@/components/study/StudyDesk";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
-import type { CompareQuery } from "@/lib/study/readings";
+import { studyStart, type CompareQuery } from "@/lib/study/readings";
 
 const title = "Bible study tools";
 const description = "Find a word in GospelArrow’s World English Bible readings, compare two passages in context and make a study sheet.";
@@ -11,7 +11,7 @@ export const metadata = { title, description, alternates: { canonical: url },
   openGraph: { title, description, url }, twitter: { title, description, card: "summary" } };
 
 export default async function StudyTools({ searchParams }: { searchParams: Promise<CompareQuery> }) {
-  const { left, right } = await searchParams;
+  const initial = studyStart(await searchParams);
   return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Search, compare and reflect" }}>
     <article className="@container mx-auto max-w-[74rem] [overflow-wrap:anywhere]">
       <header className="mb-6 flex items-center justify-between gap-6">
@@ -35,7 +35,7 @@ export default async function StudyTools({ searchParams }: { searchParams: Promi
           <path fill="#ffe4a6" d="M57 9l3 13 12 3-12 3-3 13-3-13-12-3 12-3z"/>
         </svg>
       </header>
-      <StudyDesk initial={{ left, right }} key={JSON.stringify([left, right])} origin={siteUrl} />
+      <StudyDesk initial={initial} key={JSON.stringify([initial.left.reference, initial.right.reference, initial.invalid])} origin={siteUrl} />
       <nav className="mt-7 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4" aria-label="More ways to study">
         <Link href="/explore" prefetch={false}>Scripture explorer</Link>
         <Link href="/learn/memorise" prefetch={false}>Memorise Scripture</Link>

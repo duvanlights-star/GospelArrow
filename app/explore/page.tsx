@@ -3,7 +3,11 @@ import Link from "next/link";
 import { PassagePicker } from "@/components/explore/PassagePicker";
 import { VerseExplorer } from "@/components/explore/VerseExplorer";
 import { AppShell } from "@/components/layout/AppShell";
+import { translatedPath } from "@/lib/courses/language";
+import { careNotes } from "@/lib/explore/care";
+import { studies } from "@/lib/explore/checks";
 import { catalogue, exploreSelection } from "@/lib/explore/library";
+import { languages, localeIds } from "@/lib/gospel/languages";
 import { absoluteUrl } from "@/lib/seo";
 
 const title = "Scripture explorer";
@@ -37,8 +41,15 @@ function ReadingLamp() {
   </svg>;
 }
 
-export default async function ExplorePage({ searchParams }: { searchParams: Promise<{ passage?: string | string[] }> }) {
-  const { key, invalid, reading, lesson, sections, comparison, relatedLesson } = exploreSelection((await searchParams).passage);
+type Query = { passage?: string | string[]; verse?: string | string[] };
+
+export default async function ExplorePage({ searchParams }: { searchParams: Promise<Query> }) {
+  const { passage, verse } = await searchParams;
+  const { key, invalidPassage, invalidVerse, initialIndex, reading, lesson, sections, comparison, relatedLesson } = exploreSelection(passage, verse);
+  const lessons = lesson && localeIds.map(lang => ({
+    lang, name: languages[lang].name, dir: languages[lang].dir,
+    href: translatedPath(lang, lesson.course, lesson.number),
+  }));
   return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Read a passage closely" }}>
     <article className="@container mx-auto max-w-[74rem] [overflow-wrap:anywhere]">
       <header className="mb-6 flex items-center justify-between gap-5">
@@ -49,9 +60,12 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
         </div>
         <ReadingLamp />
       </header>
-      {invalid && <p role="status" className="mb-4 text-[var(--accent-hover)]">We couldn’t find that passage in this collection. Showing {reading.reference} instead.</p>}
+      {invalidPassage && <p role="status" className="mb-4 text-[var(--accent-hover)]">We couldn’t find that passage in this collection. Showing {reading.reference} instead.</p>}
+      {invalidVerse && !invalidPassage && <p role="status" className="mb-4 text-[var(--accent-hover)]">That verse link didn’t match a single verse in this passage. We opened the reading at the first verse.</p>}
       <PassagePicker key={key} current={key} options={catalogue} />
-      <VerseExplorer key={reading.reference} reading={reading} sections={sections} theme={lesson?.theme} />
+      <VerseExplorer key={key + ":" + initialIndex} reading={reading} sections={sections} theme={lesson?.theme}
+        study={studies[reading.reference]} note={careNotes[reading.reference]} lessons={lessons}
+        initialIndex={initialIndex} url={url} />
       <nav aria-labelledby="keep-exploring" className="mt-8 border-t border-[var(--border-subtle)] pt-6">
         <h2 id="keep-exploring" className="ga-display text-2xl text-[var(--cream)]">Keep exploring</h2>
         {!comparison && <Form key={key} action="/study-tools" prefetch={false}
@@ -66,7 +80,7 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           <button className="min-h-12 rounded-xl border border-[var(--teal)] px-5 text-[var(--teal)] hover:bg-[var(--teal-glow)]">Compare passages</button>
         </Form>}
         <div className="mt-3 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
-          {relatedLesson && <Link prefetch={false} href={relatedLesson.href}>Lesson · {relatedLesson.title}</Link>}
+          {!lesson && relatedLesson && <Link prefetch={false} href={relatedLesson.href}>Lesson · {relatedLesson.title}</Link>}
           {comparison && <Link prefetch={false} href={comparison.href}>Compare with {comparison.title}</Link>}
           <Link prefetch={false} href="/learn/path">My learning path</Link>
           <Link prefetch={false} href="/courses">All Bible courses</Link>

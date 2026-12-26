@@ -26,9 +26,12 @@ const passages = {
   company: ['1 Peter 4:8–11', '9', '1-peter-4-8-11'],
   practical: ['1 John 3:16–18', '18', '1-john-3-16-18'],
   prayer: ['Romans 8:26–27', '26', 'romans-8-26-27'],
+  meal: ['Isaiah 58:6–10', '7', 'isaiah-58-6-10'],
+  errands: ['Galatians 6:9–10', '10', 'galatians-6-9-10'],
+  listening: ['James 1:19–25', '19', 'james-1-19-25'],
 };
 
-test('nine distinct journeys have private templates, exact WEB excerpts and explorer links', () => {
+test('eighteen distinct journeys have private templates, exact WEB excerpts and explorer links', () => {
   assert.deepEqual(roles.map(role => role.id), ['seek', 'help', 'organise']);
   assert.deepEqual(needs.map(need => need.id), Object.keys(passages));
   const copy = new Set();

@@ -8,7 +8,7 @@ import { absoluteUrl } from "@/lib/seo";
 import { needs, roles, supportGuide, supportPath, type SupportQuery } from "@/lib/support/guides";
 
 const title = "Church community support";
-const description = "Ask for company, share a practical task or offer prayer. Find words for a private conversation and make an offline plan with trusted adults at your church.";
+const description = "Ask for a meal, company, a listening ear, help with an errand or prayer. Find words for a private conversation and make an offline plan with trusted adults at your church.";
 const url = absoluteUrl("/churches/support");
 export const metadata: Metadata = {
   title, description, alternates: { canonical: url },

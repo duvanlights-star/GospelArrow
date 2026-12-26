@@ -13,9 +13,10 @@ const readings = await moduleUrl("../lib/study/readings.ts", {
 const { concordance } = await import(readings);
 const { references, starters, memorySelection } = await loadModule("../lib/memory/selection.ts", {
   "@/lib/study/readings": readings, "@/lib/study/pairs": pairs,
+  "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
 });
 const { findReferences, gaps, checkWording } = await loadModule("../lib/memory/practice.ts");
-const { createDeck, memoryKey, readMarks, reviewQueue, dueDate, nextDelay } = await loadModule("../lib/memory/reviews.ts");
+const { createDeck, memoryKey, readMarks, reviewQueue, reviewSchedule, dueDate, nextDelay } = await loadModule("../lib/memory/reviews.ts");
 const catalogue = new Map(references.map(reference => [passageKey(reference), reference]));
 const first = "mark-10-45";
 const second = "john-11-35";
@@ -30,14 +31,30 @@ test("every distinct WEB verse opens by its canonical key with the concordance's
     assert.equal(result.verse, verse);
     assert.equal(result.passage, passage);
     assert.equal(catalogue.get(key), verse.reference);
-    assert.equal(result.explore, "/explore?passage=" + passageKey(passage.reference));
+    assert.equal(result.explore, "/explore?passage=" + passageKey(passage.reference) + "&verse=" + key);
   }
-  assert.equal(memorySelection(first).explore, "/explore?passage=mark-10-35-45");
+  assert.equal(memorySelection(first).explore, "/explore?passage=mark-10-35-45&verse=mark-10-45");
   assert.equal(memorySelection(first).verse.reference, "Mark 10:45");
   for (const ref of starters) {
     const selection = memorySelection(passageKey(ref));
     assert.equal(selection.verse.reference, ref);
     assert.ok(selection.verse.text.split(/\s+/).length <= 15);
+  }
+});
+
+test("difficult verses carry a reading guide and open the whole passage at the chosen verse", () => {
+  for (const [verse, passage, cues] of [
+    ["Genesis 22:2", "Genesis 22:1–18", ["Isaac", "11–14"]],
+    ["Acts 2:36", "Acts 2:32–41", ["Peter", "forgiveness", "Jewish"]],
+    ["2 Samuel 11:15", "2 Samuel 11–12", ["David", "11:27", "12:7–9"]],
+    ["2 Samuel 12:14", "2 Samuel 11–12", ["David", "11:27", "12:7–9"]],
+    ["1 Peter 4:8", "1 Peter 4:8–11", ["9–11", "harm"]],
+  ]) {
+    const key = passageKey(verse);
+    const result = memorySelection(key);
+    assert.equal(result.passage.reference, passage);
+    assert.equal(result.explore, "/explore?passage=" + passageKey(passage) + "&verse=" + key);
+    for (const cue of cues) assert.ok(result.guidance?.includes(cue), verse + " · " + cue);
   }
 });
 
@@ -186,6 +203,48 @@ test("other tabs' changes are merged and stale reviews or removals cannot overri
   assert.equal(b.marks().size, 1);
   b.update(null);
   assert.equal(b.marks().size, 0);
+});
+
+test("moving back across midnight or the date line preserves saved verses during unrelated writes", () => {
+  for (const earlier of ["2028-02-29", "2028-02-28"]) {
+    const { data, host, subscribe, changeDay, change, marks } = fixture();
+    changeDay("2028-03-01");
+    subscribe();
+    assert.ok(change(first, "save"));
+    assert.ok(change(first, "steady"));
+    const original = { day: "2028-03-01", days: 3 };
+    changeDay(earlier);
+    host.dispatchEvent(new Event("focus"));
+    assert.deepEqual(marks().get(first), original);
+    assert.ok(change(second, "save"));
+    assert.deepEqual(JSON.parse(data.get(memoryKey))[first], original);
+    const restored = fixture(data);
+    restored.changeDay("2028-03-01");
+    restored.subscribe();
+    assert.equal(dueDate(restored.marks().get(first)), "2028-03-04");
+    assert.ok(restored.marks().has(second));
+  }
+});
+
+test("My Day and memory practice share the earliest eligible review across navigation and day changes", () => {
+  const { deck, host, subscribe, changeDay, change } = fixture();
+  const summary = () => reviewSchedule(deck.snapshot(), catalogue);
+  assert.deepEqual(summary().due, []);
+  const close = subscribe();
+  change(first, "save");
+  change(first, "again");
+  change(second, "save");
+  close();
+  subscribe();
+  assert.deepEqual(summary().due.map(item => item.id), [second]);
+  changeDay("2028-02-29");
+  host.dispatchEvent(new Event("pageshow"));
+  assert.deepEqual(summary().due.map(item => item.id), [second, first]);
+  change(second, "comfortable");
+  assert.equal(summary().due[0].id, first);
+  change(first, "remove");
+  assert.equal(summary().due.length, 0);
+  assert.equal(summary().ordered[0].due, "2028-03-07");
 });
 
 test("calendar rollover, focus and history restoration refresh the queue and listeners are cleaned up", () => {

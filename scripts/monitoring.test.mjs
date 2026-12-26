@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { readFile } from 'node:fs/promises';
+import { runInNewContext } from 'node:vm';
 import { moduleUrl, loadModule } from './load-module.mjs';
 
 // Run the real routes and Supabase query builder with fake credentials and a
@@ -125,6 +127,62 @@ test('browser reporting removes messages, stacks, account identifiers and query 
     { message: 'TypeError', path: '/members/[id]', digest: null },
     { message: 'Site layout error', path: '/learn', digest: '3210' },
   ]);
+});
+
+test('public reading and support reports keep only the approved route, never a choice or fragment', async () => {
+  const { clientReport } = await import(reporter);
+  for (const path of ['/explore', '/learn/path', '/learn/memorise', '/churches/support', '/today', '/learn/reflections']) {
+    for (const extra of ['?verse=private&need=private#section', '#private', '']) {
+      const report = clientReport({ path: path + extra, message: 'TypeError', notes: 'private' });
+      assert.deepEqual(report, { path, message: 'TypeError', digest: null });
+      assert.deepEqual(clientReport(report), report);
+    }
+    assert.equal(clientReport({ path: path + '/private' }).path, null);
+  }
+});
+
+test('uptime checks exercise the new readings and detect fallback or script-only responses offline', async () => {
+  const workflow = await readFile(new URL('../.github/workflows/uptime.yml', import.meta.url), 'utf8');
+  const script = workflow.match(/<<'JS'\r?\n([\s\S]+?)\r?\n\s*JS\s*$/m)?.[1];
+  assert.ok(script);
+  const practice = '/learn/memorise?verse=mark-10-45';
+  const pages = new Map([
+    ['/', 'World English Bible'],
+    ['/learn?section=daily', 'World English Bible'],
+    ['/today', 'My Day with God · World English Bible'],
+    ['/learn/reflections', 'Weekly reflections'],
+    [practice, 'World English Bible · Mark 10:45 · a ransom for many'],
+  ]);
+  async function check(fallback) {
+    const calls = new Map();
+    const context = {
+      AbortSignal, process: { env: {} }, console: { log() {}, error() {} },
+      setTimeout: resolve => resolve(),
+      fetch: async input => {
+        const { pathname, search } = new URL(input);
+        const path = pathname + search;
+        calls.set(path, (calls.get(path) ?? 0) + 1);
+        if (path === '/api/health') return Response.json({ status: 'ok', database: 'ok', publicPosts: 'ok' });
+        if (path.startsWith('/api/public/posts?')) return Response.json({ items: [] });
+        const body = pages.get(path);
+        if (fallback === path) return new Response('<h1>World English Bible</h1><script>' + body + '</script>');
+        return new Response('<h1>' + body + '</h1>');
+      },
+    };
+    await runInNewContext('(async () => {\n' + script + '\n})()', context);
+    return { calls, failed: context.process.exitCode };
+  }
+  const healthy = await check();
+  assert.equal(healthy.failed, undefined);
+  for (const path of [...pages.keys(), '/api/health', '/api/public/posts?type=talent', '/api/public/posts?type=testimony']) {
+    assert.equal(healthy.calls.get(path), 1, path);
+  }
+  for (const path of [practice, '/today', '/learn/reflections']) {
+    const fallback = await check(path);
+    assert.equal(fallback.failed, 1, path);
+    assert.equal(fallback.calls.get(path), 3);
+    assert.equal(fallback.calls.get('/api/health'), 1);
+  }
 });
 
 async function ingestion(t, respond) {

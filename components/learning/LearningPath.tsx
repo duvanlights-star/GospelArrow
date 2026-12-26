@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef, useState, useSyncExternalStore } from "react";
 import { ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
+import { pathPreview } from "@/lib/learning/preview";
 import { type Path } from "@/lib/learning/paths";
 import { defaults, parsePreferences, planText, preferenceKey, progress, settings, type Preferences } from "@/lib/learning/plan";
 import { comparisonPath, passageKey } from "@/lib/study/pairs";
@@ -31,17 +32,16 @@ export function LearningPath({ paths }: { paths: Path[] }) {
   const raw = useSyncExternalStore(subscribe, snapshot, () => null);
   const stored = parsePreferences(raw);
   const [notice, setNotice] = useState("");
-  const [draft, setDraft] = useState<Preferences>();
-  const [preview, setPreview] = useState<string>();
-  const path = paths.find(item => item.id === (preview ?? state.focus)) ?? paths[0];
-  const prefs = draft ?? stored ?? defaults;
+  const preview = useSyncExternalStore(pathPreview.subscribe, pathPreview.read, () => null);
+  const path = paths.find(item => item.id === (preview?.focus ?? state.focus)) ?? paths[0];
+  const prefs = preview?.prefs ?? stored ?? defaults;
   const remembered = stored?.minutes === prefs.minutes && stored.setting === prefs.setting;
 
   function remember(clear: boolean) {
     try {
       if (clear) window.localStorage.removeItem(preferenceKey);
       else window.localStorage.setItem(preferenceKey, JSON.stringify(prefs));
-      setDraft(undefined);
+      pathPreview.update({ prefs: undefined });
       window.dispatchEvent(new Event(preferenceKey));
       setNotice(clear ? "Time and company reset." : "Time and company saved in this browser.");
     } catch {
@@ -53,13 +53,16 @@ export function LearningPath({ paths }: { paths: Path[] }) {
     <div className="rounded-2xl border border-white/10 bg-white/[0.035] p-4 @lg:p-5">
       <div className="grid gap-3 text-sm font-bold @2xl:grid-cols-[1.3fr_1fr_1fr]">
         <label className="min-w-0">Reading focus
-          <select className={field} value={path.id} onChange={event => setPreview(event.target.value)}>
+          <select className={field} value={path.id} onChange={event => {
+            const focus = paths.find(item => item.id === event.target.value)?.id;
+            pathPreview.update({ focus, reading: undefined });
+          }}>
             {paths.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
           </select>
         </label>
         <label className="min-w-0">Time per reading
           <select className={field} value={prefs.minutes} onChange={event => {
-            setDraft({ ...prefs, minutes: Number(event.target.value) as Preferences["minutes"] });
+            pathPreview.update({ prefs: { ...prefs, minutes: Number(event.target.value) as Preferences["minutes"] } });
             setNotice("");
           }}>
             {[5, 10, 20].map(value => <option key={value} value={value}>{value} minutes</option>)}
@@ -67,7 +70,7 @@ export function LearningPath({ paths }: { paths: Path[] }) {
         </label>
         <label className="min-w-0">Who’s reading?
           <select className={field} value={prefs.setting} onChange={event => {
-            setDraft({ ...prefs, setting: event.target.value as Preferences["setting"] });
+            pathPreview.update({ prefs: { ...prefs, setting: event.target.value as Preferences["setting"] } });
             setNotice("");
           }}>
             {Object.entries(settings).map(([id, value]) => <option key={id} value={id}>{value.label}</option>)}
@@ -76,15 +79,22 @@ export function LearningPath({ paths }: { paths: Path[] }) {
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm text-[var(--text-secondary)]">
         {path.id !== state.focus
-          ? <button className={secondary} disabled={!ready || busy} onClick={() => { setFocus(path.id); setPreview(undefined); }}>Use this focus in My library</button>
+          ? <button className={secondary} disabled={!ready || busy} onClick={() => setFocus(path.id)}>Use this focus in My library</button>
           : <Link className={link} href="/learn?section=library">My library</Link>}
         {!remembered && <button className={link} onClick={() => remember(false)}>Remember time and company in this browser</button>}
         {stored && <button className={link} onClick={() => remember(true)}>Reset time and company</button>}
+        {preview && <button className={link} disabled={busy} onClick={() => { pathPreview.reset(); setNotice("Returned to your library choices."); }}>Return to my library choices</button>}
         <span role="status">{notice}</span>
       </div>
+      <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">Your preview follows you between study tools until you reload. Anyone using this browser can see remembered time and company.</p>
+      <div className="mt-1">
+        <ReadingStatus errorsOnly />
+      </div>
     </div>
-    <Sessions key={path.id} path={path} prefs={prefs} />
+    <Sessions key={path.id} path={path} prefs={prefs} picked={preview?.reading} />
     <nav aria-label="Practise together" className="mt-5 flex flex-wrap gap-x-6 text-sm">
+      <Link prefetch={false} href="/today" className={link}>My Day with God</Link>
+      <Link prefetch={false} href="/learn/reflections" className={link}>Weekly reflections</Link>
       <Link prefetch={false} href="/learn/memorise" className={link}>Memorise Scripture</Link>
       <Link prefetch={false} href="/explore" className={link}>Scripture explorer</Link>
       <Link prefetch={false} href="/family" className={link}>Family Bible time</Link>
@@ -93,10 +103,10 @@ export function LearningPath({ paths }: { paths: Path[] }) {
   </>;
 }
 
-function Sessions({ path, prefs }: { path: Path; prefs: Preferences }) {
+function Sessions({ path, prefs, picked }: { path: Path; prefs: Preferences; picked?: string }) {
   const { state, ready, busy, toggleCompleted } = useReading();
   const { next, done } = progress(path, state);
-  const [picked, setPicked] = useState<string>();
+  const select = (reading: string) => pathPreview.update({ focus: path.id, reading });
   const current = path.sessions.find(item => item.id === picked) ?? next ?? path.sessions[0];
   const index = path.sessions.indexOf(current);
   const complete = state.completed.includes(current.id);
@@ -104,7 +114,7 @@ function Sessions({ path, prefs }: { path: Path; prefs: Preferences }) {
   const guide = settings[prefs.setting];
 
   function open(id: string) {
-    setPicked(id);
+    select(id);
     requestAnimationFrame(() => {
       heading.current?.focus({ preventScroll: true });
       heading.current?.scrollIntoView({ block: "start" });
@@ -124,7 +134,7 @@ function Sessions({ path, prefs }: { path: Path; prefs: Preferences }) {
         <h3 ref={heading} tabIndex={-1} className="ga-display mt-2 scroll-mt-32 text-3xl leading-tight text-[var(--cream)]">{current.title}</h3>
         <blockquote className="my-4 border-l-2 border-[var(--accent-hover)] pl-4">
           <p className="font-serif text-xl leading-8 text-[var(--cream)]">{current.text}</p>
-          <footer className="mt-2 text-sm text-[var(--text-secondary)]">{current.verse} · World English Bible</footer>
+          <footer className="mt-2 text-sm text-[var(--text-secondary)]">{current.reference} · World English Bible</footer>
         </blockquote>
         <p>{guide.read}</p>
         <details key={current.id} className="my-2 rounded-xl border border-white/15 px-4">
@@ -135,7 +145,7 @@ function Sessions({ path, prefs }: { path: Path; prefs: Preferences }) {
             </p>)}
           </div>
         </details>
-        <Link prefetch={false} href={`/explore?passage=${passageKey(current.passage)}`} className={link}>Explore {current.passage}</Link>
+        <Link prefetch={false} href={`/explore?passage=${passageKey(current.passage)}&verse=${passageKey(current.verse)}`} className={link}>Explore {current.passage}</Link>
         <p className="font-semibold">{current.question}</p>
         {prefs.minutes >= 10 && <div className="mt-4">
           <p>{guide.recall}</p>
@@ -152,7 +162,7 @@ function Sessions({ path, prefs }: { path: Path; prefs: Preferences }) {
         </div>
         <div className="my-3 flex flex-wrap gap-3">
           <button type="button" className={complete ? secondary : action} disabled={!ready || busy}
-            onClick={() => { setPicked(current.id); toggleCompleted(current.id); }}>
+            onClick={() => { select(current.id); toggleCompleted(current.id); }}>
             {complete ? "Undo completion" : "Mark reading complete"}
           </button>
           {next && next !== current && <button type="button" className={complete ? action : secondary} onClick={() => open(next.id)}>

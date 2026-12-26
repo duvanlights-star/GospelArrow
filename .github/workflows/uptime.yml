@@ -22,6 +22,13 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           const site = "https://gospel-arrow.vercel.app";
+          const readings = new Map([
+            ["/", ["World English Bible"]],
+            ["/learn?section=daily", ["World English Bible"]],
+            ["/today", ["My Day with God", "World English Bible"]],
+            ["/learn/reflections", ["Weekly reflections"]],
+            ["/learn/memorise?verse=mark-10-45", ["World English Bible", "Mark 10:45", "a ransom for many"]],
+          ]);
           async function probe(path) {
             const started = Date.now();
             const response = await fetch(site + path, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000) });
@@ -33,11 +40,11 @@ jobs:
               if (!Array.isArray((await response.json()).items)) throw new Error("Feed unavailable");
             } else {
               const html = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
-              if (!/<h1\b/.test(html) || !html.includes("World English Bible")) throw new Error("Reading unavailable");
+              if (!/<h1\b/.test(html) || !readings.get(path).every(text => html.includes(text))) throw new Error("Reading unavailable");
             }
             console.log(path, "OK", Date.now() - started, "ms");
           }
-          let pending = ["/api/health", "/", "/learn?section=daily", "/api/public/posts?type=talent", "/api/public/posts?type=testimony"];
+          let pending = ["/api/health", ...readings.keys(), "/api/public/posts?type=talent", "/api/public/posts?type=testimony"];
           for (let attempt = 0; attempt < (process.env.GITHUB_EVENT_NAME === "push" ? 9 : 3); attempt++) {
             if (attempt) await new Promise(resolve => setTimeout(resolve, 20000));
             const results = await Promise.allSettled(pending.map(probe));

@@ -64,7 +64,10 @@ export default async function WeeklyPage({ searchParams }: Props) {
           <WeeklyGuide week={week} />
         </div>
         <div className="my-6 grid items-start gap-4 @4xl:grid-cols-[1.4fr_1fr]">
-          <WeeklyReminder origin={siteUrl} />
+          <div className="min-w-0">
+            <WeeklyReminder origin={siteUrl} />
+            <Link href={`/learn/reflections?guide=${week.slug}`} className={link + " mt-2"} prefetch={false}>Reflect on this week →</Link>
+          </div>
           <Link className="group flex min-h-20 items-center justify-between gap-3 rounded-2xl border border-[var(--accent)]/25 bg-[var(--accent-glow)] px-5 py-3 hover:border-[var(--accent)]" href="/community/encourage" prefetch={false}>
             <span><strong className="block text-[var(--cream)]">Encourage someone</strong>
               <span className="text-sm text-[var(--text-secondary)]">Respond to a gift or testimony.</span>

@@ -1,11 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { CopyText } from "@/components/courses/CopyText";
+import type { PassageStudy } from "@/lib/explore/checks";
 import type { Discovery } from "@/lib/explore/discoveries";
+import { explorePath } from "@/lib/explore/links";
 import { parts, traceWords, wordKey } from "@/lib/explore/words";
 import { passageKey } from "@/lib/study/pairs";
 import type { Reading } from "@/lib/study/readings";
+import { UnderstandingCheck } from "./UnderstandingCheck";
 
 const lenses = [
   { title: "People", question: "Who speaks, acts or receives something here?",
@@ -32,14 +36,26 @@ function Line({ text, trace }: { text: string; trace: string }) {
     ? <mark className="rounded-sm bg-[var(--accent-hover)] text-black" key={i}>{part}</mark> : part);
 }
 
-export function VerseExplorer({ reading, sections, theme }: { reading: Reading; sections?: Discovery[]; theme?: string }) {
+type Props = {
+  reading: Reading;
+  sections?: Discovery[];
+  theme?: string;
+  initialIndex: number;
+  study?: PassageStudy;
+  note?: string;
+  lessons?: { lang: string; dir: string; name: string; href: string }[];
+  url: string;
+};
+
+export function VerseExplorer({ reading, sections, theme, initialIndex, study, note, lessons, url }: Props) {
   const { verses } = reading;
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(initialIndex);
   const [trace, setTrace] = useState("");
   const [lens, setLens] = useState(0);
   const [plain, setPlain] = useState(false);
   const { rows, words } = useMemo(() => traceWords(verses), [verses]);
   const verse = verses[index];
+  const versePath = explorePath(reading.reference, verse.reference);
   const matches = words.get(trace);
   const contains = (part: Discovery, number: string) => Number(number) >= part.first && Number(number) <= part.last;
   const step = sections?.findIndex(part => contains(part, verse.number)) ?? -1;
@@ -48,10 +64,19 @@ export function VerseExplorer({ reading, sections, theme }: { reading: Reading; 
   const mainWords = choices.slice(0, 5);
   if (matches && !mainWords.includes(matches)) mainWords.push(matches);
 
+  useEffect(() => {
+    // Let deep links to the check retain their own scroll target.
+    if (initialIndex === 0 || window.location.hash) return;
+    document.getElementById("passage-line-" + initialIndex)?.scrollIntoView({ block: "start" });
+  }, [initialIndex]);
+
   function choose(next: number) {
     if (next < 0 || next >= verses.length) return;
     if (!matches?.lines.includes(next)) setTrace("");
     setIndex(next);
+    // Only the canonical passage and verse belong in history. Questions,
+    // word traces and answers are local to the open reader.
+    window.history.replaceState(null, "", explorePath(reading.reference, verses[next].reference));
     // On narrow screens the panel moves with the verse. Keep the chosen line
     // in view when a panel earlier in the passage is removed.
     requestAnimationFrame(() => {
@@ -115,20 +140,34 @@ export function VerseExplorer({ reading, sections, theme }: { reading: Reading; 
         </div>}
       </div>}
     </div>
-    <Link prefetch={false} href={{ pathname: "/learn/memorise", query: { verse: passageKey(verse.reference) } }}
-      className="mt-3 inline-flex min-h-11 items-center gap-2 font-bold text-[var(--teal)] underline underline-offset-4">
-      Memorise {verse.reference} <span aria-hidden="true">→</span>
-    </Link>
+    <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+      <Link prefetch={false} href={{ pathname: "/learn/memorise", query: { verse: passageKey(verse.reference) } }}
+        className="inline-flex min-h-11 items-center gap-2 font-bold text-[var(--teal)] underline underline-offset-4">
+        Memorise {verse.reference} <span aria-hidden="true">→</span>
+      </Link>
+      <CopyText label="Copy verse link" text={new URL(versePath, url).href} />
+    </div>
   </aside>;
 
   return <section aria-labelledby="selected-passage" className="mt-7">
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <p className="text-sm font-bold text-[var(--teal)]">{theme ?? "Open reading"} · {verses.length} {verses.length === 1 ? "verse" : "verses"}</p>
-        <h2 id="selected-passage" className="ga-display mt-1 text-3xl text-[var(--cream)] @xl:text-4xl">{reading.reference}</h2>
+        <h2 id="selected-passage" tabIndex={-1} className="ga-display mt-1 scroll-mt-24 text-3xl text-[var(--cream)] @xl:text-4xl">{reading.reference}</h2>
       </div>
       <button className={quiet} onClick={() => setPlain(!plain)}>{plain ? "Show study prompts" : "Read without prompts"}</button>
     </header>
+    {note && <aside aria-label="GospelArrow reading note" className="mt-4 max-w-3xl border-l-2 border-[var(--accent)] pl-4 text-sm leading-6 text-[var(--text-secondary)]">
+      <strong className="text-[var(--cream)]">Reading note</strong> · {note}
+    </aside>}
+    {study && !plain && <div className="mt-5 max-w-3xl">
+      <h3 className="font-bold text-[var(--teal)]">In context</h3>
+      <p className={"mt-1 leading-7 " + muted}>{study.introduction}</p>
+      <div className="flex flex-wrap gap-x-5 text-sm font-bold text-[var(--teal)]">
+        <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#understanding">Check your understanding ↓</a>
+        <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#lesson-languages">Read or listen in six languages ↓</a>
+      </div>
+    </div>}
     {!plain && sections && <div role="group" aria-label="Guided sections" className="mt-4 grid grid-cols-3 gap-1.5 @md:gap-3">
       {sections.map((part, i) => <button key={part.first} aria-pressed={i === step}
         onClick={() => choose(verses.findIndex(item => Number(item.number) === part.first))}
@@ -160,5 +199,18 @@ export function VerseExplorer({ reading, sections, theme }: { reading: Reading; 
       })}
     </div>
     <p className={"mt-5 text-sm " + muted}>World English Bible · Public domain</p>
+    {study && !plain && <UnderstandingCheck study={study} reference={reading.reference}
+      onReview={() => choose(verses.findIndex(item => Number(item.number) === study.evidence))} />}
+    {lessons && <nav aria-labelledby="lesson-languages" className="mt-7">
+      <h2 id="lesson-languages" tabIndex={-1} className="ga-display scroll-mt-24 text-2xl text-[var(--cream)]">Read or listen to this lesson</h2>
+      <p className={"mt-2 text-sm leading-6 " + muted}>Choose a guide language. Listening uses voices available on your device. The included Bible text is in English.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {lessons.map(item => <Link key={item.lang} lang={item.lang} hrefLang={item.lang} dir={item.dir} prefetch={false}
+          href={{ pathname: item.href, hash: item.lang === "en" ? "verse-" + verse.number : undefined }}
+          className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] px-4 font-semibold text-[var(--teal)] hover:border-[var(--teal)]">
+          {item.name}
+        </Link>)}
+      </div>
+    </nav>}
   </section>;
 }

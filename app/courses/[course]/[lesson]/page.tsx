@@ -1,6 +1,6 @@
 import { courseAlternates } from "@/lib/courses/alternates";
 import { CourseLanguages } from "@/components/courses/CourseLanguages";
-import { comparisonFor, passageKey } from "@/lib/study/pairs";
+import { comparisonFor } from "@/lib/study/pairs";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -66,10 +66,7 @@ export default async function LessonPage(props: Props) {
             <h2 className={heading}>{study.passage}</h2>
             <p className="mt-1 text-sm font-semibold text-[var(--teal)]">World English Bible</p>
             <VerseFocus key={url} passage={study.passage} verses={passageFor(study)} url={url} />
-            <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
-              <Link href={`/explore?passage=${passageKey(study.passage)}`} prefetch={false} className={link}>Explore {study.passage} →</Link>
-              <Link href={comparisonFor(study.passage)} prefetch={false} className={link}>Compare with a related passage →</Link>
-            </div>
+            <Link href={comparisonFor(study.passage)} prefetch={false} className={link + " text-sm"}>Compare with a related passage →</Link>
           </section>
           <section>
             <h2 className={heading}>What do you notice?</h2>

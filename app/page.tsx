@@ -76,14 +76,14 @@ function Welcome() {
           Meet Jesus. <em className="block text-[#ffdb81]">Grow together.</em>
         </h1>
         <p className="mt-4 max-w-[26rem] text-[15px] leading-relaxed text-[#f3f5ef] @min-[41rem]:w-3/5 @min-[55rem]:text-base">
-          New to the Bible? Start with a story about Jesus and a short prayer. As a guest, you can save readings in this browser.
+          New to the Bible? Start with a story about Jesus and a short prayer. You can save readings in this browser as a guest.
         </p>
         <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-1 @min-[30rem]:gap-x-7">
-          <Link href="/learn?lesson=gospel" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent-hover)] px-3 py-3 text-sm font-bold text-[#201e0e] transition-colors hover:bg-[#ffdf8a] @max-[22rem]:w-full @min-[26rem]:px-5">
+          <Link href="/learn?lesson=gospel#lesson" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-[var(--accent-hover)] px-3 py-3 text-sm font-bold text-[#201e0e] transition-colors hover:bg-[#ffdf8a] @max-[22rem]:w-full @min-[26rem]:px-5">
             <BookIcon /> Explore the Gospel
           </Link>
-          <Link href="/testimonies" className="inline-flex min-h-11 items-center justify-center text-sm font-semibold text-white underline decoration-white/50 underline-offset-[6px] hover:decoration-white @max-[22rem]:w-full">
-            Read testimonies
+          <Link href="/today" prefetch={false} className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-lg border border-white/40 bg-black/25 px-4 py-2 text-sm font-semibold text-white hover:bg-black/50 @max-[22rem]:w-full">
+            My Day with God <Arrow />
           </Link>
         </div>
       </div>
@@ -164,17 +164,17 @@ export default function HomePage() {
     <AppShell>
       <div className="@container">
         <Welcome />
-        <ThisWeek now={now} />
         <div className="mt-5 grid items-stretch gap-5 @min-[52rem]:grid-cols-[1.05fr_1fr] @min-[64rem]:mt-6 @min-[64rem]:gap-6">
           <TodayInScripture now={now} />
           <StartingPoints />
         </div>
 
-        <DailyEncouragement date={now} />
-        <GatherTogether />
+        <ThisWeek now={now} />
         <Suspense fallback={<p role="status" className="py-8 text-sm text-[var(--text-secondary)]">Loading gifts and testimonies…</p>}>
           <HomePosts />
         </Suspense>
+        <DailyEncouragement date={now} />
+        <GatherTogether />
       </div>
     </AppShell>
   );
@@ -198,8 +198,9 @@ async function HomePosts() {
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 id="community-posts-heading" className="ga-display text-2xl sm:text-3xl">From the community</h2>
         <div className="flex flex-wrap gap-x-5 text-sm font-bold">
+          <Link href="/testimonies" prefetch={false} className="inline-flex min-h-11 items-center text-[var(--teal)] hover:text-white">Read testimonies →</Link>
           <Link href="/community/encourage" prefetch={false} className="inline-flex min-h-11 items-center gap-2 text-[var(--teal)] hover:text-white">Encourage someone →</Link>
-          <Link href="/discover" className="group inline-flex min-h-11 items-center gap-2 text-[var(--accent-hover)] hover:text-white">
+          <Link href="/discover?purpose=community" prefetch={false} className="group inline-flex min-h-11 items-center gap-2 text-[var(--accent-hover)] hover:text-white">
             Browse all <Arrow />
           </Link>
         </div>

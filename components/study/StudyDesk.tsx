@@ -3,10 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { CopyText } from "@/components/courses/CopyText";
 import { comparisonPath, pairs, passageKey } from "@/lib/study/pairs";
-import {
-  books, compareSelection, concordance, library, matchPattern, searchVerses, studySheet,
-  type CompareQuery, type Reading, type Result, type Verse,
-} from "@/lib/study/readings";
+import type { Reading, Result, Verse, studyStart, matchPattern } from "@/lib/study/readings";
+import { studySheet } from "@/lib/study/sheet";
 import styles from "./study.module.css";
 
 const action = "inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--teal)]/40 bg-[var(--teal-glow)] px-4 py-2 text-sm font-bold text-[var(--teal)] hover:border-current";
@@ -16,6 +14,14 @@ const hint = "text-sm leading-6 text-[var(--text-secondary)]";
 const sideNames = ["First passage", "Second passage"];
 type Side = 0 | 1;
 type Selection = [Reading, Reading];
+type StudyIndex = typeof import("@/lib/study/readings");
+type Initial = ReturnType<typeof studyStart>;
+type StudyRequest = "search" | [string, string];
+
+function explorePath(reading: Reading, verse?: Verse) {
+  const path = "/explore?passage=" + passageKey(reading.reference);
+  return verse ? path + "&verse=" + passageKey(verse.reference) : path;
+}
 
 function Highlight({ text, pattern }: { text: string; pattern: RegExp | null }) {
   if (!pattern) return text;
@@ -23,17 +29,18 @@ function Highlight({ text, pattern }: { text: string; pattern: RegExp | null }) 
     ? <mark key={i} className="rounded-sm bg-[#ffdc88] text-[#222014]">{part}</mark> : part);
 }
 
-function Search({ query, pattern, setQuery, whole, setWhole, show }: {
+function Search({ initial, index, loading, failed, retry, query, pattern, setQuery, whole, setWhole, show }: {
+  initial: Initial; index: StudyIndex | null; loading: boolean; failed: boolean; retry: () => void;
   query: string; pattern: ReturnType<typeof matchPattern>; setQuery: (value: string) => void;
   whole: boolean; setWhole: (value: boolean) => void; show: (item: Result, side: Side) => void;
 }) {
   const [book, setBook] = useState("");
   const [limit, setLimit] = useState(5);
-  const hits = useMemo(() => searchVerses(pattern, book), [pattern, book]);
+  const hits = useMemo(() => index?.searchVerses(pattern, book) ?? [], [index, pattern, book]);
   const input = useRef<HTMLInputElement>(null);
   return <section className={styles.panel} aria-labelledby="concordance">
     <h2 id="concordance" className={heading}>Find a verse</h2>
-    <p className={hint + " mt-2"}>Search {concordance.length.toLocaleString("en-GB")} distinct verses in {library.length} selected readings. The collection covers part of the Bible.</p>
+    <p className={hint + " mt-2"}>Search {initial.count.toLocaleString("en-GB")} distinct verses in {initial.references.length} selected readings. The collection covers part of the Bible.</p>
     <div className="mt-4 grid min-w-0 items-end gap-3 @xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] @4xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_auto]">
       <label className="min-w-0 font-semibold">Word, phrase or reference
         <input ref={input} type="search" autoComplete="off" maxLength={100} spellCheck={false} placeholder="Try mercy or Mark 10:42–45"
@@ -42,16 +49,17 @@ function Search({ query, pattern, setQuery, whole, setWhole, show }: {
       <label className="min-w-0 font-semibold">Book
         <select className={control} value={book} onChange={event => { setBook(event.target.value); setLimit(5); }}>
           <option value="">All books</option>
-          {books.map(name => <option key={name}>{name}</option>)}
+          {initial.books.map(name => <option key={name}>{name}</option>)}
         </select>
       </label>
       <label className="flex min-h-12 items-center gap-2 text-sm font-bold"><input type="checkbox" className="size-5 accent-[var(--teal)]"
         checked={whole} onChange={event => { setWhole(event.target.checked); setLimit(5); }} />Whole words</label>
     </div>
     <div className="mt-2 flex min-h-11 flex-wrap items-center justify-between gap-x-3">
-      <p role="status" className={hint}>{pattern ? hits.length === 0 ? "No verses found. Try fewer words or another book."
+      <p role="status" className={hint}>{loading ? "Loading the verse index…" : failed ? "The verse index couldn’t load. The two passages below are still available." : pattern ? hits.length === 0 ? "No verses found. Try fewer words or another book."
         : hits.length + (hits.length === 1 ? " verse found" : " verses found") + " · Showing " + Math.min(limit, hits.length)
         : "Searches stay in this page. Choose a result to read the surrounding verses."}</p>
+      {failed && <button type="button" className={action} onClick={retry}>Try again</button>}
       {(query || book || !whole) && <button className="min-h-11 text-sm font-semibold text-[var(--teal)] underline"
         onClick={() => { setBook(""); setLimit(5); setQuery(""); setWhole(true); input.current?.focus(); }}>Clear search</button>}
     </div>
@@ -63,6 +71,10 @@ function Search({ query, pattern, setQuery, whole, setWhole, show }: {
           {([0, 1] as const).map(side => <button key={side} className={action} onClick={() => show(item, side)}>
             Open as {side ? "second" : "first"}<span className="sr-only"> · {item.verse.reference}</span>
           </button>)}
+          <a className="inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--teal)] underline underline-offset-4"
+            href={explorePath(item.passage, item.verse)} target="_blank" rel="noopener noreferrer">
+            Explore {item.verse.reference}<span className="sr-only"> in a new tab</span> ↗
+          </a>
         </div>
       </li>)}
     </ol>}
@@ -96,25 +108,58 @@ function Sheet({ saved, toggle }: { saved: Verse[]; toggle: (verse: Verse) => vo
   </section>;
 }
 
-export function StudyDesk({ initial, origin }: { initial: CompareQuery; origin: string }) {
-  const start = compareSelection(initial);
-  const [selected, setSelected] = useState<Selection>([start.left, start.right]);
-  const [warning, setWarning] = useState(start.invalid);
+export function StudyDesk({ initial, origin }: { initial: Initial; origin: string }) {
+  const [selected, setSelected] = useState<Selection>([initial.left, initial.right]);
+  const [warning, setWarning] = useState(initial.invalid);
+  const [index, setIndex] = useState<StudyIndex | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState<StudyRequest | null>(null);
+  const pending = useRef<StudyRequest>("search");
   const [saved, setSaved] = useState<Verse[]>([]);
   const [query, setQuery] = useState("");
   const [whole, setWhole] = useState(true);
   const [target, setTarget] = useState("");
-  const pattern = useMemo(() => matchPattern(query, whole), [query, whole]);
+  const pattern = useMemo(() => index?.matchPattern(query, whole) ?? null, [index, query, whole]);
   const [a, b] = selected;
   const pair = pairs.find(p => (p.left === a.reference && p.right === b.reference) || (p.left === b.reference && p.right === a.reference));
 
   function change(selection: Selection, focus = "") {
     setWarning(false);
+    setFailed(previous => previous === "search" ? previous : null);
     setTarget(focus);
     setSelected(selection);
   }
+
+  async function load(request: StudyRequest) {
+    // Keep the latest passage choice if the reader moves on while the index loads.
+    if (!loading || request !== "search") pending.current = request;
+    if (loading) return;
+    setFailed(null);
+    if (!index) setLoading(true);
+    try {
+      const data = index ?? await import("@/lib/study/readings");
+      if (!index) setIndex(data);
+      const desired = pending.current;
+      if (desired !== "search") {
+        const left = data.library.find(item => item.reference === desired[0]);
+        const right = data.library.find(item => item.reference === desired[1]);
+        if (left && right && left !== right) change([left, right]);
+      }
+    } catch {
+      setFailed(pending.current);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function search(value: string) {
+    setQuery(value);
+    if (value.trim() && !index && failed !== "search") void load("search");
+    if (!value.trim() && failed === "search") setFailed(null);
+  }
+
   function show({ passage, verse }: Result, side: Side) {
-    const other = selected[1 - side] === passage ? selected[side] : selected[1 - side];
+    const other = selected[1 - side].reference === passage.reference ? selected[side] : selected[1 - side];
     const id = "verse-" + side + "-" + verse.number;
     change(side ? [other, passage] : [passage, other], id);
     requestAnimationFrame(() => document.getElementById(id)?.focus());
@@ -124,7 +169,8 @@ export function StudyDesk({ initial, origin }: { initial: CompareQuery; origin: 
       ? previous.filter(item => item.reference !== verse.reference) : [...previous, verse]);
   }
   return <>
-    <Search {...{ query, pattern, setQuery, whole, setWhole, show }} />
+    <Search {...{ initial, index, loading, query, pattern, whole, setWhole, show }}
+      setQuery={search} failed={failed === "search"} retry={() => void load("search")} />
     <section aria-labelledby="compare" className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
         <h2 id="compare" className={heading}>Compare passages</h2>
@@ -133,11 +179,15 @@ export function StudyDesk({ initial, origin }: { initial: CompareQuery; origin: 
         </a>
       </div>
       {warning && <p role="status" className="mt-2">We couldn’t open that pair. Choose two different passages below.</p>}
+      {failed && failed !== "search" && <div className="mt-2 flex flex-wrap items-center gap-3">
+        <p role="alert">The new passages couldn’t load. Your study sheet is unchanged.</p>
+        <button type="button" className={action} onClick={() => void load(failed)}>Try again</button>
+      </div>}
       <div className="mt-4 rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-4 @lg:p-5">
         <label className="block max-w-md text-sm font-bold text-[var(--teal)]">Guided comparison
-          <select className={control + " text-[var(--cream)]"} value={pair?.title ?? ""} onChange={event => {
+          <select aria-busy={loading} className={control + " text-[var(--cream)]"} value={pair?.title ?? ""} onChange={event => {
             const item = pairs.find(p => p.title === event.target.value);
-            if (item) change([library.find(p => p.reference === item.left)!, library.find(p => p.reference === item.right)!]);
+            if (item) void load([item.left, item.right]);
           }}>
             <option value="" disabled>Custom passages</option>
             {pairs.map(p => <option key={p.title}>{p.title}</option>)}
@@ -149,24 +199,27 @@ export function StudyDesk({ initial, origin }: { initial: CompareQuery; origin: 
         </div>
       </div>
       <div className="my-3 flex flex-wrap items-center justify-between gap-2">
-        <button className={action} onClick={() => change([b, a])}>⇄ Swap passages</button>
+        <button disabled={loading} className={action} onClick={() => change([b, a])}>⇄ Swap passages</button>
         <CopyText label="Copy link to these passages" text={origin + comparisonPath(a.reference, b.reference)} />
       </div>
       <p className={hint + " mb-4"}>Use + to add a verse to your study sheet. The copied link opens just the two readings.</p>
       <div className="grid items-start gap-4 @3xl:grid-cols-2">
         {([0, 1] as const).map(side => {
           const reading = selected[side];
+          const targetVerse = reading.verses.find(verse => target === "verse-" + side + "-" + verse.number);
           return <section key={side} className={styles.panel}>
             <label className="block text-sm font-bold text-[var(--teal)]">{sideNames[side]}
-              <select value={reading.reference} className={control + " text-[var(--cream)]"} onChange={event => {
-                const replacement = library.find(p => p.reference === event.target.value);
-                if (replacement) change(side ? [a, replacement] : [replacement, b]);
+              <select aria-busy={loading} value={reading.reference} className={control + " text-[var(--cream)]"} onChange={event => {
+                const replacement = event.target.value;
+                void load(side ? [a.reference, replacement] : [replacement, b.reference]);
               }}>
-                {library.map(p => <option key={p.reference} disabled={p === selected[1 - side]}>{p.reference}</option>)}
+                {initial.references.map(ref => <option key={ref} disabled={ref === selected[1 - side].reference}>{ref}</option>)}
               </select>
             </label>
             <h3 className="mt-5 font-semibold text-[var(--accent-hover)]">{reading.reference}</h3>
-            <a className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline" href={`/explore?passage=${passageKey(reading.reference)}`} target="_blank" rel="noopener noreferrer">Explore this passage<span className="sr-only"> {reading.reference} in a new tab</span> ↗</a>
+            <a className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline" href={explorePath(reading, targetVerse)} target="_blank" rel="noopener noreferrer">
+              Explore {targetVerse?.reference ?? "this passage"}<span className="sr-only"> {reading.reference} in a new tab</span> ↗
+            </a>
             <div className="mt-3 space-y-2">
               {reading.verses.map(verse => {
                 const active = saved.some(row => row.reference === verse.reference);

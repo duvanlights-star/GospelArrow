@@ -38,6 +38,14 @@ const sections: { id: string; title: string; questions: { id: string; question: 
         answer: <><p>Choose one of three <Link href="/courses" className={answerLink}>deeper Bible courses</Link> in six languages. Change language at the top of a lesson to stay with the same passage. The shorter translated guides include questions, teaching and a prayer. Read the World English Bible here or follow a Bible.com link to read in another language. The English lesson also has a verse selector and expanded commentary.</p><p className="mt-2">Mark a lesson complete to pick it up again a week later. When you mark it reviewed, the next suggested review is 30 days later. The marks stay in this browser. You can also <Link href="/courses#schedule" className={answerLink}>plan your weeks</Link> and download a calendar file. Import it only once.</p></>,
       },
       {
+        id: "today", question: "Where can I start today?",
+        answer: <p><Link className={answerLink} href="/today">My Day with God</Link> gathers today’s reading, a prayer, verse reviews and a weekly practice. It suggests unfinished readings in your library focus, giving saved readings priority. Changing a preview leaves that focus alone until you choose to use it in My library.</p>,
+      },
+      {
+        id: "reflections", question: "Who sees my weekly reflections?",
+        answer: <p><Link className={answerLink} href="/learn/reflections">Weekly reflections</Link> offers three optional questions about the reading, the past week and a next step. Your words stay on the page. Download a text copy before leaving if you want to keep them. The file is readable by anyone who can open it.</p>,
+      },
+      {
         id: "learning-path", question: "Can I fit a reading around my day?",
         answer: <p>In <Link href="/learn/path" className={answerLink}>My learning path</Link>, pick a focus, choose five, ten or twenty minutes and say who’s reading. Your six readings use completion marks from My library. A new focus is a preview until you choose to use it in My library. You can download the plan for offline use.</p>,
       },
@@ -47,7 +55,7 @@ const sections: { id: string; title: string; questions: { id: string; question: 
       },
       {
         id: "church-support", question: "How can I ask my church for help or offer support?",
-        answer: <p>Choose a role and a need in <Link href="/churches/support" className={answerLink}>Church community support</Link>. Copy a suggested message for someone you trust or download a plan for meeting regularly. Arrange the details privately with their agreement. GospelArrow doesn’t contact anyone.</p>,
+        answer: <p>For a meal, an errand, a listening ear, company, practical help or prayer, choose a role and a need in <Link href="/churches/support" className={answerLink}>Church community support</Link>. Copy a suggested message for someone you trust or download a plan for meeting regularly. Arrange the details privately with their agreement. GospelArrow doesn’t contact anyone.</p>,
       },
       {
         id: "study-tools", question: "Can I search and compare Bible passages?",

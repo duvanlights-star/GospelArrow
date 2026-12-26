@@ -30,7 +30,9 @@ test("six unique sessions per library focus preserve all 24 WEB verses and plan 
       distinct.add(s.id);
       assert.equal(s.passage, reading.passage);
       assert.deepEqual(s.lines, web[s.passage]);
-      assert.equal(s.text, web[s.passage].find(line => Number(line.number) === reading.verse).text);
+      const last = reading.endVerse ?? reading.verse;
+      assert.equal(s.text, web[s.passage].filter(line => Number(line.number) >= reading.verse && Number(line.number) <= last).map(line => line.text).join(" "));
+      assert.equal(s.reference, s.verse + (last > reading.verse ? "–" + last : ""));
       assert.equal(s.verse, s.passage.split(":")[0] + ":" + reading.verse);
       assert.ok(web[s.companion]?.length && s.companion !== s.passage);
       assert.match(s.compare, /\?/);
@@ -66,7 +68,7 @@ test("all 36 plans include only relevant activities and public text, without lib
     assert.equal(doc.includes(guide.recall), minutes >= 10);
     for (const s of path.sessions) {
       assert.equal(doc.includes(s.compare), minutes === 20);
-      for (const value of [s.verse, s.question, s.text, s.action, s.passage, ...web[s.passage].map(line => line.text)]) assert.ok(doc.includes(value));
+      for (const value of [s.reference, s.question, s.action, s.passage, ...web[s.passage].map(line => line.text)]) assert.ok(doc.includes(value));
     }
     assert.doesNotMatch(doc, /devotion:|@|completed|gospelarrow-path-v1/i);
   }

@@ -31,20 +31,50 @@ export function GatherTogether({ compact = false }: { compact?: boolean }) {
           </Link>
         )}
       </div>
-      <div className={compact ? "mt-2 grid grid-cols-2 gap-x-4 text-sm @3xl:grid-cols-4" : "mt-4 grid grid-cols-2 items-center gap-x-5 @3xl:grid-cols-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-3 text-sm"}>
-        <Link href="/learn/path" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">My learning path</Link>
-        <Link href="/explore" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Scripture explorer</Link>
-        <Link href="/learn/memorise" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Memorise Scripture</Link>
-        <Link href="/churches/support" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Church community support</Link>
-        <Link href="/discipleship" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Bible study in six languages</Link>
-        <Link href="/courses" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Deeper Bible courses</Link>
-        <Link href="/study-tools" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Bible study tools</Link>
-        <Link href="/family" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Family Bible time</Link>
-        <Link href="/mentorship" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Christian mentorship</Link>
-        <Link href="/churches" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-hover)] underline underline-offset-4 hover:text-white">Church partnerships</Link>
-        <Link href="/churches/leaders" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-hover)] underline underline-offset-4 hover:text-white">Church leader resources</Link>
-        <Link href="/churches/leadership" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-hover)] underline underline-offset-4 hover:text-white">Church leadership development</Link>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm font-bold text-[var(--teal)]">
+        {compact && <Link href="/today" prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">My Day with God →</Link>}
+        <Link href="/learn/reflections" prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Weekly reflections →</Link>
+        <Link href="/churches/support" prefetch={false} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Church community support →</Link>
+      </div>
+      <div className="mt-1 grid items-start gap-2 text-sm @lg:grid-cols-2">
+        {resources.map(group => (
+          <details key={group.title} className="group rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-4 py-2 font-semibold text-[var(--cream)] hover:underline [&::-webkit-details-marker]:hidden">
+              {group.title}
+              <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" className="size-4 shrink-0 text-[var(--accent-hover)] group-open:rotate-180"><path d="m5 8 5 5 5-5" /></svg>
+            </summary>
+            <div className="mx-4 grid border-t border-[var(--border-subtle)] pb-2">
+              {group.links.map(([href, label]) => (
+                <Link key={href} href={href} prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline-offset-4 hover:underline">{label} →</Link>
+              ))}
+            </div>
+          </details>
+        ))}
       </div>
     </nav>
   );
 }
+
+const resources = [
+  {
+    title: "Bible study and practice",
+    links: [
+      ["/learn/path", "My learning path"],
+      ["/explore", "Scripture explorer"],
+      ["/learn/memorise", "Memorise Scripture"],
+      ["/study-tools", "Bible study tools"],
+      ["/courses", "Deeper Bible courses"],
+      ["/family", "Family Bible time"],
+    ],
+  },
+  {
+    title: "Groups and church leaders",
+    links: [
+      ["/discipleship", "Bible study in six languages"],
+      ["/mentorship", "Christian mentorship"],
+      ["/churches", "Church partnerships"],
+      ["/churches/leaders", "Church leader resources"],
+      ["/churches/leadership", "Church leadership development"],
+    ],
+  },
+] as const;

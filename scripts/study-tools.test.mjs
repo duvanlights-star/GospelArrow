@@ -7,13 +7,31 @@ const data = await readFile(new URL("../lib/learn/web-readings.json", import.met
 const source = JSON.parse(data);
 const pairsModule = await moduleUrl("../lib/study/pairs.ts");
 const { pairs, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
-const { books, library, concordance, compareSelection, matchPattern, searchVerses, studySheet } =
+const { studySheet } = await loadModule("../lib/study/sheet.ts");
+const { books, library, concordance, compareSelection, matchPattern, searchVerses, studyStart } =
   await loadModule("../lib/study/readings.ts", {
     "./pairs": pairsModule,
     "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + data).toString("base64"),
   });
 const search = (term, book = "", whole = true) => searchVerses(matchPattern(term, whole), book);
 const { courses } = await loadModule("../lib/courses/curriculum.ts");
+
+test("the initial comparison ships only two passages, book names and the reference catalogue", () => {
+  for (const pair of pairs) {
+    const query = { left: passageKey(pair.left), right: passageKey(pair.right) };
+    const initial = studyStart(query);
+    assert.deepEqual(initial, {
+      ...compareSelection(query), books, count: concordance.length,
+      references: library.map(row => row.reference),
+    });
+    assert.equal(initial.left.reference, pair.left);
+    assert.equal(initial.right.reference, pair.right);
+    assert.ok(JSON.stringify(initial).length < data.length / 8);
+  }
+  const invalid = studyStart({ left: ["private-example"], right: "unknown" });
+  assert.ok(invalid.invalid);
+  assert.ok(!JSON.stringify(invalid).includes("private-example"));
+});
 
 test("the concordance keeps exact WEB text once per verse, even across chapters or overlapping passages", () => {
   assert.equal(library.length, Object.keys(source).length);

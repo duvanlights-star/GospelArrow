@@ -11,6 +11,9 @@ export const needs = [
   { id: "company", label: "Company at church" },
   { id: "practical", label: "A practical task" },
   { id: "prayer", label: "Prayer" },
+  { id: "meal", label: "A meal" },
+  { id: "errands", label: "An errand" },
+  { id: "listening", label: "Someone to listen" },
 ] as const;
 
 type Role = (typeof roles)[number]["id"];
@@ -18,6 +21,126 @@ type Need = (typeof needs)[number]["id"];
 export type SupportQuery = { role?: string | string[]; need?: string | string[] };
 
 const guides = {
+  meal: {
+    passage: "Isaiah 58:6–10", verse: "7",
+    reflection: "Isaiah speaks about sharing bread in a call to justice. Begin by asking what would actually be welcome at someone’s table.",
+    plan: {
+      task: "A meal on an agreed day",
+      before: "Ask whether a meal would help. Agree portions, food preferences, any restrictions and a handover through a trusted church contact. Keep those details private.",
+      action: "Confirm the arrangement before preparing anything. Include an ingredient list and stick to the agreed handover. Never arrive unannounced.",
+      review: "Was the meal useful? Let the person choose whether to pause, change the arrangement or ask again.",
+    },
+    seek: {
+      title: "Ask for a meal this week",
+      steps: [
+        "Choose a meal or a few groceries that would make the day easier. It’s fine to start with just one request.",
+        "Speak to someone you trust at church. Agree food preferences and a private way to collect the meal.",
+        "If the offer doesn’t suit you, say so. You don’t owe an explanation or a meal in return.",
+      ],
+      message: "Could someone at church help with one evening meal this week? I’d like to agree the details privately. It’s fine if that isn’t possible.",
+      link: "/community/studies?group=mark&session=2", label: "Read about a shared table",
+    },
+    help: {
+      title: "Offer a meal without an obligation",
+      steps: [
+        "Offer one meal you can comfortably provide. Leave room for a different suggestion or a no.",
+        "Ask what food would be welcome and when. If you cannot meet the request, say so before making a plan.",
+        "Use the agreed handover. Let the person decide whether to talk or simply take the meal.",
+      ],
+      message: "Would an evening meal help this week? I can bring one to the church for collection. Please feel free to say no or suggest something else.",
+      link: "/community/outreach?action=make-room", label: "Consider hospitality",
+    },
+    organise: {
+      title: "Coordinate meals through one contact",
+      steps: [
+        "Ask the person to choose one contact and decide what may be shared with each cook.",
+        "Agree the number of meals and a finish date. Give one cook each turn so deliveries don’t overlap.",
+        "Ask before changing volunteers. Keep names, addresses and dietary details off the shared plan.",
+      ],
+      message: "Would you be able to prepare one agreed meal for collection at church? We’ll confirm preferences privately before you start. It’s OK to decline.",
+      link: "/churches/leadership?module=serve", label: "Practise servant leadership",
+    },
+  },
+  errands: {
+    passage: "Galatians 6:9–10", verse: "10",
+    reflection: "Paul asks the churches in Galatia to notice opportunities to do good. A small, clearly agreed errand can make a demanding week easier.",
+    plan: {
+      task: "One agreed errand",
+      before: "Agree one item, an accessible collection point and a time. Choose a task without handling anyone else’s money, passwords or identity documents.",
+      action: "Confirm the item is ready before setting out. Tell the contact if anything changes and agree the handover privately.",
+      review: "Has this finished the task? Leave any new request for a separate conversation.",
+    },
+    seek: {
+      title: "Ask for help collecting something",
+      steps: [
+        "Identify one item a trusted adult could pick up, such as a study booklet from church.",
+        "Ask the church team to set it aside. Choose a handover point that works for you both.",
+        "Wait for confirmation. If the time changes, agree a new one privately.",
+      ],
+      message: "Could you collect a study booklet for me at the next gathering? We can agree a handover privately. No problem if you can’t.",
+      link: "/community/studies?group=letters&session=2", label: "Study how we need one another",
+    },
+    help: {
+      title: "Offer one manageable errand",
+      steps: [
+        "Choose an errand that fits a trip you already plan to make.",
+        "Offer to collect a specific item. Ask permission before acting or involving anyone else.",
+        "Confirm that the item reached the person. A single errand can be enough.",
+      ],
+      message: "I’ll be at church this week. Would it help if I collected the booklet for you? I’ll wait for your reply before asking for it.",
+      link: "/community/outreach?action=lend-a-hand", label: "Plan a practical favour",
+    },
+    organise: {
+      title: "Arrange a collection and handover",
+      steps: [
+        "Agree which items your team can collect. Start with ordinary materials provided by the church.",
+        "Confirm one volunteer and a meeting point through your normal church arrangements.",
+        "If a volunteer is unavailable, pause until the person agrees to a different arrangement.",
+      ],
+      message: "Could you take one turn collecting church materials for an agreed handover? I’ll confirm the details with you privately if you’re available.",
+      link: "/churches/leadership?module=equip", label: "Prepare a volunteer",
+    },
+  },
+  listening: {
+    passage: "James 1:19–25", verse: "19",
+    reflection: "James connects listening with how we speak and act. A conversation can begin by giving the other person room to choose what to share.",
+    plan: {
+      task: "An agreed time to listen",
+      before: "Ask whether a call, a short conversation after church or quiet company would be welcome. Agree a time limit and who will be present.",
+      action: "Listen without pressing for details. Ask before offering advice or prayer. Keep notes and personal stories out of the rota.",
+      review: "Would another conversation help? Wait for an invitation before arranging another time.",
+    },
+    seek: {
+      title: "Ask someone to listen",
+      steps: [
+        "Think about what would help most, perhaps quiet company or a few minutes to talk.",
+        "Ask a trusted adult or pastoral team member for a short conversation. You can ask what they can keep private first.",
+        "Share only what you choose. You can end the conversation at any point.",
+      ],
+      message: "Could we have a few minutes to talk after church? I’d mainly appreciate someone listening. It’s fine if another time would be better.",
+      link: "/community/studies?group=mark&session=3", label: "Read how Jesus listens",
+    },
+    help: {
+      title: "Make time to hear someone",
+      steps: [
+        "Offer a short conversation in a setting you can both agree on. Wait for the person to accept.",
+        "Ask whether they would like company, listening or a practical idea. Respect a preference for quiet.",
+        "Ask how they would like to finish. Avoid promising secrecy or arranging another call without permission.",
+      ],
+      message: "I can make time to listen after church if you’d like. We could talk or just sit for a while. It’s completely your choice.",
+      link: "/community/outreach?action=listen", label: "Try a listening practice",
+    },
+    organise: {
+      title: "Plan a gentle check-in",
+      steps: [
+        "Ask the person who they would feel comfortable speaking with and whether they want a single conversation.",
+        "Confirm the time and boundaries with the agreed listener. Use your church’s usual care process.",
+        "Keep any conversation out of volunteer updates. Agree further contact only if the person wants it.",
+      ],
+      message: "Would you have time for a short conversation after the gathering if the person agrees? We’ll confirm the arrangement privately. You can decline.",
+      link: "/churches/leadership?module=listen", label: "Explore how leaders listen",
+    },
+  },
   company: {
     passage: "1 Peter 4:8–11",
     verse: "9",

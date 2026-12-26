@@ -14,10 +14,14 @@ function localDay(now: Date) {
 
 // Use the reader's calendar date, without adding fixed blocks of 24 hours
 // across a daylight-saving boundary.
-export function dueDate({ day, days }: Mark) {
+function addDays(day: string, days: number) {
   const date = new Date(day + "T00:00:00Z");
   date.setUTCDate(date.getUTCDate() + days);
   return date.toISOString().slice(0, 10);
+}
+
+export function dueDate({ day, days }: Mark) {
+  return addDays(day, days);
 }
 
 export function nextDelay(days: number, rating: Rating): Mark["days"] {
@@ -32,11 +36,14 @@ export function readMarks(raw: string | null, catalogue: Catalogue, today: strin
   let value: unknown;
   try { value = JSON.parse(raw); } catch { return result; }
   if (!value || typeof value !== "object" || Array.isArray(value)) return result;
+  // Travelling from UTC+14 to UTC-12 can move the local date back twice.
+  // Preserve the actual saved day across edits to other verses.
+  const latest = addDays(today, 2);
   for (const [id, row] of Object.entries(value)) {
     if (!catalogue.has(id) || !row || typeof row !== "object") continue;
     const { day, days } = row;
     if (!intervals.includes(days) || typeof day !== "string" ||
-      !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(day) || day > today) continue;
+      !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(day) || day > latest) continue;
     const date = new Date(day + "T00:00:00Z");
     if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === day) {
       result.set(id, { day, days });
@@ -48,6 +55,14 @@ export function readMarks(raw: string | null, catalogue: Catalogue, today: strin
 export function reviewQueue(marks: ReadonlyMap<string, Mark>) {
   return Array.from(marks, ([id, mark]) => ({ id, due: dueDate(mark) }))
     .sort((a, b) => a.due.localeCompare(b.due));
+}
+
+export function reviewSchedule(state: Snapshot | null, catalogue: Catalogue) {
+  const today = state?.today ?? "";
+  const marks = readMarks(state?.raw ?? null, catalogue, today);
+  const ordered = reviewQueue(marks);
+  const due = ordered.filter(item => item.due <= today);
+  return { today, marks, ordered, due };
 }
 
 // Hydrate one browser-only snapshot on subscription. Keep a temporary deck

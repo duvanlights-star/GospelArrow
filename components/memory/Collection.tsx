@@ -1,13 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import { passageKey } from "@/lib/study/pairs";
 import { findReferences } from "@/lib/memory/practice";
-import { createDeck, dueDate, nextDelay, readMarks, reviewQueue, type Action } from "@/lib/memory/reviews";
+import { dueDate, nextDelay, type Action } from "@/lib/memory/reviews";
+import { Day, practiceLink, useReviews } from "./Reviews";
 
-const deck = createDeck(() => window);
-const serverSnapshot = () => null;
 const pageSize = 8;
 const heading = "ga-display text-2xl text-[var(--cream)]";
 const quiet = "min-h-11 px-2 text-sm font-semibold text-[var(--teal)] hover:underline disabled:opacity-50";
@@ -15,15 +14,6 @@ const row = "flex min-h-11 items-center gap-2 rounded-lg border border-white/10 
 const ratings = [
   ["again", "More practice"], ["steady", "Getting there"], ["comfortable", "Comfortable"],
 ] as const;
-const formatter = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" });
-
-function practiceLink(verse: string) {
-  return { pathname: "/learn/memorise", query: { verse }, hash: "verse" };
-}
-
-function Day({ day }: { day: string }) {
-  return <time dateTime={day}>{formatter.format(new Date(day + "T00:00:00Z"))}</time>;
-}
 
 type Props = { id: string; references: string[]; starters: string[] };
 
@@ -69,17 +59,12 @@ function Finder({ id, references, starters }: Props) {
 
 export function Collection(props: Props) {
   const { id, references } = props;
-  const catalogue = useMemo(() => new Map(references.map(reference => [passageKey(reference), reference])), [references]);
-  const state = useSyncExternalStore(deck.subscribe, deck.snapshot, serverSnapshot);
+  const { state, catalogue, today, marks, ordered, due, change: update } = useReviews(references);
   const [changed, setChanged] = useState(false);
   const [limit, setLimit] = useState(5);
-  const today = state?.today ?? "";
-  const marks = readMarks(state?.raw ?? null, catalogue, today);
   const current = marks.get(id);
-  const ordered = reviewQueue(marks);
-  const due = ordered.filter(item => item.due <= today);
   const next = due.find(item => item.id !== id);
-  const change = (action: Action) => setChanged(!deck.change(catalogue, id, action, current));
+  const change = (action: Action) => setChanged(!update(catalogue, id, action, current));
 
   return (
     <aside aria-label="Verse collection" className="min-w-0 space-y-5">

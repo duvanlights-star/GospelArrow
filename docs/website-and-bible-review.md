@@ -141,3 +141,15 @@ Open [Memorise Scripture](https://gospel-arrow.vercel.app/learn/memorise) from a
 In [My learning path](https://gospel-arrow.vercel.app/learn/path), check a saved unread devotion, then mark it complete in a test library and return. The same completion should appear in Follow Jesus. Undo it there and check the path again. Previewing a focus must leave the library alone. Change time and company, check the six complete readings in the download and reset any test choices. Review each comparison in the context of both passages.
 
 The [church support](https://gospel-arrow.vercel.app/churches/support) guides help adults organise care privately. Try each role for companionship, practical help and prayer. A suggested message should make it easy to decline. Verify that copying never sends it, changing roles clears the previous plan and the rota uses anonymous roles. Keep all personal arrangements off public pages.
+
+## My Day with God and weekly reflections
+
+Compare [My Day with God](https://gospel-arrow.vercel.app/today) with the daily devotional for the same UTC date. In a test library, save one unfinished reading from your focus and mark a different reading complete. The recommendation should favour the saved reading and open it directly. Check that the practice link follows the current weekly guide. Verse reviews use the reader’s local calendar. Check a device date moving backwards across midnight as well as a new day.
+
+Preview the second Find hope reading with family for twenty minutes. Follow its memory link and return to the path. The preview should still be there until reset or reload. Compare the Luke 14:13–14 excerpt on Serve others with the devotional and check that verse practice still starts at verse 13.
+
+Review the new context notes before practicing sensitive verses. In a guided reading, try one wrong and one right answer, check the explanation against the numbered lines, then follow a translated lesson link. The study prompts and explanations are GospelArrow editorial material. The numbered Bible text is the World English Bible.
+
+For each of the twelve guides, open [Weekly reflections](https://gospel-arrow.vercel.app/learn/reflections). Compare the reading and closing prayer with the guide. Test a blank and a filled download with fictional text only. Confirm that cancelling a clear preserves the draft and leaving the page removes it. No response should appear on a profile, in a link or in server logs.
+
+For each support role, review the meal, errand and listening options as well as prayer, company and shared tasks. Confirm that personal arrangements remain outside GospelArrow and the rota contains no contact details.
