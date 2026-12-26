@@ -40,7 +40,7 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
 
   return <section aria-labelledby="questions" className="min-w-0">
     {filled && <DraftGuard clear={clear} download={download} error={error} />}
-    <h2 id="questions" className="ga-display text-3xl text-[var(--cream)]">A moment to reflect</h2>
+    <h2 id="questions" tabIndex={-1} className="ga-display scroll-mt-24 text-3xl text-[var(--cream)]">A moment to reflect</h2>
     <p id="notes-help" className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
       Think quietly or write below. Every question is optional. Your notes stay on this page and disappear when you leave or reload. Leave out names and private details.
     </p>

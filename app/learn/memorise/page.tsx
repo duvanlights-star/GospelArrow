@@ -67,7 +67,10 @@ export default async function Memorise({ searchParams }: Props) {
             {guidance && <aside aria-labelledby="reading-guide" className="mt-4 rounded-xl border-s-4 border-[#8a5e27] bg-white/50 px-4 pt-3 text-sm leading-6">
               <h3 id="reading-guide" className="font-bold text-[#754a1a]">Before you practise · GospelArrow guide</h3>
               <p className="mt-1">{guidance}</p>
-              <a className="inline-flex min-h-11 items-center font-bold text-[#25513b] underline underline-offset-4" href="#choose">Choose another verse</a>
+              <div className="flex flex-wrap gap-x-5 font-bold text-[#25513b] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
+                {id === "micah-6-7" && <Link prefetch={false} href="/learn/memorise?verse=micah-6-8&passage=micah-6-6-8#verse">Practise Micah 6:8 →</Link>}
+                <a href="#choose">Choose another verse</a>
+              </div>
             </aside>}
             <details className="mt-4 rounded-xl border border-[#2f4d38]/40 px-4">
               <summary className="min-h-12 cursor-pointer py-3 text-sm font-bold text-[#264731]">Read in context · {passage.reference}</summary>

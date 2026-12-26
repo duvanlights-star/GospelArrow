@@ -23,17 +23,43 @@ jobs:
           node --input-type=module <<'JS'
           const site = "https://gospel-arrow.vercel.app";
           const readings = new Map([
-            ["/", ["World English Bible"]],
-            ["/learn?section=daily", ["World English Bible"]],
+            ["/", ["Meet Jesus.", "Grow together.", 'href="/learn?lesson=gospel#lesson"', "Today in Scripture", 'href="/learn?section=daily"', "World English Bible"]],
+            ["/learn?section=daily", ["Daily devotional", "World English Bible", "Put it into practice", "A prayer", "Download this Bible study (TXT)"]],
             ["/today", ["My Day with God", "World English Bible"]],
             ["/learn/reflections", ["Weekly reflections"]],
             ["/learn/journey", ["My discipleship journey", "My reading focus"]],
             ["/learn/review", ["Spiritual growth review", "Download blank review"]],
             ["/learn/memorise?verse=mark-10-45", ["World English Bible", "Mark 10:45", "a ransom for many"]],
           ]);
+          // Check the file offered on this page, even across a UTC day change.
+          // Build requests only from a validated slug on the fixed public origin.
+          async function checkDownload(html, options) {
+            const slug = html.match(/<a\b[^>]*\shref="\/learn\/offline\?reading=([a-z0-9-]{1,80})"/)?.[1];
+            const title = html.match(/<h1\b[^>]*>([^<]+)<\/h1>/)?.[1];
+            const path = html.match(/href="(\/explore\?passage=[a-z0-9-]+&amp;verse=[a-z0-9-]+)"/)?.[1];
+            if (!slug || !title || !path) throw new Error("Missing study link");
+            const file = await fetch(site + "/learn/offline?reading=" + slug, options);
+            if (file.status !== 200 || !/^text\/plain;\s*charset=utf-8$/i.test(file.headers.get("content-type")) ||
+                file.headers.get("content-disposition") !== 'inline; filename="gospelarrow-' + slug + '.txt"') {
+              throw new Error("Invalid study download");
+            }
+            const text = (await file.text()).replaceAll("\r\n", "\n");
+            const reference = text.match(/^((?:[1-3] )?[a-z]+ \d+:(\d+)–(\d+)) · World English Bible$/im);
+            const decode = s => s.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&gt;", ">").replaceAll("&lt;", "<").replaceAll("&amp;", "&");
+            const verses = [...html.matchAll(/<sup\b[^>]*>(\d+)<\/sup>([^<]+)<\/p>/g)];
+            if (!reference || !html.includes(reference[1]) || !text.startsWith("GospelArrow · " + decode(title) + "\n") ||
+                !text.includes("\n" + site + decode(path) + "\n") || !text.includes("\nReturn to verse ") ||
+                !verses.length || verses.length !== Number(reference[3]) - Number(reference[2]) + 1 ||
+                !verses.every((line, i) => Number(line[1]) === Number(reference[2]) + i) ||
+                !text.includes("\n" + reference[0] + "\n" + verses.map(line => line[1] + "  " + decode(line[2])).join("\n") + "\n\n")) {
+              throw new Error("Incomplete or mismatched study");
+            }
+            console.log("/learn/offline", "OK");
+          }
           async function probe(path) {
             const started = Date.now();
-            const response = await fetch(site + path, { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000) });
+            const options = { redirect: "error", cache: "no-store", signal: AbortSignal.timeout(12000) };
+            const response = await fetch(site + path, options);
             if (!response.ok) throw new Error("Unhealthy response");
             if (path === "/api/health") {
               const body = await response.json();
@@ -43,6 +69,10 @@ jobs:
             } else {
               const html = (await response.text()).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
               if (!/<h1\b/.test(html) || !readings.get(path).every(text => html.includes(text))) throw new Error("Reading unavailable");
+              if (path === "/learn?section=daily") {
+                try { await checkDownload(html, options); }
+                catch (error) { console.log("/learn/offline", "Missing or incomplete daily TXT"); throw error; }
+              }
             }
             console.log(path, "OK", Date.now() - started, "ms");
           }

@@ -7,7 +7,9 @@ const data = await readFile(new URL("../lib/learn/web-readings.json", import.met
 const source = JSON.parse(data);
 const pairsModule = await moduleUrl("../lib/study/pairs.ts");
 const { pairs, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
-const { studySheet } = await loadModule("../lib/study/sheet.ts");
+const care = await moduleUrl("../lib/explore/care.ts");
+const { careNotes, careForVerse } = await import(care);
+const { studySheet } = await loadModule("../lib/study/sheet.ts", { "@/lib/explore/care": care });
 const { books, library, concordance, compareSelection, matchPattern, searchVerses, studyStart } =
   await loadModule("../lib/study/readings.ts", {
     "./pairs": pairsModule,
@@ -110,4 +112,16 @@ test("the study sheet includes the chosen verses in order and only explicitly en
   assert.ok(output.indexOf(verses[0].text) < output.indexOf(verses[1].text));
   assert.ok(!studySheet(verses, "  ").includes("My notes"));
   assert.ok(!output.includes("https://"));
+});
+
+test("study sheets retain each pastoral note once and distinguish it from Scripture", () => {
+  for (const [reference, note] of Object.entries(careNotes)) {
+    const { verses } = library.find(item => item.reference === reference);
+    for (const verse of verses) assert.equal(careForVerse(verse.reference), note);
+    const output = studySheet(verses, "");
+    assert.equal(output.split(note).length, 2);
+    assert.ok(output.includes("GospelArrow reading note\r\n" + note));
+    assert.ok(output.indexOf(note) < output.indexOf("World English Bible"));
+  }
+  for (const ref of ["2 Peter 4:8", "Acts 2:42", "1 Samuel 12:1", "Genesis 22:19"]) assert.equal(careForVerse(ref), undefined);
 });

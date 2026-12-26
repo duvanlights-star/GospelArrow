@@ -10,8 +10,11 @@ export function PassagePicker({ options, current }: { options: typeof catalogue;
   const books = [...new Set(options.map(item => item.book))];
   const guided = options.filter(item => item.theme);
   const daily = guided.filter(item => item.day).sort((a, b) => a.day! - b.day!);
+  const companions = guided.filter(item => item.companion);
+  const support = guided.filter(item => item.support);
   const themes = [...new Set(guided.filter(item => item.course).map(item => item.theme))];
   const choices = !filter ? options : filter === "guided" ? guided : filter === "daily" ? daily
+    : filter === "companions" ? companions : filter === "support" ? support
     : options.filter(item => item.theme === filter || item.book === filter);
   const selected = choices.some(item => item.key === value) ? value : choices[0].key;
   const field = "ga-control mt-1.5 min-h-12 w-full min-w-0 px-3 py-2 text-base font-normal text-[var(--text-primary)]";
@@ -24,6 +27,8 @@ export function PassagePicker({ options, current }: { options: typeof catalogue;
         <optgroup label="Guided readings">
           <option value="guided">All {guided.length} guided readings</option>
           <option value="daily">All {daily.length} daily readings</option>
+          <option value="companions">Learning path companions ({companions.length})</option>
+          <option value="support">Church support ({support.length})</option>
         </optgroup>
         <optgroup label="Course themes">
           {themes.map(theme => <option key={theme}>{theme}</option>)}

@@ -1,8 +1,10 @@
 import { courseIds, courses } from "@/lib/courses/curriculum";
 import { lessonPath } from "@/lib/courses/paths";
 import { devotions } from "@/lib/learn/devotions";
+import { paths } from "@/lib/learning/paths";
 import { comparisonPath, pairs, passageKey } from "@/lib/study/pairs";
 import { library } from "@/lib/study/readings";
+import { needs, supportGuide } from "@/lib/support/guides";
 import { discoveries } from "./discoveries";
 
 // Keep the full Bible text and the curriculum on the server. The picker only
@@ -15,15 +17,23 @@ const lessons = new Map(courseIds.flatMap(id => courses[id].lessons.map((lesson,
 
 const byKey = new Map(library.map(reading => [passageKey(reading.reference), reading]));
 const days = new Map(devotions.map((item, index) => [item.passage, index + 1]));
+const companions = new Set(paths.flatMap(path => path.sessions.map(session => session.companion)));
+const supportReadings = new Set<string>(needs.map(({ id }) => supportGuide({ need: id }).scripture.passage));
 
 function readingTheme(reference: string) {
   if (!Object.hasOwn(discoveries, reference)) return undefined;
-  return lessons.get(reference)?.theme ?? (days.has(reference) ? "Daily reading" : undefined);
+  const lesson = lessons.get(reference);
+  if (lesson) return lesson.theme;
+  if (days.has(reference)) return "Daily reading";
+  if (supportReadings.has(reference)) return "Church support";
+  if (companions.has(reference)) return "Learning path companion";
+  return "Guided reading";
 }
 
 export const catalogue = library.map(({ reference, book }) => ({
   key: passageKey(reference), reference, book, theme: readingTheme(reference), day: days.get(reference),
   course: lessons.get(reference)?.course,
+  companion: companions.has(reference), support: supportReadings.has(reference),
 }));
 
 export function exploreSelection(value?: string | string[], verse?: string | string[]) {

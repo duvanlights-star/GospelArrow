@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { loadModule } from "./load-module.mjs";
 
-const { recommend } = await loadModule("../lib/learning/dashboard.ts");
+const { recommend, planChoices, savedOutsidePaths } = await loadModule("../lib/learning/dashboard.ts");
+const { devotions, readingPlans } = await loadModule("../lib/learn/devotions.ts");
 const { createPreview } = await loadModule("../lib/learning/preview.ts");
 const tracks = ["explore", "prayer", "hope", "service"].map(id => ({
   id, sessions: Array.from({ length: 6 }, (_, index) => ({ id: id + index })),
@@ -53,6 +54,35 @@ test("a session preview survives tool visits and pending changes without writing
   preview.update({ focus: "service", reading: undefined });
   assert.equal(preview.read().reading, undefined);
   assert.equal(preview.read().prefs.minutes, 20);
+  preview.clearReading();
+  assert.deepEqual(preview.read(), { prefs: { minutes: 20, setting: "family" } });
   preview.reset();
+  preview.update({ focus: "prayer" });
+  preview.clearReading();
   assert.equal(preview.read(), null);
+});
+
+test("all devotional links preserve the plan and day without assigning an origin to a shared mark", () => {
+  const plans = readingPlans.map(({ title, slug, days }) => ({ title, slug, ids: days.map(item => "devotion:" + item.slug) }));
+  for (const [index, reading] of devotions.entries()) {
+    const choices = planChoices("devotion:" + reading.slug, plans);
+    assert.deepEqual(choices.map(choice => choice.title), index < 7 ? ["Meet Jesus", "Follow Jesus"] : ["Follow Jesus"]);
+    for (const choice of choices) {
+      const { searchParams } = new URL(choice.href, "https://example.test");
+      assert.equal(searchParams.get("section"), "plans");
+      const plan = readingPlans.find(item => item.slug === searchParams.get("plan"));
+      assert.equal(plan.days[Number(searchParams.get("day")) - 1], reading);
+      assert.equal(choice.day, index + 1);
+    }
+  }
+  assert.deepEqual(planChoices("lesson:gospel", plans), []);
+});
+
+test("outside-path suggestions skip unknown entries and respect both undo and removal from saved", () => {
+  const outside = [{ id: "devotion:one" }, { id: "devotion:two" }];
+  const state = { saved: ["lesson:gospel", "devotion:old", "devotion:two", "devotion:one"], completed: ["devotion:two"] };
+  assert.equal(savedOutsidePaths(outside, state), outside[0]);
+  assert.equal(savedOutsidePaths(outside, { ...state, completed: [] }), outside[1]);
+  assert.equal(savedOutsidePaths(outside, { ...state, saved: ["devotion:two"] }), undefined);
+  assert.equal(savedOutsidePaths(outside, { ...state, saved: [] }), undefined);
 });

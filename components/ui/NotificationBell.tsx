@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import type { Route } from "next";
 import { createClient } from "@/lib/supabase/client";
+import { draftDialogOpen } from "@/lib/use-dialog-focus";
 import { BellIcon } from "@/components/ui/Icons";
 import { Spinner } from "@/components/ui/Spinner";
 
@@ -42,6 +43,7 @@ export function NotificationBell({ userId }: { userId: string }) {
     if (!open) return;
     panelRef.current?.focus({ preventScroll: true });
     function dismissOutside(event: PointerEvent | FocusEvent) {
+      if (draftDialogOpen()) return;
       if (event.target instanceof Node && !wrapperRef.current?.contains(event.target)) setOpen(false);
     }
     document.addEventListener("pointerdown", dismissOutside);
@@ -235,7 +237,7 @@ export function NotificationBell({ userId }: { userId: string }) {
                   </>
                 );
                 return item.href ? (
-                  <button key={item.id} type="button" onClick={() => void openNotification(item)} className={`${className} hover:bg-white/10 focus-visible:-outline-offset-2`}>{content}</button>
+                  <button key={item.id} type="button" data-leaves-page onClick={() => void openNotification(item)} className={`${className} hover:bg-white/10 focus-visible:-outline-offset-2`}>{content}</button>
                 ) : <div key={item.id} className={className}>{content}</div>;
               })}
               {hasMore && (

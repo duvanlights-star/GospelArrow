@@ -1157,6 +1157,44 @@ test("phase14 Discover groups destinations by purpose and defaults to all groups
   }
 });
 
+test("phase16 journey pages connect all stages with the dashboard", async () => {
+  for (const route of ["/today", "/learn/journey"]) {
+    const page = await courseHtml(route);
+    assert.ok(page.includes("Guided journeys") && page.includes('href="/learn/journeys"'));
+    if (route === "/learn/journey") {
+      assert.equal(page.match(/name="journey-focus"/g)?.length, 4);
+      for (const item of journeys) assert.ok(page.includes(item.title));
+    }
+  }
+});
+
+test("phase16 all 57 studies offer six languages and the correct question", async () => {
+  const { studies } = await loadModule("../lib/explore/checks.ts");
+  const passages = Object.keys(studies);
+  assert.equal(passages.length, 57);
+  for (let i = 0; i < passages.length; i += 3) await Promise.all(passages.slice(i, i + 3).map(async passage => {
+    const page = await courseHtml("/explore?passage=" + scriptureKey(passage));
+    const study = studies[passage];
+    for (const value of ["Study questions", "All 57 guided readings", "Learning path companions (24)", "Church support (6)",
+      "English", "Español", "Português", "Français", "Kiswahili", "العربية", study.introduction, study.question, ...study.choices]) {
+      assert.ok(page.includes(value), passage + " " + value.slice(0, 40));
+    }
+  }));
+});
+
+test("phase16 sensitive passages include editorial context on comparisons, before practice and in daily TXT files", async () => {
+  const { careNotes } = await loadModule("../lib/explore/care.ts");
+  for (const [passage, note] of Object.entries(careNotes)) {
+    const key = scriptureKey(passage);
+    const comparison = await courseHtml("/study-tools?left=" + key + "&right=james-2-1-5");
+    assert.ok(comparison.includes(note), passage);
+    const example = passage === "Micah 6:6–8" ? "micah-6-7" : scriptureKey(passage.split("–")[0] + (passage.includes(":") ? "" : ":1"));
+    const page = await courseHtml("/learn/memorise?verse=" + example);
+    assert.ok(page.includes(note) && page.indexOf(note) < page.indexOf("Hide words"), example);
+    if (example === "micah-6-7") assert.ok(page.includes("Practise Micah 6:8"));
+  }
+});
+
 test("phase15 personalised journey and private growth review are reachable from public hubs", async () => {
   const xml = new XMLParser().parse(await publicContent("/sitemap.xml"));
   for (const route of ["/learn/journey", "/learn/review"]) {
@@ -1174,9 +1212,19 @@ test("phase15 personalised journey and private growth review are reachable from 
   assert.match(today, /<noscript>[\s\S]*href="\/learn\/offline"/);
 });
 
-test("phase15 week and month reviews have different readings, four optional prompts and a private copy", async () => {
-  for (const [period, passage] of [["week", "Luke 10:38–42"], ["month", "John 15:1–8"], ["month&period=week","Luke 10:38–42"]]) {
+test("phase16 rotating reviews match their weekly and monthly readings with four optional prompts and a private copy", async () => {
+  const { growthReview } = await loadModule("../lib/learning/review.ts", {
+  "@/lib/learn/weeks": await moduleUrl("../lib/learn/weeks.ts"),
+  "./review-themes": await moduleUrl("../lib/learning/review-themes.ts"),
+});
+  const { devotions } = await import(devotionsUrl);
+  for (const period of ["week", "month", "month&period=week", "month&theme=justice-in-small-decisions", "week&theme=bread-to-share","week&theme=private-example"]) {
+    const params = new URLSearchParams("period=" + period);
+    const { guide } = growthReview(params.getAll("period").length === 1 ? params.get("period") : undefined, new Date(), devotions, params.get("theme") ?? undefined);
+    const { passage } = guide;
     const html = await courseHtml("/learn/review?period=" + period + "&notes=private-example");
+    for (const question of guide.prompts) assert.ok(html.includes(question), question);
+    assert.ok(html.includes("Choose a recent theme"));
     assert.ok(!html.includes("private-example"));
     assert.equal(html.match(/<textarea\b/g)?.length, 4);
     for (const text of ["Download blank review (TXT)", "My next step", "Faith into action", passage, ...studyText[passage].map(line => line.text)]) assert.ok(html.includes(text), text);
@@ -1188,7 +1236,11 @@ test("phase15 week and month reviews have different readings, four optional prom
 test("phase15 all 30 devotionals have a complete guided study and offline reading with no personal data", async () => {
   const { devotions } = await loadModule("../lib/learn/devotions.ts");
   const { studies } = await loadModule("../lib/explore/checks.ts");
-  const { offlineReading } = await loadModule("../lib/learning/offline.ts");
+  const { offlineReading } = await loadModule("../lib/learning/offline.ts", {
+    "@/lib/seo": await moduleUrl("../lib/seo.ts"),
+    "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
+    "@/lib/explore/links": await moduleUrl("../lib/explore/links.ts", { "@/lib/study/pairs": await moduleUrl("../lib/study/pairs.ts") }),
+  });
   for (let i=0; i<devotions.length; i+=3) await Promise.all(devotions.slice(i,i+3).map(async item => {
     const study = studies[item.passage];
     const page = await courseHtml("/explore?passage=" + scriptureKey(item.passage));

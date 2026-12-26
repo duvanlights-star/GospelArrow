@@ -1,0 +1,171 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ts from "typescript";
+import { loadModule } from "./load-module.mjs";
+
+// Exercise the real projections and client controls using a replaceable
+// reading context. Account isolation and recovery run in return-provider.
+const require = createRequire(import.meta.url);
+const modules = {};
+async function compile(file) {
+  const source = await readFile(new URL("../" + file, import.meta.url), "utf8");
+  const { outputText } = ts.transpileModule(source, { compilerOptions: {
+    module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022,
+  } });
+  const exports = {};
+  new Function("exports", "require", outputText)(exports, name => modules[name] ?? require(name));
+  return exports;
+}
+
+for (const name of ["learn/devotions", "learn/guidance", "learn/journeys", "learn/library", "learn/practice-progress",
+  "learn/return", "learn/weeks", "study/pairs", "explore/care", "learning/dashboard", "learning/milestones", "learning/preview"]) {
+  modules["@/lib/" + name] = await loadModule("../lib/" + name + ".ts");
+}
+const { journeys, journeyPath } = modules["@/lib/learn/journeys"];
+modules["@/lib/learn/achievement-catalogue"] = { achievementCatalogue: { journeys: journeys.map(journeyPath) } };
+modules["@/lib/learn/week-links"] = await compile("lib/learn/week-links.ts");
+modules["@/lib/learn/web-readings.json"] = JSON.parse(await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8"));
+modules["@/lib/learn/readings"] = await compile("lib/learn/readings.ts");
+modules["./paths"] = await compile("lib/learning/paths.ts");
+modules["./dashboard"] = modules["@/lib/learning/dashboard"];
+const { outsidePaths, tracks, readingList, guidedJourneys } = await compile("lib/learning/overview.ts");
+const { emptyLibrary, updateReading } = modules["@/lib/learn/library"];
+const { pathPreview } = modules["@/lib/learning/preview"];
+let reading;
+modules["@/components/learn/ReadingProvider"] = { useReading: () => reading };
+modules["@/components/memory/Reviews"] = {};
+for (const name of ["learn/ReadingControls", "learning/DailyPractice", "learning/PlanLinks"]) {
+  modules["@/components/" + name] = await compile("components/" + name + ".tsx");
+}
+const { Journey } = await compile("components/learning/Journey.tsx");
+const { GuidedJourneys } = await compile("components/learning/GuidedJourneys.tsx");
+const { SuggestedReading } = modules["@/components/learning/DailyPractice"];
+
+const render = (component, props) => renderToStaticMarkup(createElement(component, props)).replaceAll("&amp;", "&");
+const nodes = element => Array.isArray(element) ? element.flatMap(nodes)
+  : element?.props ? [element, ...nodes(element.props.children)] : [];
+const overview = { tracks, readings: readingList, outside: outsidePaths };
+const guides = { paths: guidedJourneys };
+const today = { ...guides, compact: true };
+const mark = (state, id) => updateReading(state, { kind: "completed", id, enabled: true });
+
+test("the three guided journeys and My Day resume each of the 32 combinations of five stages", () => {
+  for (const path of guidedJourneys) for (let mask = 0; mask < 32; mask++) {
+    const completed = path.ids.filter((_, n) => mask & (1 << n));
+    const next = path.ids.findIndex(id => !completed.includes(id)) + 1;
+    reading = { ready: true, state: { ...emptyLibrary, completed } };
+    const full = render(GuidedJourneys, guides);
+    const compact = render(GuidedJourneys, today);
+    const href = '/learn/journeys?journey=' + path.slug + '&stage=' + (next || 1);
+    assert.ok(full.includes(href));
+    assert.ok(full.includes(path.title + " · </span>" + completed.length + " of 5 stages complete"));
+    assert.equal((full.match(/Undo<span/g) ?? []).length, completed.length);
+    assert.ok(compact.includes('href="/learn/journeys"'));
+    assert.equal(compact.includes(href), Boolean(completed.length && next));
+    if (completed.length && next) assert.ok(compact.includes("Resume at stage " + next));
+  }
+});
+
+test("undo reopens the earliest gap, restores local focus, and My Day follows an unfinished journey", () => {
+  const [peace, thanks] = guidedJourneys;
+  const state = peace.ids.reduce(mark, mark(emptyLibrary, thanks.ids[0]));
+  reading = { ready: true, state, toggleCompleted(id) {
+    reading.state = updateReading(reading.state, { kind: "completed", id, enabled: false });
+  } };
+  assert.ok(render(GuidedJourneys, today).includes("journey=gratitude&stage=2"));
+  const buttons = () => nodes(GuidedJourneys(guides)).filter(node => node.type === "button");
+  let focused = false;
+  const event = { currentTarget: { closest: () => ({ querySelector: () => ({ focus() { focused = true; } }) }) } };
+  reading.busy = true;
+  buttons()[1].props.onClick(event);
+  assert.equal(reading.state, state);
+  reading.busy = false;
+  buttons()[1].props.onClick(event);
+  assert.equal(focused, true);
+  assert.equal(reading.state.completed.includes(peace.ids[1]), false);
+  assert.ok(render(GuidedJourneys, today).includes("journey=peace&stage=2"));
+  reading.ready = false;
+  for (const props of [today, guides]) assert.doesNotMatch(render(GuidedJourneys, props), /stages complete|Resume at|Undo/);
+});
+
+test("radio choices lead directly to the right path, preserving pace and preventing navigation during a write", () => {
+  const prefs = { minutes: 20, setting: "family" };
+  pathPreview.update({ prefs, focus: "prayer", reading: "devotion:old" });
+  reading = { ready: true, state: emptyLibrary, setFocus(value) {
+    reading.state = updateReading(reading.state, { kind: "focus", value });
+  } };
+  const radios = nodes(Journey(overview)).filter(node => node.type === "input");
+  assert.deepEqual(radios.map(node => node.props.value), tracks.map(track => track.id));
+  assert.ok(radios.every(node => node.props.type === "radio" && node.props.name === "journey-focus"));
+  radios[3].props.onChange();
+  assert.deepEqual(pathPreview.read(), { prefs });
+  const html = render(Journey, overview);
+  assert.match(html, /value="service" checked=""|checked="" value="service"/);
+  assert.match(html.slice(html.indexOf("</fieldset>")), /^[^<]*(?:(?!<button|<input|<a ).)*<a [^>]*href="\/learn\/path#path-name"/s);
+  const target = () => {
+    const suggestion = nodes(SuggestedReading(overview)).find(node => typeof node.type === "function");
+    return nodes(suggestion.type(suggestion.props)).find(node => node.props.href === "/learn/path#path-name");
+  };
+  let prevented = false;
+  reading.busy = true;
+  target().props.onNavigate({ preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.deepEqual(pathPreview.read(), { prefs });
+  reading.busy = false;
+  target().props.onNavigate({});
+  assert.deepEqual(pathPreview.read(), { prefs, focus: "service", reading: tracks[3].sessions[0].id });
+});
+
+test("all six saved readings beyond the paths remain available even after completing all 24 focus readings", () => {
+  assert.deepEqual(outsidePaths.map(item => item.day), [16, 17, 18, 19, 20, 24]);
+  const completed = tracks.flatMap(path => path.sessions.map(item => item.id));
+  for (const item of outsidePaths) {
+    reading = { ready: true, state: { ...emptyLibrary, completed, saved: [item.id] } };
+    const renderDay = () => render(SuggestedReading, { ...overview, compact: true });
+    assert.ok(renderDay().includes(item.plans[0].href));
+    assert.ok(renderDay().includes(item.title));
+    reading.ready = false;
+    assert.ok(!renderDay().includes(item.title));
+    reading.ready = true;
+    reading.state = mark(reading.state, item.id);
+    assert.ok(!renderDay().includes(item.title));
+  }
+});
+
+test("saved and completed devotional lists contain direct links to each matching plan and passage", () => {
+  const [first, second] = readingList;
+  reading = { ready: true, state: { ...emptyLibrary, completed: [second.id], saved: [first.id, second.id] } };
+  const html = render(Journey, overview);
+  assert.ok(html.includes("Saved for later · 1") && html.includes("Completed devotionals · 1"));
+  for (const item of [first, second]) {
+    for (const plan of item.plans) assert.ok(html.includes(plan.href));
+    assert.ok(html.includes("/explore?passage=" + modules["@/lib/study/pairs"].passageKey(item.passage) + "#understanding"));
+  }
+});
+
+test("My library keeps removal and undo alongside the same two choices for a shared devotional", async () => {
+  // Isolate the reading lists from the unrelated community and achievement panels.
+  const omit = () => null;
+  Object.assign(modules, {
+    "@/components/learn/WeekProgress": { NextActivity: omit, WeekLibrary: omit },
+    "@/components/posts/Bookmarks": { SavedPosts: omit },
+    "@/components/learn/Achievements": { AchievementSummary: omit, StudyLibrary: omit },
+    "@/components/community/OutreachLibrary": { OutreachLibrary: omit },
+    "@/components/learn/JourneyLibrary": { JourneyLibrary: omit },
+    "@/components/community/GroupPreferences": { SavedEvents: omit },
+    "@/components/learn/PracticeControls": { LibraryPractice: omit },
+    "@/components/learn/LearnUnavailable": { LearnUnavailable: omit },
+  });
+  const { ReadingLibrary } = await compile("components/learn/ReadingLibrary.tsx");
+  const { returnPaths } = modules["@/lib/learn/week-links"];
+  const item = readingList[0];
+  reading = { ready: true, scope: "guest", state: { ...emptyLibrary, saved: [item.id], completed: [item.id] } };
+  const html = render(ReadingLibrary, { returnPaths, items: [item], paths: [], edited: [] });
+  for (const plan of item.plans) assert.equal(html.split(plan.href).length - 1, 2);
+  assert.ok(html.includes(item.title + " from saved readings"));
+  assert.ok(html.includes("completion of " + item.title));
+});

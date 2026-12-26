@@ -46,6 +46,7 @@ function JourneyCatalogue({ invalid }: { invalid: boolean }) {
     <section>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4">
         <Link className={link} href="/learn">← Back to Learn</Link>
+        <Link className={link} href="/learn/journey">My discipleship journey</Link>
         <Link className={link} href="/learn?section=library">My library →</Link>
       </div>
       {invalid && <p role="status" className="mb-4 text-sm text-[var(--accent-hover)]">That journey or stage is unavailable. Choose a journey below.</p>}
@@ -103,6 +104,7 @@ function JourneyReader({ journey, stage }: { journey: Journey; stage: number }) 
           <h3 className={`${eyebrow} mt-6`}>A prayer</h3>
           <p className="ga-reading-copy mt-2 font-serif text-xl leading-8 text-[var(--cream)]">{current.prayer}</p>
           <JourneyStageActions path={path} stage={stage} closing={journey.closing} />
+          <Link className={link} href="/learn/journey#guided-journeys">My discipleship journey →</Link>
           <ReadingDiscussion id={`devotion:${devotion.slug}`} />
           <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2">
             <Link href={planHref(plan, day)} className={link}>Read the full devotional</Link>

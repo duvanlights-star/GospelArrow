@@ -19,6 +19,9 @@ export function createPreview() {
     },
     read: () => snapshot,
     update: (change: Preview) => publish({ ...snapshot, ...change }),
+    // Choosing a library focus supersedes a reading preview, not the pace
+    // or company a reader chose for this visit.
+    clearReading: () => publish(snapshot?.prefs ? { prefs: snapshot.prefs } : null),
     reset: () => publish(null),
   };
 }

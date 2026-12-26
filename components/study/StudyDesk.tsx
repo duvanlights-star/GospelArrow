@@ -5,6 +5,7 @@ import { CopyText } from "@/components/courses/CopyText";
 import { comparisonPath, pairs, passageKey } from "@/lib/study/pairs";
 import type { Reading, Result, Verse, studyStart, matchPattern } from "@/lib/study/readings";
 import { studySheet } from "@/lib/study/sheet";
+import { careForVerse, careNotes } from "@/lib/explore/care";
 import styles from "./study.module.css";
 
 const action = "inline-flex min-h-11 items-center justify-center rounded-xl border border-[var(--teal)]/40 bg-[var(--teal-glow)] px-4 py-2 text-sm font-bold text-[var(--teal)] hover:border-current";
@@ -17,6 +18,12 @@ type Selection = [Reading, Reading];
 type StudyIndex = typeof import("@/lib/study/readings");
 type Initial = ReturnType<typeof studyStart>;
 type StudyRequest = "search" | [string, string];
+
+function ReadingNote({ text }: { text?: string }) {
+  return text ? <aside className={hint + " my-3 border-s-2 border-[var(--accent)] ps-3"}>
+    <strong className="text-[var(--cream)]">GospelArrow reading note</strong> · {text}
+  </aside> : null;
+}
 
 function explorePath(reading: Reading, verse?: Verse) {
   const path = "/explore?passage=" + passageKey(reading.reference);
@@ -66,6 +73,7 @@ function Search({ initial, index, loading, failed, retry, query, pattern, setQue
     {hits.length > 0 && <ol className="divide-y divide-[var(--border-subtle)]">
       {hits.slice(0, limit).map(item => <li className="py-4" key={item.verse.reference}>
         <strong className="text-[var(--accent-hover)]">{item.verse.reference}</strong>
+        <ReadingNote text={careForVerse(item.verse.reference)} />
         <p className="my-2 font-serif text-lg leading-8"><Highlight pattern={pattern?.text ?? null} text={item.verse.text} /></p>
         <div className="flex flex-wrap gap-2">
           {([0, 1] as const).map(side => <button key={side} className={action} onClick={() => show(item, side)}>
@@ -87,6 +95,7 @@ function Sheet({ saved, toggle }: { saved: Verse[]; toggle: (verse: Verse) => vo
   return <section id="sheet" className={styles.panel + " mt-6 scroll-mt-24"}>
     <h2 className={heading}>My study sheet</h2>
     <p className={hint + " mt-2"}>Verses and notes stay on this page. Download a copy before leaving or reloading. Anyone with the file can read it.</p>
+    {[...new Set(saved.map(verse => careForVerse(verse.reference)))].map(text => text && <ReadingNote key={text} text={text} />)}
     <ul className="my-4 divide-y divide-[var(--border-subtle)]">
       {saved.map(verse => <li key={verse.reference} className="py-3">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -217,6 +226,7 @@ export function StudyDesk({ initial, origin }: { initial: Initial; origin: strin
               </select>
             </label>
             <h3 className="mt-5 font-semibold text-[var(--accent-hover)]">{reading.reference}</h3>
+            <ReadingNote text={careNotes[reading.reference]} />
             <a className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline" href={explorePath(reading, targetVerse)} target="_blank" rel="noopener noreferrer">
               Explore {targetVerse?.reference ?? "this passage"}<span className="sr-only"> {reading.reference} in a new tab</span> ↗
             </a>

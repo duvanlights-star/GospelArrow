@@ -1,8 +1,8 @@
 import type { ReadingState } from "@/lib/learn/library";
-import type { Track } from "./dashboard";
+import type { PlanReading, Track } from "./dashboard";
 
 // Only use marks a reader chose to make. They have no timestamps or scores.
-export function journeyOverview(tracks: Track[], readings: Track["sessions"], state: ReadingState) {
+export function journeyOverview(tracks: Track[], readings: PlanReading[], state: ReadingState) {
   const index = new Map(readings.map(reading => [reading.id, reading]));
   const resolve = (ids: string[]) => Array.from(new Set(ids)).flatMap(id => index.get(id) ?? []);
   const finished = resolve(state.completed);

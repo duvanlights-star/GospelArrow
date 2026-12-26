@@ -1,42 +1,33 @@
 import type { ReflectionGuide } from "./reflections";
 import type { Devotion } from "@/lib/learn/devotions";
+import { weekSelection, weeks } from "@/lib/learn/weeks";
+import { monthlyThemes, weeklyPrompts } from "./review-themes";
 
-const weekly = {
-  slug: "the-busy-house",
-  title: "When the week feels full",
-  prompts: [
-    "Mary makes time to listen. Which words of Jesus would you like to sit with again?",
-    "What did you bring to God this week, even if it was only a sigh?",
-    "Where did you offer or receive help? What would you like to thank someone for?",
-    "What could you set aside for a few minutes this week to listen to Jesus?",
-  ],
-};
-
-const monthly = {
-  slug: "close-to-the-vine",
-  title: "What helped you stay close?",
-  prompts: [
-    "Which part of a Bible reading has stayed with you this month? How has it shaped a choice?",
-    "Jesus speaks of His words remaining in us. What has changed in the way you pray, or what still feels hard?",
-    "Where have you noticed patience, kindness or courage growing in a relationship?",
-    "Which small practice would you like to carry into the coming month? What help might you welcome?",
-  ],
-};
-
-// A calendar label for the reader, never an inference about when they read.
-export function growthReview(value: string | string[] | undefined, now: Date, readings: Devotion[]) {
+// Only public theme identifiers are accepted. A calendar label describes the
+// review period, never an inference about what a reader did on a given date.
+export function growthReview(value: string | string[] | undefined, now: Date, readings: Devotion[], theme?: string | string[]) {
   const month = value === "month";
-  const start = new Date(now);
-  if (!month) start.setUTCDate(start.getUTCDate() - (start.getUTCDay() + 6) % 7);
+  const invalid = value !== undefined && value !== "week" && !month;
+  const period = month ? "month" : "week";
+  const active = weekSelection(undefined, now);
+  const items = month ? monthlyThemes.map(({ slug, prompts }) => ({
+    slug, prompts, devotion: slug, title: readings.find(entry => entry.slug === slug)!.title,
+  })) : weeks.map(({ slug, title, devotion }) => ({ slug, title, devotion, prompts: weeklyPrompts[slug] }));
+  const index = month ? now.getUTCMonth() : weeks.indexOf(active.week);
+  const current = items[index];
+  const chosen = invalid ? undefined : items.find(item => item.slug === theme);
+  const topic = chosen ?? current;
+  const reading = readings.find(item => item.slug === topic.devotion);
+  if (!reading || !topic.prompts) throw new Error("Missing review passage or prompts");
   const label = (month ? "" : "Week of ") + new Intl.DateTimeFormat("en-GB", {
     timeZone: "UTC", day: month ? undefined : "numeric", month: "long", year: "numeric",
-  }).format(start);
-  const topic = month ? monthly : weekly;
-  const reading = readings.find(item => item.slug === topic.slug);
-  if (!reading) throw new Error("Missing review passage");
+  }).format(month ? now : new Date(active.start));
   const guide = {
     title: topic.title, slug: topic.slug, passage: reading.passage, prayer: reading.prayer,
-    prompts: topic.prompts, review: { label, period: month ? "month" : "week" },
+    prompts: topic.prompts, review: { label, period },
   } satisfies ReflectionGuide;
-  return { guide, reading, invalid: value !== undefined && value !== "week" && !month };
+  const themes = [0, 1, 2].map(offset => items[(index - offset + items.length) % items.length]);
+  if (!themes.includes(topic)) themes.push(topic);
+  return { guide, reading, invalid, invalidTheme: !invalid && theme !== undefined && !chosen,
+    themes: themes.map(({ slug, title }) => ({ slug, title })) };
 }

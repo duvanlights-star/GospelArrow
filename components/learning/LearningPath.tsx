@@ -124,7 +124,7 @@ function Sessions({ path, prefs, picked }: { path: Path; prefs: Preferences; pic
 
   return <section className="mt-6" aria-labelledby="path-name">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <h2 id="path-name" className="ga-display text-3xl text-[var(--cream)]">{path.label}</h2>
+      <h2 id="path-name" tabIndex={-1} className="ga-display scroll-mt-32 text-3xl text-[var(--cream)]">{path.label}</h2>
       <p role="status" className="text-sm font-bold text-[var(--teal)]">
         {ready && (next ? done + " of " + path.sessions.length + " complete" : "Path complete! Revisit a reading or choose another focus.")}
       </p>
@@ -138,6 +138,7 @@ function Sessions({ path, prefs, picked }: { path: Path; prefs: Preferences; pic
           <footer className="mt-2 text-sm text-[var(--text-secondary)]">{current.reference} · World English Bible</footer>
         </blockquote>
         <p>{guide.read}</p>
+        {current.note && <aside className="my-3 border-s-2 border-[var(--accent)] ps-3 text-sm leading-6"><strong>GospelArrow reading note</strong> · {current.note}</aside>}
         <details key={current.id} className="my-2 rounded-xl border border-white/15 px-4">
           <summary className="min-h-12 cursor-pointer py-3 font-semibold text-[var(--cream)]">Read {current.passage} in full</summary>
           <div className="space-y-3 pb-4 font-serif text-lg leading-8 text-[var(--cream)]">
@@ -154,7 +155,10 @@ function Sessions({ path, prefs, picked }: { path: Path; prefs: Preferences; pic
         </div>}
         {prefs.minutes === 20 && <div className="mt-4">
           <p>{current.compare}</p>
-          <Link prefetch={false} className={link} href={comparisonPath(current.passage, current.companion)}>Compare with {current.companion}</Link>
+          <div className="flex flex-wrap gap-x-5">
+            <Link prefetch={false} className={link} href={comparisonPath(current.passage, current.companion)}>Compare with {current.companion}</Link>
+            <Link prefetch={false} className={link} href={`/explore?passage=${passageKey(current.companion)}`}>Study {current.companion} →</Link>
+          </div>
         </div>}
         <div className="mt-4 border-t border-white/15 pt-4">
           <h4 className="font-bold text-[var(--accent-hover)]">Put it into practice</h4>

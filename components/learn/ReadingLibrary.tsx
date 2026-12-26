@@ -17,6 +17,9 @@ import { ReadingProgress, ReadingStatus } from "@/components/learn/ReadingContro
 import { useReading } from "@/components/learn/ReadingProvider";
 import { readingFocuses } from "@/lib/learn/guidance";
 import { recommendations, type ReadingItem } from "@/lib/learn/library";
+import { PlanLinks } from "@/components/learning/PlanLinks";
+import { planChoices } from "@/lib/learning/dashboard";
+import { pathPreview } from "@/lib/learning/preview";
 
 type ReadingPath = { title: string; ids: string[]; unit: "day" | "chapter"; plan?: string };
 type LibraryProps = { returnPaths: ReturnPaths; catalogueData: AchievementCatalogue; items: ReadingItem[]; paths: ReadingPath[]; edited: string[]; lessonsUnavailable: boolean; challenges: PracticePath[]; quizzes: { title: string; slug: string }[] };
@@ -47,8 +50,9 @@ function PathRow({ path, catalogue }: { path: ReadingPath; catalogue: Map<string
   );
 }
 
-function ReadingList({ ids, catalogue, kind, lessonsUnavailable }: {
+function ReadingList({ ids, catalogue, kind, lessonsUnavailable, plans }: {
   ids: string[]; catalogue: Map<string, ReadingItem>; kind: "saved" | "completed" | "suggested"; lessonsUnavailable?: boolean;
+  plans: PracticePath[];
 }) {
   const { busy, toggleSaved, toggleCompleted } = useReading();
   return (
@@ -59,9 +63,16 @@ function ReadingList({ ids, catalogue, kind, lessonsUnavailable }: {
           return <li key={id} className={`${note} py-3`}>Chapter temporarily unavailable</li>;
         }
         const title = item?.title ?? "Reading no longer available";
+        const choices = item ? planChoices(id, plans) : [];
         return (
           <li key={id} className="flex items-center justify-between gap-3 py-2">
-            {item ? (
+            {item && choices.length > 1 ? (
+              <div className="min-w-0 flex-1 py-1 [overflow-wrap:anywhere]">
+                <span className="block text-xs leading-5 text-[var(--teal)]">{item.passage}</span>
+                <span className="font-semibold">{title}</span>
+                <PlanLinks title={title} plans={choices} />
+              </div>
+            ) : item ? (
               <Link prefetch={false} href={item.href} className="group min-w-0 flex-1 py-1 [overflow-wrap:anywhere]">
                 <span className="block text-xs leading-5 text-[var(--teal)]">{item.passage}</span>
                 <span className="font-semibold group-hover:text-[var(--accent-hover)]">{title}</span>
@@ -156,7 +167,7 @@ export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edite
           </section>
           <section>
             <h2 className={heading}>Saved readings <span className="ml-1 font-sans text-sm font-medium text-[var(--teal)]">({saved.length})</span></h2>
-            {saved.length ? <ReadingList kind="saved" ids={saved} catalogue={catalogue} lessonsUnavailable={lessonsUnavailable} /> :
+            {saved.length ? <ReadingList kind="saved" ids={saved} catalogue={catalogue} plans={returnPaths.plans} lessonsUnavailable={lessonsUnavailable} /> :
               <p className={`${note} mt-2`}>Choose Save on a <Link className={link} href="/learn">Gospel lesson</Link> or <Link className={link} href="/learn?section=daily">daily devotional</Link> to keep it here.</p>}
           </section>
           <SavedPosts />
@@ -168,7 +179,7 @@ export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edite
           {completed.length > 0 && (
             <details className="border-t border-white/10 pt-2">
               <summary className="cursor-pointer py-3 font-semibold text-[var(--cream)]">Completed readings ({completed.length})</summary>
-              <ReadingList kind="completed" ids={completed} catalogue={catalogue} lessonsUnavailable={lessonsUnavailable} />
+              <ReadingList kind="completed" ids={completed} catalogue={catalogue} plans={returnPaths.plans} lessonsUnavailable={lessonsUnavailable} />
             </details>
           )}
         </div>
@@ -179,7 +190,11 @@ export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edite
               <div className="mt-4 grid gap-2 @min-[25rem]:grid-cols-2">
                 {readingFocuses.map(option => (
                   <label key={option.id} className="flex min-h-12 cursor-pointer items-center gap-2 rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold hover:border-[var(--accent)]/60 has-checked:border-[var(--accent)] has-checked:bg-[var(--accent-glow)] has-checked:text-[var(--cream)]">
-                    <input type="radio" name="focus" value={option.id} checked={focus === option.id} disabled={busy} onChange={() => setFocus(option.id)} className="size-4 shrink-0 accent-[var(--accent-hover)]" />
+                    <input type="radio" name="focus" value={option.id} checked={focus === option.id} aria-disabled={busy} onChange={() => {
+                      if (busy) return;
+                      pathPreview.clearReading();
+                      setFocus(option.id);
+                    }} className="size-4 shrink-0 accent-[var(--accent-hover)]" />
                     {option.label}
                   </label>
                 ))}
@@ -187,7 +202,7 @@ export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edite
             </fieldset>
             <p className={`${note} mt-4`} aria-live="polite">{selected.description}</p>
             <h2 className="mt-5 border-t border-white/15 pt-5 text-xs font-bold tracking-[0.13em] text-[var(--accent-hover)] uppercase">Suggested next</h2>
-            {suggested.length ? <ReadingList kind="suggested" ids={suggested.map(item => item.id)} catalogue={catalogue} /> :
+            {suggested.length ? <ReadingList kind="suggested" ids={suggested.map(item => item.id)} catalogue={catalogue} plans={returnPaths.plans} /> :
               <p className={`${note} mt-3`}>{lessonsUnavailable ? "No more devotions for this focus." : "You’re up to date for this focus."} Choose another or revisit your <Link href="/learn?section=plans" className={link}>reading plans</Link>.</p>}
           </div>
           <div>

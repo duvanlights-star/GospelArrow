@@ -10,6 +10,7 @@ const { readingPlans } = await import(devotions);
 const focus = await moduleUrl("../lib/learn/guidance.ts");
 const { readingFocuses } = await import(focus);
 const { paths } = await loadModule("../lib/learning/paths.ts", {
+  "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
   "@/lib/learn/guidance": focus,
   "@/lib/learn/devotions": devotions,
   "@/lib/learn/readings": await moduleUrl("../lib/learn/readings.ts", {

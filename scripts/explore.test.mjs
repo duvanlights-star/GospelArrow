@@ -5,16 +5,28 @@ import { loadModule, moduleUrl } from './load-module.mjs';
 
 const source = await readFile(new URL('../lib/learn/web-readings.json', import.meta.url), 'utf8');
 const web = JSON.parse(source);
+const webUrl = 'data:text/javascript;base64,' + Buffer.from('export default ' + source).toString('base64');
 const pairUrl = await moduleUrl('../lib/study/pairs.ts');
 const { passageKey, comparisonPath, pairs } = await import(pairUrl);
 const readingsUrl = await moduleUrl('../lib/study/readings.ts', {
-  './pairs': pairUrl,
-  '@/lib/learn/web-readings.json': 'data:text/javascript;base64,' + Buffer.from('export default ' + source).toString('base64'),
+  './pairs': pairUrl, '@/lib/learn/web-readings.json': webUrl,
 });
 const courseUrl = await moduleUrl('../lib/courses/curriculum.ts');
 const { courses, courseIds } = await import(courseUrl);
 const devotionsUrl = await moduleUrl('../lib/learn/devotions.ts');
 const { devotions } = await import(devotionsUrl);
+const careUrl = await moduleUrl('../lib/explore/care.ts');
+const learnUrl = await moduleUrl('../lib/learn/readings.ts', { '@/lib/learn/web-readings.json': webUrl });
+const pathsUrl = await moduleUrl('../lib/learning/paths.ts', {
+  '@/lib/learn/devotions': devotionsUrl, '@/lib/explore/care': careUrl,
+  '@/lib/learn/guidance': await moduleUrl('../lib/learn/guidance.ts'), '@/lib/learn/readings': learnUrl,
+});
+const { paths } = await import(pathsUrl);
+const supportUrl = await moduleUrl('../lib/support/guides.ts', {
+  '@/lib/learn/readings': learnUrl, '@/lib/study/pairs': pairUrl,
+});
+const { needs, supportGuide, supportPath } = await import(supportUrl);
+const { serviceFor } = await loadModule('../lib/learning/service.ts');
 const { weeks } = await loadModule('../lib/learn/weeks.ts');
 const discoveryUrl = await moduleUrl('../lib/explore/discoveries.ts');
 const { discoveries } = await import(discoveryUrl);
@@ -22,6 +34,7 @@ const { catalogue, exploreSelection } = await loadModule('../lib/explore/library
   '@/lib/study/readings': readingsUrl, '@/lib/study/pairs': pairUrl,
   '@/lib/courses/curriculum': courseUrl, '@/lib/courses/paths': await moduleUrl('../lib/courses/paths.ts'),
   './discoveries': discoveryUrl, '@/lib/learn/devotions': devotionsUrl,
+  '@/lib/learning/paths': pathsUrl, '@/lib/support/guides': supportUrl,
 });
 const { parts, traceWords, wordKey } = await loadModule('../lib/explore/words.ts');
 const { compareSelection } = await import(readingsUrl);
@@ -29,7 +42,6 @@ const { studies } = await loadModule('../lib/explore/checks.ts');
 const { checkPath, explorePath, memorisePath } = await loadModule('../lib/explore/links.ts', { '@/lib/study/pairs': pairUrl });
 const { translatedPath } = await loadModule('../lib/courses/language.ts');
 const { localeIds } = await loadModule('../lib/gospel/languages.ts');
-const careUrl = await moduleUrl('../lib/explore/care.ts');
 const { careNotes } = await import(careUrl);
 const { memorySelection } = await loadModule('../lib/memory/selection.ts', {
   '@/lib/study/readings': readingsUrl, '@/lib/study/pairs': pairUrl, '@/lib/explore/care': careUrl,
@@ -89,11 +101,11 @@ test('guided companions link back to a course and every reading can be the first
   }
 });
 
-test('all 30 daily readings, 12 weekly guides and 12 course lessons have exactly 38 distinct guided texts', () => {
+test('57 guided texts cover every course, daily reading, weekly guide, path companion and support guide', () => {
   const guided = catalogue.filter(item => item.theme);
   const daily = guided.filter(item => item.day).sort((a, b) => a.day - b.day);
   const lessons = guided.filter(item => item.course);
-  assert.equal(guided.length, 38);
+  assert.equal(guided.length, 57);
   assert.equal(daily.length, 30);
   assert.equal(lessons.length, 12);
   assert.equal(new Set(lessons.map(item => item.theme)).size, 3);
@@ -101,6 +113,23 @@ test('all 30 daily readings, 12 weekly guides and 12 course lessons have exactly
   assert.deepEqual(daily.map(item => item.day), devotions.map((_, index) => index + 1));
   assert.deepEqual(daily.map(item => item.reference), devotions.map(item => item.passage));
   assert.deepEqual(guided.map(item => item.reference).sort(), Object.keys(discoveries).sort());
+  const companionRefs = paths.flatMap(path => path.sessions.map(session => session.companion));
+  const supportRefs = needs.map(({ id }) => supportGuide({ need: id }).scripture.passage);
+  assert.equal(companionRefs.length, 24);
+  assert.equal(supportRefs.length, 6);
+  assert.deepEqual(guided.filter(item => item.companion).map(item => item.reference).sort(), companionRefs.sort());
+  assert.deepEqual(guided.filter(item => item.support).map(item => item.reference).sort(), supportRefs.sort());
+  assert.deepEqual(new Set(guided.map(item => item.reference)), new Set([
+    ...daily.map(item => item.reference), ...lessons.map(item => item.reference), ...companionRefs, ...supportRefs,
+  ]));
+  for (const { id } of needs) {
+    const { scripture } = supportGuide({ need: id });
+    const link = new URL(scripture.explore, 'https://example.test');
+    const selected = exploreSelection(link.searchParams.get('passage'), link.searchParams.get('verse'));
+    assert.equal(selected.invalid, false);
+    assert.ok(selected.sections && studies[selected.reading.reference]);
+    assert.equal(selected.reading.verses[selected.initialIndex].text, scripture.text);
+  }
   assert.equal(weeks.length, 12);
   for (const week of weeks) {
     const reading = devotions.find(item => item.slug === week.devotion);
@@ -109,15 +138,24 @@ test('all 30 daily readings, 12 weekly guides and 12 course lessons have exactly
   }
 });
 
-test('114 sections cover every guided verse once and course readings retain their exact lessons and comparisons', () => {
+test('169 sections cover every guided verse once and course readings retain their exact lessons and comparisons', () => {
   const seen = new Set();
-  const volumes = [...courseIds.map(id => [id, courses[id].lessons]), ['daily', devotions.filter(day =>
-    !courseIds.some(id => courses[id].lessons.some(item => item.passage === day.passage)))]];
+  const additional = catalogue.filter(item => item.theme && !item.day && !item.course);
+  assert.equal(additional.length, 19);
+  assert.equal(Object.values(discoveries).flat().length, 169);
+  const volumes = [
+    ...courseIds.map(id => [id, courses[id].lessons]),
+    ['daily', devotions.filter(day => !courseIds.some(id => courses[id].lessons.some(item => item.passage === day.passage)))],
+    ['additional', additional.map(item => ({ passage: item.reference, support: item.support }))],
+  ];
   for (const [id, volume] of volumes) {
     for (const [index, lesson] of volume.entries()) {
       const { reading, sections, lesson: link, comparison, theme } = exploreSelection(passageKey(lesson.passage));
       if (id === 'daily') {
         assert.equal(theme, 'Daily reading');
+        assert.equal(link, undefined);
+      } else if (id === 'additional') {
+        assert.equal(theme, lesson.support ? 'Church support' : 'Learning path companion');
         assert.equal(link, undefined);
       } else {
         assert.equal(link.href, '/courses/' + id + '/' + (index + 1));
@@ -126,7 +164,7 @@ test('114 sections cover every guided verse once and course readings retain thei
         assert.equal(comparison.href, comparisonPath(lesson.passage, right));
         assert.ok(web[right]?.length);
       }
-      assert.equal(sections.length, 3);
+      assert.equal(sections.length, Math.min(3, reading.verses.length));
       const covered = [];
       for (const section of sections) {
         assert.ok(section.last >= section.first);
@@ -146,6 +184,46 @@ test('114 sections cover every guided verse once and course readings retain thei
       assert.deepEqual(covered, reading.verses.map(v => Number(v.number)), lesson.passage);
     }
   }
+});
+
+test('all 30 acts of service connect to their own reading and open a matching choice of private guides', () => {
+  const cues = {
+    'John 1:35–42': 'two people', 'Mark 2:13–17': 'table', 'Mark 10:46–52': 'Bartimaeus',
+    'John 11:32–36': 'weeps', 'Luke 23:39–43': 'remembered', 'John 20:11–18': 'her name',
+    'John 21:15–19': 'breakfast', 'Psalm 23:1–6': 'shepherd', 'Psalm 13:1–6': 'how long',
+    'Matthew 6:5–8': 'closed door', 'Psalm 119:9–16': 'heart', 'Luke 10:38–42': 'Martha',
+    'Mark 1:35–39': 'quiet place', 'John 15:1–8': 'remaining', 'Ephesians 2:4–10': 'grace',
+    'Galatians 5:22–26': 'envy', 'James 1:19–25': 'listening', 'Proverbs 15:1–4': 'gentle answer',
+    'Luke 19:1–10': 'Zacchaeus', 'Romans 12:14–18': 'limits', 'Micah 6:6–8': 'justice and humility',
+    'Isaiah 58:6–10': 'bread', 'Luke 14:12–14': 'repay', 'James 2:1–5': 'visitors',
+    '1 Corinthians 12:14–22': 'body', '1 Peter 4:8–11': 'gift', 'Acts 9:36–42': 'Tabitha',
+    '2 Corinthians 1:3–7': 'comfort', 'Matthew 28:16–20': 'teach', 'Revelation 21:1–5': 'tears',
+  };
+  const titles = new Set();
+  const practices = new Set();
+  const used = new Set();
+  for (const reading of devotions) {
+    const step = serviceFor(reading.slug);
+    assert.ok(step.practice.includes(cues[reading.passage]), reading.passage);
+    assert.notEqual(step.practice, reading.action);
+    assert.ok(step.ask && step.offer && step.title && step.need);
+    titles.add(step.title);
+    practices.add(step.practice);
+    used.add(step.need);
+    for (const role of ['seek', 'help']) {
+      const link = new URL(supportPath(role, step.need), 'https://example.test');
+      assert.equal(link.pathname, '/churches/support');
+      assert.deepEqual(Object.fromEntries(link.searchParams), { role, need: step.need });
+      assert.equal(supportGuide(Object.fromEntries(link.searchParams)).invalid, false);
+    }
+  }
+  assert.equal(titles.size, 30);
+  assert.equal(practices.size, 30);
+  assert.deepEqual(used, new Set(needs.map(option => option.id)));
+  assert.match(serviceFor('justice-in-small-decisions').practice, /those affected/);
+  assert.match(serviceFor('a-future-with-god').practice, /quiet company/);
+  assert.match(serviceFor('your-part-in-peace').practice, /safe distance/);
+  for (const slug of ['constructor', '__proto__', 'unknown', '']) assert.equal(serviceFor(slug), null);
 });
 
 test('the observation tool works on every line, including short, overlapping and multi-chapter selections', () => {
@@ -220,7 +298,7 @@ test('a repeated, missing, mismatched or untrusted verse cannot change the passa
   assert.equal(checkPath('Mark 10:35–45', 'Mark 10:45'), '/explore?passage=mark-10-35-45&verse=mark-10-45#understanding');
 });
 
-test('all 38 checks cite the matching WEB evidence and each course links to six language editions', () => {
+test('all 57 checks cite the matching WEB evidence and each course links to six language editions', () => {
   const anchors = {
     'Genesis 12:1–9': ['All the families', 'families throughout the earth'],
     'Genesis 15:1–6': ['offspring', 'descendants'],
@@ -260,9 +338,30 @@ test('all 38 checks cite the matching WEB evidence and each course links to six 
     '2 Corinthians 1:3–7': ['comfort those who are in any affliction', 'Comfort others'],
     'Matthew 28:16–20': ['I am with you always', 'remain with His followers'],
     'Revelation 21:1–5': ['wipe away every tear', 'Wipe the tears'],
+    'Mark 1:16–20': ['hired servants', 'hired workers'],
+    'Luke 24:1–12': ['Remember what he told you', 'told them in Galilee'],
+    'Luke 22:54–62': ['deny me three times', 'three denials'],
+    'Matthew 26:36–44': ['watch with me', 'keep watch'],
+    'Luke 11:1–4': ['day by day', 'Day by day'],
+    'Romans 8:26–27': ['Spirit himself makes intercession', 'The Spirit'],
+    'Deuteronomy 6:4–9': ['door posts of your house', 'doorposts and gates'],
+    'Luke 10:25–37': ['showed mercy', 'showed mercy'],
+    'Galatians 5:16–25': ['gentleness, and self-control', 'Gentleness and self-control'],
+    'Ruth 1:1–18': ['stopped urging her', 'stops urging Ruth'],
+    'Titus 3:4–7': ['according to his mercy', 'mercy of God'],
+    'Romans 5:1–5': ['God’s love has been poured', 'love of God'],
+    'Exodus 3:1–12': ['Certainly I will be with you', 'God will be with him'],
+    '2 Corinthians 4:16–18': ['renewed day by day', 'Day by day'],
+    'Leviticus 19:15–18': ['judge your neighbor in righteousness', 'Judge fairly'],
+    'James 2:14–18': ['things the body needs', 'things their body needs'],
+    'Romans 12:1–15': ['members of one another', 'belong to one another'],
+    '1 John 3:16–18': ['in deed and truth', 'Action and truth'],
+    'Galatians 6:9–10': ['especially toward those', 'Everyone'],
   };
   assert.deepEqual(Object.keys(studies).sort(), Object.keys(anchors).sort());
   assert.deepEqual(Object.keys(studies).sort(), Object.keys(discoveries).sort());
+  const positions = [0, 1, 2].map(n => Object.values(studies).filter(study => study.answer === n).length);
+  assert.ok(Math.max(...positions) - Math.min(...positions) <= 1, 'Keep the right answer in varied positions');
   const seen = new Set();
   for (const [reference, study] of Object.entries(studies)) {
     const { reading, lesson } = exploreSelection(passageKey(reference));
@@ -289,7 +388,7 @@ test('all 38 checks cite the matching WEB evidence and each course links to six 
 });
 
 test('reading notes carry the same context from a sensitive verse into the whole passage', () => {
-  for (const [verse, cue] of [['genesis-22-2', 'Isaac is spared'], ['2-samuel-11-15', 'David is held responsible'],
+  for (const [verse, cue] of [['micah-6-7', 'answer in verse 8'], ['genesis-22-2', 'Isaac is spared'], ['2-samuel-11-15', 'David is held responsible'],
     ['acts-2-36', 'blaming Jewish people'], ['1-peter-4-8', 'covering up harm']]) {
     const memory = memorySelection(verse);
     assert.ok(careNotes[memory.passage.reference].includes(cue));

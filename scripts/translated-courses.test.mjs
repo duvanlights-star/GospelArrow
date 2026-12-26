@@ -21,10 +21,46 @@ const publication = await moduleUrl("../lib/courses/publication.ts", {
     "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + webText).toString("base64"),
   }),
 });
-const { localLesson, translatedPack } = await loadModule("../lib/courses/localized.ts", {
+const localized = await moduleUrl("../lib/courses/localized.ts", {
   "@/lib/seo": seo, "@/lib/discipleship/labels": await moduleUrl("../lib/discipleship/labels.ts"),
   "@/lib/discipleship/scripture": await moduleUrl("../lib/discipleship/scripture.ts"),
   "./curriculum": curriculum, "./publication": publication, "./language": language, "./translations": translations,
+});
+const { localLesson, translatedPack } = await import(localized);
+
+test("all 57 guided passages have five additional guides with distinct questions, reflection and a local edition link", async () => {
+  const { studyLanguages } = await loadModule("../lib/explore/languages.ts", {
+    "@/lib/courses/localized": localized,
+    "@/lib/discipleship/labels": await moduleUrl("../lib/discipleship/labels.ts"),
+    "@/lib/discipleship/scripture": await moduleUrl("../lib/discipleship/scripture.ts"),
+    "@/lib/gospel/languages": await moduleUrl("../lib/gospel/languages.ts"),
+    "./prompts": await moduleUrl("../lib/explore/prompts.ts"),
+  });
+  const { studies } = await loadModule("../lib/explore/checks.ts");
+  const { careNotes } = await loadModule("../lib/explore/care.ts");
+  const questions = new Set();
+  for (const passage of Object.keys(studies)) {
+    const course = courseIds.find(id => courses[id].lessons.some(item => item.passage === passage));
+    const lesson = course && { course, number: 1 + courses[course].lessons.findIndex(item => item.passage === passage) };
+    const items = studyLanguages(passage, lesson);
+    assert.deepEqual(items.map(item => item.locale), translatedLocales);
+    const range = passage.split(" ").at(-1).replace(":", ".").replace("–","-");
+    for (const item of items) {
+      const { locale, question, reflection, heading, edition, note } = item;
+      assert.equal(item.dir, locale === "ar" ? "rtl" : "ltr");
+      assert.ok(heading && question.length > 10 && reflection.length > 10 && question !== reflection);
+      assert.ok(edition.url.startsWith("https://www.bible.com/" + locale + "/bible/"));
+      assert.ok(edition.url.endsWith("." + range + "." + edition.code), passage);
+      assert.equal(Boolean(note), Boolean(careNotes[passage]));
+      assert.ok(!note || note !== careNotes[passage]);
+      if (locale === "ar") {
+        assert.match(question, /[ء-ي]/u);
+        assert.match(item.reference, /[٠-٩]+:[٠-٩]+–[٠-٩]+$/);
+      }
+      questions.add(question);
+    }
+  }
+  assert.equal(questions.size, 57 * 5);
 });
 
 test("language switches accept only the selected lesson's own verse fragments", () => {

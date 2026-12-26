@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ShellAccount } from "@/components/auth/useShellAccount";
 import { NotificationBell } from "@/components/ui/NotificationBell";
 import { createClient } from "@/lib/supabase/client";
+import { draftDialogOpen } from "@/lib/use-dialog-focus";
 
 export function AuthControls({ account, isStaff }: { account: ShellAccount; isStaff: boolean }) {
   const router = useRouter();
@@ -26,11 +27,12 @@ export function AuthControls({ account, isStaff }: { account: ShellAccount; isSt
     if (!menuOpen) return;
     panelRef.current?.querySelector<HTMLElement>("a,button")?.focus();
     function closeOutside(event: PointerEvent | FocusEvent) {
+      if (draftDialogOpen()) return;
       if (event.target instanceof Node && !wrapperRef.current?.contains(event.target)) setMenuOpen(false);
     }
-    const closeOnWindowBlur = () => setMenuOpen(false);
+    const closeOnWindowBlur = () => { if (!draftDialogOpen()) setMenuOpen(false); };
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || draftDialogOpen()) return;
       event.preventDefault(); event.stopPropagation();
       setMenuOpen(false);
       buttonRef.current?.focus();
@@ -80,7 +82,7 @@ export function AuthControls({ account, isStaff }: { account: ShellAccount; isSt
         <Link href="/my-submissions" onClick={() => setMenuOpen(false)} className={menuLinkClass}>My submissions</Link>
         {isStaff && <Link href="/admin" onClick={() => setMenuOpen(false)} className={menuLinkClass}>Admin dashboard</Link>}
       </nav>
-      <div className="border-t border-white/10 pt-1"><button type="button" onClick={() => void signOut()} disabled={signingOut} className={`${menuLinkClass} w-full text-left disabled:opacity-60`}>{signingOut ? "Signing out…" : "Sign out"}</button></div>
+      <div className="border-t border-white/10 pt-1"><button type="button" data-leaves-page onClick={() => void signOut()} disabled={signingOut} className={`${menuLinkClass} w-full text-left disabled:opacity-60`}>{signingOut ? "Signing out…" : "Sign out"}</button></div>
       {signOutError && <p role="alert" className="px-3 py-2 text-xs leading-5 text-red-300">{signOutError}</p>}
     </div>}
     </div>

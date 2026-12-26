@@ -49,7 +49,7 @@ export default async function Reflections({ searchParams }: { searchParams: Prom
             <Link prefetch={false} className={link} href={`/learn/week?guide=${slug}`}>Weekly guide</Link>
             <Link prefetch={false} className={link} href={`/explore?passage=${passageKey(passage)}`}>Explore {passage}</Link>
             <Link prefetch={false} className={link} href="/learn/week#guides">Choose another guide</Link>
-            <Link prefetch={false} className={link} href="/learn/review">Spiritual growth review</Link>
+            <Link prefetch={false} className={link} href={`/learn/review?period=week&theme=${slug}`}>Spiritual growth review</Link>
           </div>
           <FaithInAction reading={week.devotion} />
         </section>

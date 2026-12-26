@@ -1,4 +1,5 @@
 import { devotions } from "@/lib/learn/devotions";
+import { careNotes } from "@/lib/explore/care";
 import { discussionQuestions, readingFocuses, type ReadingFocus } from "@/lib/learn/guidance";
 import { devotionVerse, getPassage } from "@/lib/learn/readings";
 
@@ -52,6 +53,7 @@ export const paths = readingFocuses.map(({ id, label }) => ({
     return {
       id: "devotion:" + slug, day, title, passage, lines, action, text: excerpt.text, reference: excerpt.verse, question, companion, compare,
       verse: passage.split(":")[0] + ":" + verse,
+      note: careNotes[passage],
     };
   }),
 }));

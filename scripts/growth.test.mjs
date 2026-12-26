@@ -3,14 +3,22 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { resolveObjectURL } from "node:buffer";
 import ts from "typescript";
-import { loadModule } from "./load-module.mjs";
+import { loadModule, moduleUrl } from "./load-module.mjs";
 
 const { devotions } = await loadModule("../lib/learn/devotions.ts");
-const { weeks } = await loadModule("../lib/learn/weeks.ts");
+const { weeks, weekSelection } = await loadModule("../lib/learn/weeks.ts");
 const { serviceFor } = await loadModule("../lib/learning/service.ts");
 const { journeyOverview } = await loadModule("../lib/learning/milestones.ts");
-const { growthReview } = await loadModule("../lib/learning/review.ts");
-const { offlineReading } = await loadModule("../lib/learning/offline.ts");
+const { growthReview } = await loadModule("../lib/learning/review.ts", {
+  "@/lib/learn/weeks": await moduleUrl("../lib/learn/weeks.ts"),
+  "./review-themes": await moduleUrl("../lib/learning/review-themes.ts"),
+});
+const { careNotes } = await loadModule("../lib/explore/care.ts");
+const { offlineReading } = await loadModule("../lib/learning/offline.ts", {
+    "@/lib/seo": await moduleUrl("../lib/seo.ts"),
+    "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
+    "@/lib/explore/links": await moduleUrl("../lib/explore/links.ts", { "@/lib/study/pairs": await moduleUrl("../lib/study/pairs.ts") }),
+  });
 const { studies } = await loadModule("../lib/explore/checks.ts");
 const reflections = await loadModule("../lib/learning/reflections.ts");
 const web = JSON.parse(await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8"));
@@ -56,6 +64,39 @@ test("weekly and monthly reviews respect UTC boundaries, have distinct prompts a
   }
 });
 
+function cycle(period) {
+  return Array.from({ length: 12 }, (_, i) => new Date(period === "month" ? Date.UTC(2028, i, 1) : Date.UTC(2027, 11, 6 + 7 * i)));
+}
+
+test("reviews follow 12 weekly guides, rotate through 12 months and only offer valid public themes", () => {
+  const prompts = new Set();
+  for (const period of ["week", "month"]) {
+    const passages = new Set();
+    for (const now of cycle(period)) {
+      const { guide, themes, reading } = growthReview(period, now, devotions);
+      if (period === "week") assert.equal(weekSelection(undefined, now).week.devotion, reading.slug);
+      assert.equal(themes.length, 3);
+      assert.equal(guide.slug, themes[0].slug);
+      assert.ok(web[guide.passage] && guide.prayer === reading.prayer);
+      assert.equal(guide.prompts.length, 4);
+      for (const prompt of guide.prompts) { assert.match(prompt, /\?/); prompts.add(prompt); }
+      passages.add(guide.passage);
+      for (const { slug } of themes) {
+        const selected = growthReview(period, now, devotions, slug);
+        assert.equal(selected.guide.slug, slug);
+        assert.equal(selected.invalidTheme, false);
+      }
+      for (const invalid of ["__proto__", ["bad"], ["a","b"], "private-example"]) {
+        const result = growthReview(period, now, devotions, invalid);
+        assert.ok(result.invalidTheme);
+        assert.deepEqual(result.guide, guide);
+      }
+    }
+    assert.equal(passages.size, 12);
+  }
+  assert.equal(prompts.size, 96);
+});
+
 test("all readings and weekly guides present a choice of safe care actions", () => {
   const steps = devotions.map(reading => serviceFor(reading.slug));
   assert.equal(steps.length, 30);
@@ -70,13 +111,18 @@ test("every offline daily study contains the complete public WEB passage and cit
   for (const item of devotions) {
     const study = studies[item.passage];
     const text = offlineReading(item, web[item.passage], study);
+    if (careNotes[item.passage]) assert.ok(text.includes("GospelArrow reading note\r\n" + careNotes[item.passage]));
+    const key = value => value.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+    const target = new URL(text.split("\r\n").find(line => line.startsWith("https://")));
+    assert.equal(target.pathname, "/explore");
+    assert.equal(target.search, "?passage=" + key(item.passage) + "&verse=" + key(item.passage.split(":")[0] + ":" + item.verse));
     for (const part of [item.passage, item.prayer, item.action, study.question, study.introduction, study.explanation, "Return to verse " + study.evidence]) assert.ok(text.includes(part), part);
     assert.ok(text.endsWith(study.choices[study.answer] + "\r\n" + study.explanation + "\r\n"));
     for (const line of web[item.passage]) assert.ok(text.includes(line.number + "  " + line.text));
   }
 });
 
-test("all 28 blank and filled TXT files are generated locally, cancelled clear preserves notes and object URLs are revoked", async () => {
+test("all 72 blank and filled TXT files are generated locally, cancelled clear preserves notes and object URLs are revoked", async () => {
   const code = await readFile(new URL("../components/learning/ReflectionNotes.tsx", import.meta.url), "utf8");
   const guard = await readFile(new URL("../components/learning/DraftGuard.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(guard + code, /localStorage|sessionStorage|fetch\(|<form|navigator\.share|console\.|supabase|data:text/);
@@ -98,7 +144,7 @@ test("all 28 blank and filled TXT files are generated locally, cancelled clear p
   new Function("exports","require","document","window",js)(exports, key => modules[key], doc, { setTimeout(cb) { queue.push(cb); } });
   const flatten = node => Array.isArray(node) ? node.flatMap(flatten) : node?.props ? [node, ...flatten(node.props.children)] : [];
   const all = weeks.map(week => ({ ...week, prompts: reflections.promptsFor(week.slug), passage: devotions.find(item => item.slug === week.devotion).passage }));
-  for (const period of ["week", "month"]) all.push(growthReview(period, new Date("2026-12-26"), devotions).guide);
+  for (const period of ["week", "month"]) for (const date of cycle(period)) all.push(growthReview(period, date, devotions).guide);
   for (const guide of all) {
     states = [];
     function view() { i = 0; return flatten(exports.ReflectionNotes({guide})); }
@@ -123,5 +169,5 @@ test("all 28 blank and filled TXT files are generated locally, cancelled clear p
     button(/^Yes/).props.onClick();
     assert.ok(fields().every(x => x.props.value === ""));
   }
-  assert.equal(files.length, 28);
+  assert.equal(files.length, 72);
 });

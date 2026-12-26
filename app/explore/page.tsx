@@ -9,6 +9,8 @@ import { AppShell } from "@/components/layout/AppShell";
 import { translatedPath } from "@/lib/courses/language";
 import { careNotes } from "@/lib/explore/care";
 import { studies } from "@/lib/explore/checks";
+import { studyLanguages } from "@/lib/explore/languages";
+import { library } from "@/lib/study/readings";
 import { catalogue, exploreSelection } from "@/lib/explore/library";
 import { languages, localeIds } from "@/lib/gospel/languages";
 import { absoluteUrl } from "@/lib/seo";
@@ -50,6 +52,9 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
   const { passage, verse } = await searchParams;
   const { key, invalidPassage, invalidVerse, initialIndex, reading, lesson, theme, sections, comparison, relatedLesson } = exploreSelection(passage, verse);
   const devotional = devotions.find(entry => entry.passage === reading.reference);
+  const study = studies[reading.reference];
+  const wider = !study && library.find(candidate => studies[candidate.reference] && reading.book === candidate.book &&
+    reading.verses.every(verse => candidate.verses.some(row => row.reference === verse.reference)));
   const lessons = lesson && localeIds.map(lang => ({
     lang, name: languages[lang].name, dir: languages[lang].dir,
     href: translatedPath(lang, lesson.course, lesson.number),
@@ -71,7 +76,8 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       {invalidVerse && !invalidPassage && <p role="status" className="mb-4 text-[var(--accent-hover)]">That verse link didn’t match a single verse in this passage. We opened the reading at the first verse.</p>}
       <PassagePicker key={key} current={key} options={catalogue} />
       <VerseExplorer key={key + ":" + initialIndex} reading={reading} sections={sections} theme={theme}
-        study={studies[reading.reference]} note={careNotes[reading.reference]} lessons={lessons}
+        study={study} note={careNotes[reading.reference]} lessons={lessons} wider={wider ? wider.reference : undefined}
+        guides={study ? studyLanguages(reading.reference, lesson) : undefined}
         initialIndex={initialIndex} url={url} />
       {devotional && <FaithInAction reading={devotional.slug} />}
       <nav aria-labelledby="keep-exploring" className="mt-8 border-t border-[var(--border-subtle)] pt-6">

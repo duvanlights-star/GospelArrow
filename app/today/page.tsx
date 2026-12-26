@@ -3,12 +3,13 @@ import { connection } from "next/server";
 import { AppShell } from "@/components/layout/AppShell";
 import { ReadingProvider } from "@/components/learn/ReadingProvider";
 import { DailyProgress, SuggestedReading, WeeklyPractice } from "@/components/learning/DailyPractice";
+import { GuidedJourneys } from "@/components/learning/GuidedJourneys";
 import { Sunrise } from "@/components/learning/Sunrise";
 import { DueReviews } from "@/components/memory/DueReviews";
 import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
 import { weekSelection } from "@/lib/learn/weeks";
-import { tracks } from "@/lib/learning/overview";
+import { guidedJourneys, outsidePaths, tracks } from "@/lib/learning/overview";
 import { FaithInAction } from "@/components/learning/FaithInAction";
 import { passageKey } from "@/lib/study/pairs";
 import { absoluteUrl } from "@/lib/seo";
@@ -33,20 +34,20 @@ export default async function Today() {
   return <AppShell pageHeader={{ eyebrow: "Daily practice", title, description: "A little time with Scripture" }}>
     <ReadingProvider>
       <article className="@container mx-auto max-w-[74rem] [overflow-wrap:anywhere]">
-        <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+        <header className="mb-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-1 @lg:mb-5">
           <div>
             <time className="text-sm font-bold text-[var(--teal)]" dateTime={date}>{dateLabel} · UTC</time>
-            <h1 className="ga-display mt-2 text-4xl leading-tight text-[var(--cream)] @xl:text-6xl">{title}</h1>
+            <h1 className="ga-display mt-1 text-3xl leading-tight text-[var(--cream)] @lg:text-4xl @xl:text-6xl">{title}</h1>
           </div>
-          <div className="flex flex-wrap gap-x-5">
-            <Link className={link} href="/learn/journey" prefetch={false}>My discipleship journey →</Link>
+          <div className="flex flex-wrap gap-x-4">
+            <Link className={link} href="/learn/journey" prefetch={false}><span className="hidden @lg:inline">My discipleship journey →</span><span className="@lg:hidden">My journey →</span></Link>
             <Link className={link} href="/learn?section=library">My library →</Link>
           </div>
         </header>
         <div className="grid gap-5 @4xl:grid-cols-[minmax(0,1.65fr)_minmax(16rem,1fr)]">
-          <section className="flex min-w-0 flex-col justify-center rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-5 @4xl:col-start-2 @4xl:row-start-1 @4xl:p-6 [&>a]:self-start">
+          <section className="flex min-w-0 flex-col justify-center rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-4 @4xl:col-start-2 @4xl:row-start-1 @4xl:p-6 [&>a]:self-start">
             <h2 className={heading}>Continue learning</h2>
-            <SuggestedReading tracks={tracks} compact />
+            <SuggestedReading tracks={tracks} outside={outsidePaths} compact />
           </section>
           <section className="@container/scripture ga-light-panel relative isolate overflow-hidden rounded-3xl p-5 text-[#213925] @xl:p-7 @4xl:col-start-1 @4xl:row-start-1 [&_:focus-visible]:outline-[#245133]!" aria-labelledby="daily-passage">
             <Sunrise />
@@ -88,6 +89,9 @@ export default async function Today() {
               <WeeklyPractice guide={week} />
               <Link className={link} href="/learn/reflections" prefetch={false}>Weekly reflections →</Link>
             </section>
+            <div className={card}>
+              <GuidedJourneys paths={guidedJourneys} compact />
+            </div>
             <nav aria-label="Study, prayer and care" className="flex flex-wrap gap-x-5">
               <Link className={link} href="/learn/path" prefetch={false}>My learning path</Link>
               <Link className={link} href="/courses" prefetch={false}>Deeper Bible courses</Link>

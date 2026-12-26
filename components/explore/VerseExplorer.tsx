@@ -9,6 +9,8 @@ import { explorePath, memorisePath } from "@/lib/explore/links";
 import { parts, traceWords, wordKey } from "@/lib/explore/words";
 import type { Reading } from "@/lib/study/readings";
 import { UnderstandingCheck } from "./UnderstandingCheck";
+import { GuideLanguages } from "./GuideLanguages";
+import type { StudyLanguage } from "@/lib/explore/languages";
 
 const lenses = [
   { title: "People", question: "Who speaks, acts or receives something here?",
@@ -42,11 +44,13 @@ type Props = {
   initialIndex: number;
   study?: PassageStudy;
   note?: string;
+  guides?: StudyLanguage[];
+  wider?: string;
   lessons?: { lang: string; dir: string; name: string; href: string }[];
   url: string;
 };
 
-export function VerseExplorer({ reading, sections, theme, initialIndex, study, note, lessons, url }: Props) {
+export function VerseExplorer({ reading, sections, theme, initialIndex, study, note, lessons, guides, wider, url }: Props) {
   const { verses } = reading;
   const [index, setIndex] = useState(initialIndex);
   const [trace, setTrace] = useState("");
@@ -64,7 +68,14 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
   if (matches && !mainWords.includes(matches)) mainWords.push(matches);
 
   useEffect(() => {
-    // Let deep links to the check retain their own scroll target.
+    // On a streamed page the browser can resolve the fragment before the
+    // question exists. Restore its target once the reader is mounted.
+    if (window.location.hash === "#understanding") {
+      const target = document.getElementById("understanding");
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: "start" });
+      return;
+    }
     if (initialIndex === 0 || window.location.hash) return;
     document.getElementById("passage-line-" + initialIndex)?.scrollIntoView({ block: "start" });
   }, [initialIndex]);
@@ -160,6 +171,9 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
     {note && <aside aria-label="GospelArrow reading note" className="mt-4 max-w-3xl border-l-2 border-[var(--accent)] pl-4 text-sm leading-6 text-[var(--text-secondary)]">
       <strong className="text-[var(--cream)]">Reading note</strong> · {note}
     </aside>}
+    {guides && !plain && <GuideLanguages guides={guides} reading={reading} origin={url} />}
+    {wider && !plain && <Link prefetch={false} href={explorePath(wider, verse.reference)}
+      className="mt-2 inline-flex min-h-11 items-center font-bold text-[var(--teal)] underline underline-offset-4">Study {verse.reference} in {wider} →</Link>}
     {study && !plain && <div className="mt-5 max-w-3xl">
       <h3 className="font-bold text-[var(--teal)]">In context</h3>
       <p className={"mt-1 leading-7 " + muted}>{study.introduction}</p>
@@ -168,7 +182,8 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
         {lessons && <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#lesson-languages">Read or listen in six languages ↓</a>}
       </div>
     </div>}
-    {!plain && sections && <div role="group" aria-label="Guided sections" className="mt-4 grid grid-cols-3 gap-1.5 @md:gap-3">
+    {!plain && sections && <div role="group" aria-label="Guided sections"
+      className={"mt-4 grid gap-1.5 @md:gap-3 " + (sections.length === 2 ? "grid-cols-2" : "grid-cols-3")}>
       {sections.map((part, i) => <button key={part.first} aria-pressed={i === step}
         onClick={() => choose(verses.findIndex(item => Number(item.number) === part.first))}
         className={"min-h-12 rounded-xl border p-2 text-center @md:p-3 @md:text-left " + (i === step ? active : inactive)}>

@@ -4,6 +4,7 @@ import { BookIcon } from "@/components/ui/Icons";
 import { PassageLink, ReferenceList, type ReferenceListProps } from "@/components/learn/ReferenceList";
 import { featuredVerses, scriptureHref } from "@/lib/learn/scripture";
 import { getPassage } from "@/lib/learn/readings";
+import { careNotes } from "@/lib/explore/care";
 
 export function Passage({ reference, primary = false }: { reference: string; primary?: boolean }) {
   const verses = getPassage(reference);
@@ -18,6 +19,7 @@ export function Passage({ reference, primary = false }: { reference: string; pri
         </svg>
       </summary>
       <div className="border-t border-white/10 pt-4 pb-2">
+        {careNotes[reference] && <aside className="mb-4 border-s-2 border-[var(--accent)] ps-3 text-sm leading-6"><strong>GospelArrow reading note</strong> · {careNotes[reference]}</aside>}
         <p className="mb-3 text-xs font-medium text-[var(--text-secondary)]">World English Bible</p>
         <div className="space-y-3 font-serif text-[1.125rem] leading-8 text-[#f6f1e4] sm:text-xl">
           {verses.map(({ number, text }) => (

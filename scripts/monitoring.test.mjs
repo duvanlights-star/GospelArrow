@@ -141,49 +141,87 @@ test('public reading and support reports keep only the approved route, never a c
   }
 });
 
-test('uptime checks exercise the new readings and detect fallback or script-only responses offline', async () => {
+const daily = '/learn?section=daily';
+const download = '/learn/offline?reading=the-guest-list';
+const studyPath = '/explore?passage=luke-14-12-14&verse=luke-14-13';
+const fileHeaders = { 'content-type': 'text/plain; charset=utf-8', 'content-disposition': 'inline; filename="gospelarrow-the-guest-list.txt"' };
+const study = [
+  'GospelArrow · The guest list', '', 'GospelArrow reading note', 'Example', '',
+  'Luke 14:12–14 · World English Bible', '12  Example 1', '13  "Example 2"', '14  One & two', '',
+  'Study guide · GospelArrow', 'Example', '', 'https://gospel-arrow.vercel.app' + studyPath, '', 'Return to verse 13', 'Example', '',
+].join('\r\n');
+const pages = new Map([
+  ['/', '<h1>Meet Jesus. <em>Grow together.</em></h1><a href="/learn?lesson=gospel#lesson">Explore the Gospel</a>' +
+    'Today in Scripture · World English Bible <a href="/learn?section=daily">Read today’s devotional</a>'],
+  [daily, '<p>Daily devotional</p><h1>The guest list</h1>Luke 14:12–14 · World English Bible' +
+    '<p><sup>12</sup>Example 1</p><p><sup class="verse">13</sup>&quot;Example 2&quot;</p><p><sup>14</sup>One &amp; two</p>' +
+    '<a href="' + studyPath.replace('&', '&amp;') + '">Explore</a>Put it into practice · A prayer' +
+    '<a href="' + download + '" download="gospelarrow-the-guest-list.txt">Download this Bible study (TXT)</a>'],
+  ['/today', '<h1>My Day with God</h1>World English Bible'],
+  ['/learn/reflections', '<h1>Weekly reflections</h1>'],
+  ['/learn/journey', '<h1>My discipleship journey</h1>My reading focus'],
+  ['/learn/review', '<h1>Spiritual growth review</h1>Download blank review'],
+  ['/learn/memorise?verse=mark-10-45', '<h1>World English Bible</h1>Mark 10:45 · a ransom for many'],
+]);
+
+async function checkUptime(overrides = {}) {
   const workflow = await readFile(new URL('../.github/workflows/uptime.yml', import.meta.url), 'utf8');
   const script = workflow.match(/<<'JS'\r?\n([\s\S]+?)\r?\n\s*JS\s*$/m)?.[1];
   assert.ok(script);
-  const practice = '/learn/memorise?verse=mark-10-45';
-  const pages = new Map([
-    ['/', 'World English Bible'],
-    ['/learn?section=daily', 'World English Bible'],
-    ['/today', 'My Day with God · World English Bible'],
-    ['/learn/reflections', 'Weekly reflections'],
-    ['/learn/journey', 'My discipleship journey · My reading focus'],
-    ['/learn/review', 'Spiritual growth review · Download blank review'],
-    [practice, 'World English Bible · Mark 10:45 · a ransom for many'],
-  ]);
-  async function check(fallback) {
-    const calls = new Map();
-    const context = {
-      AbortSignal, process: { env: {} }, console: { log() {}, error() {} },
-      setTimeout: resolve => resolve(),
-      fetch: async input => {
-        const { pathname, search } = new URL(input);
-        const path = pathname + search;
-        calls.set(path, (calls.get(path) ?? 0) + 1);
-        if (path === '/api/health') return Response.json({ status: 'ok', database: 'ok', publicPosts: 'ok' });
-        if (path.startsWith('/api/public/posts?')) return Response.json({ items: [] });
-        const body = pages.get(path);
-        if (fallback === path) return new Response('<h1>World English Bible</h1><script>' + body + '</script>');
-        return new Response('<h1>' + body + '</h1>');
-      },
-    };
-    await runInNewContext('(async () => {\n' + script + '\n})()', context);
-    return { calls, failed: context.process.exitCode };
-  }
-  const healthy = await check();
+  const calls = new Map();
+  const context = {
+    AbortSignal, process: { env: {} }, console: { log() {}, error() {} },
+    setTimeout: resolve => resolve(),
+    fetch: async (input, options) => {
+      const { origin, pathname, search } = new URL(input);
+      const path = pathname + search;
+      calls.set(path, (calls.get(path) ?? 0) + 1);
+      assert.equal(origin, 'https://gospel-arrow.vercel.app');
+      assert.ok(options.signal instanceof AbortSignal && options.redirect === 'error' && options.cache === 'no-store');
+      if (overrides[path]) return overrides[path]();
+      if (path === '/api/health') return Response.json({ status: 'ok', database: 'ok', publicPosts: 'ok' });
+      if (path.startsWith('/api/public/posts?')) return Response.json({ items: [] });
+      if (path === download) return new Response(study, { headers: fileHeaders });
+      return new Response(pages.get(path));
+    },
+  };
+  await runInNewContext('(async () => {\n' + script + '\n})()', context);
+  return { calls, failed: context.process.exitCode };
+}
+
+test('uptime checks validate each page and detect fallback or script-only responses offline', async () => {
+  const healthy = await checkUptime();
   assert.equal(healthy.failed, undefined);
-  for (const path of [...pages.keys(), '/api/health', '/api/public/posts?type=talent', '/api/public/posts?type=testimony']) {
+  for (const path of [...pages.keys(), download, '/api/health', '/api/public/posts?type=talent', '/api/public/posts?type=testimony']) {
     assert.equal(healthy.calls.get(path), 1, path);
   }
-  for (const path of [practice, '/today', '/learn/reflections', '/learn/journey', '/learn/review']) {
-    const fallback = await check(path);
+  for (const [path, body] of pages) {
+    const fallback = await checkUptime({ [path]: () => new Response('<h1>Unavailable</h1>World English Bible<script>' + body + '</script>') });
     assert.equal(fallback.failed, 1, path);
     assert.equal(fallback.calls.get(path), 3);
     assert.equal(fallback.calls.get('/api/health'), 1);
+  }
+});
+
+test('uptime follows only the offered daily slug and rejects a missing, mismatched or incomplete study', async () => {
+  for (const link of ['', download + '&extra=value', 'https://outside.invalid' + download]) {
+    const result = await checkUptime({ [daily]: () => new Response(pages.get(daily).replace(download, link)) });
+    assert.equal(result.failed, 1);
+    assert.ok([...result.calls.keys()].every(path => !path.includes('/offline')));
+  }
+  for (const response of [
+    () => new Response('Unavailable', { status: 503 }),
+    () => new Response(study, { headers: { ...fileHeaders, 'content-type': 'text/html' } }),
+    () => new Response(study, { headers: { ...fileHeaders, 'content-disposition': 'inline; filename="gospelarrow-other.txt"' } }),
+    ...['<h1>Unavailable</h1>', study.replace('The guest list', 'Other'), study.replace('13  ', ''),
+      study.replace('Example 1', 'Changed'), study.replace(studyPath, '/explore'), study.split('Return to verse')[0]]
+      .map(value => () => new Response(value, { headers: fileHeaders })),
+  ]) {
+    const result = await checkUptime({ [download]: response });
+    assert.equal(result.failed, 1);
+    assert.equal(result.calls.get(download), 3);
+    assert.equal(result.calls.get(daily), 3);
+    assert.equal(result.calls.get('/'), 1);
   }
 });
 
