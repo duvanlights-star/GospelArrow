@@ -1,4 +1,5 @@
 import { getPassage } from "@/lib/learn/readings";
+import { careNotes } from "@/lib/explore/care";
 import { absoluteUrl } from "@/lib/seo";
 import { courses, courseIds, type CourseId, type Lesson } from "./curriculum";
 import { lessonPath, mentorPath } from "./paths";
@@ -19,9 +20,17 @@ export function passageFor(study: Lesson) {
   return verses;
 }
 
+export function lessonNote(study: Lesson) {
+  const text = careNotes[study.passage];
+  return text ? { heading: "GospelArrow reading note", text } : undefined;
+}
+
 export function lessonText(study: Lesson) {
+  const note = lessonNote(study);
   return [
-    study.title, study.context, study.passage + " · World English Bible",
+    study.title, study.context,
+    ...(note ? [note.heading, note.text] : []),
+    study.passage + " · World English Bible",
     ...passageFor(study).map(verse => verse.number + " " + verse.text),
     "What do you notice?", study.observe,
     "A closer look", study.explore,

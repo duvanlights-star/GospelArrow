@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PlanLink, ReadingCheck, ReadingCompletion, ReadingControls, ReadingProgress, ReadingStatus } from "@/components/learn/ReadingControls";
 import { ReadingDiscussion } from "@/components/learn/ReadingDiscussion";
+import { FaithInAction } from "@/components/learning/FaithInAction";
 import { StoryArtwork } from "@/components/learn/StoryArtwork";
 import { FeaturedScripture } from "@/components/learn/Scripture";
 import { readingPlans, type Devotion } from "@/lib/learn/devotions";
@@ -31,12 +32,14 @@ function Reflection({ devotion }: { devotion: Devotion }) {
       <section className="mt-7 rounded-2xl border border-[var(--teal)]/20 bg-[var(--teal)]/[0.065] p-5">
         <h2 className="text-xs font-bold tracking-[0.13em] text-[var(--teal)] uppercase">Put it into practice</h2>
         <p className="ga-reading-copy mt-2 leading-7">{action}</p>
+        <FaithInAction reading={devotion.slug} />
       </section>
       <section className="mt-8">
         <h2 className="text-xl font-bold">A prayer</h2>
         <p className="ga-reading-copy mt-3 font-serif text-xl leading-8 text-[var(--cream)] @lg:text-2xl">{prayer}</p>
       </section>
       <div className="mt-8"><ReadingCompletion id={id} /></div>
+      <a href={"/learn/offline?reading=" + devotion.slug} download={"gospelarrow-" + devotion.slug + ".txt"} className={linkStyle}>Download this Bible study (TXT) ↓</a>
       <ReadingDiscussion id={id} />
     </>
   );

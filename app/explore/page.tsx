@@ -1,3 +1,6 @@
+import { devotions } from "@/lib/learn/devotions";
+import { scriptureHref } from "@/lib/learn/scripture";
+import { FaithInAction } from "@/components/learning/FaithInAction";
 import Form from "next/form";
 import Link from "next/link";
 import { PassagePicker } from "@/components/explore/PassagePicker";
@@ -45,7 +48,8 @@ type Query = { passage?: string | string[]; verse?: string | string[] };
 
 export default async function ExplorePage({ searchParams }: { searchParams: Promise<Query> }) {
   const { passage, verse } = await searchParams;
-  const { key, invalidPassage, invalidVerse, initialIndex, reading, lesson, sections, comparison, relatedLesson } = exploreSelection(passage, verse);
+  const { key, invalidPassage, invalidVerse, initialIndex, reading, lesson, theme, sections, comparison, relatedLesson } = exploreSelection(passage, verse);
+  const devotional = devotions.find(entry => entry.passage === reading.reference);
   const lessons = lesson && localeIds.map(lang => ({
     lang, name: languages[lang].name, dir: languages[lang].dir,
     href: translatedPath(lang, lesson.course, lesson.number),
@@ -54,7 +58,10 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
     <article className="@container mx-auto max-w-[74rem] [overflow-wrap:anywhere]">
       <header className="mb-6 flex items-center justify-between gap-5">
         <div>
-          <p className="font-bold text-[var(--teal)]">World English Bible</p>
+          <div className="flex flex-wrap items-center gap-x-6 text-sm font-bold text-[var(--teal)]">
+            <Link href="/today" prefetch={false} className="inline-flex min-h-11 items-center underline underline-offset-4">← My Day with God</Link>
+            <span>World English Bible</span>
+          </div>
           <h1 className="ga-display mt-2 text-4xl leading-tight text-[var(--cream)] @xl:text-6xl">{title}</h1>
           <p className="mt-3 max-w-xl text-lg leading-7 text-[var(--text-secondary)]">Follow a word through a passage. Choose a verse to see what the surrounding lines bring to light.</p>
         </div>
@@ -63,9 +70,10 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
       {invalidPassage && <p role="status" className="mb-4 text-[var(--accent-hover)]">We couldn’t find that passage in this collection. Showing {reading.reference} instead.</p>}
       {invalidVerse && !invalidPassage && <p role="status" className="mb-4 text-[var(--accent-hover)]">That verse link didn’t match a single verse in this passage. We opened the reading at the first verse.</p>}
       <PassagePicker key={key} current={key} options={catalogue} />
-      <VerseExplorer key={key + ":" + initialIndex} reading={reading} sections={sections} theme={lesson?.theme}
+      <VerseExplorer key={key + ":" + initialIndex} reading={reading} sections={sections} theme={theme}
         study={studies[reading.reference]} note={careNotes[reading.reference]} lessons={lessons}
         initialIndex={initialIndex} url={url} />
+      {devotional && <FaithInAction reading={devotional.slug} />}
       <nav aria-labelledby="keep-exploring" className="mt-8 border-t border-[var(--border-subtle)] pt-6">
         <h2 id="keep-exploring" className="ga-display text-2xl text-[var(--cream)]">Keep exploring</h2>
         {!comparison && <Form key={key} action="/study-tools" prefetch={false}
@@ -80,6 +88,8 @@ export default async function ExplorePage({ searchParams }: { searchParams: Prom
           <button className="min-h-12 rounded-xl border border-[var(--teal)] px-5 text-[var(--teal)] hover:bg-[var(--teal-glow)]">Compare passages</button>
         </Form>}
         <div className="mt-3 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
+          {reading.verses.length === 1 && <a href={scriptureHref(reading.reference.split(":")[0])} target="_blank" rel="noreferrer">Read the full chapter on Bible Gateway ↗</a>}
+          {devotional && <a href={"/learn/offline?reading=" + devotional.slug} download={"gospelarrow-" + devotional.slug + ".txt"}>Download this Bible study (TXT) ↓</a>}
           {!lesson && relatedLesson && <Link prefetch={false} href={relatedLesson.href}>Lesson · {relatedLesson.title}</Link>}
           {comparison && <Link prefetch={false} href={comparison.href}>Compare with {comparison.title}</Link>}
           <Link prefetch={false} href="/learn/path">My learning path</Link>

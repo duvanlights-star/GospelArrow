@@ -9,9 +9,11 @@ const { challenges } = await loadModule('../lib/learn/practice.ts');
 const { challengePath } = await loadModule('../lib/learn/practice-progress.ts');
 const { journeys, journeyPath } = await loadModule('../lib/learn/journeys.ts');
 const { studies, studyPath } = await loadModule('../lib/community/studies.ts');
-const { devotions } = await loadModule('../lib/learn/devotions.ts');
+const { readingPlans } = await loadModule('../lib/learn/devotions.ts');
 const paths = { weeks, challenges: challenges.map(challengePath), journeys: journeys.map(journeyPath),
-  studies: studies.map(studyPath), readings: devotions.map(item => 'devotion:' + item.slug) };
+  studies: studies.map(studyPath), plans: readingPlans.map(({ slug, title, days }) => ({
+    slug, title, ids: days.map(item => 'devotion:' + item.slug),
+  })) };
 
 const complete = (state,id) => updateReading(state, { kind:'completed', id, enabled: true });
 const select = state => resumeActivity(paths,state);
@@ -40,7 +42,7 @@ test('each weekly guide resumes at its first gap, saves independently and keeps 
   }
 });
 
-test('each challenge, journey, study and the devotional cycle have a real next URL', () => {
+test('each challenge, journey and study has a real next URL', () => {
   for (const [tracks, prefix, key] of [[paths.challenges,'/learn?section=challenges&challenge=', 'step'],
     [paths.journeys,'/learn/journeys?journey=', 'stage'], [paths.studies,'/community/studies?group=', 'session']]) {
     for (const path of tracks) {
@@ -49,8 +51,44 @@ test('each challenge, journey, study and the devotional cycle have a real next U
       assert.equal(select(path.ids.reduce(complete,emptyLibrary)),null);
     }
   }
-  assert.equal(select(complete(emptyLibrary,paths.readings[0])).href,'/learn?section=plans&plan=follow-jesus&day=2');
-  assert.equal(select(paths.readings.reduce(complete,emptyLibrary)),null);
+});
+
+test('shared devotional marks offer both applicable plans at the first unread day for all seven-day combinations', () => {
+  const [short, long] = paths.plans;
+  assert.deepEqual(short.ids, long.ids.slice(0, 7));
+  assert.equal(long.ids.length, 30);
+  for (let mask = 1; mask < 128; mask++) {
+    const state = short.ids.filter((_, n) => mask & (1 << n)).reduce(complete, emptyLibrary);
+    const day = long.ids.findIndex(id => !state.completed.includes(id)) + 1;
+    const original = JSON.stringify(state);
+    const activity = select(state);
+    const expected = day > 7 ? [long] : [short, long];
+    assert.deepEqual(activity.plans, expected.map(plan => ({
+      title: plan.title, detail: 'Day ' + day + ' of ' + plan.ids.length,
+      href: '/learn?section=plans&plan=' + plan.slug + '&day=' + day,
+    })));
+    assert.equal(JSON.stringify(state), original);
+  }
+});
+
+test('a later devotional leaves Meet Jesus untouched and shared marks never override a newer activity', () => {
+  const [short, long] = paths.plans;
+  for (const id of long.ids.slice(7)) {
+    const activity = select(complete(emptyLibrary, id));
+    assert.deepEqual(activity.plans, [{
+      title: 'Follow Jesus', detail: 'Day 1 of 30', href: '/learn?section=plans&plan=follow-jesus&day=1',
+    }]);
+  }
+  const partial = complete(complete(emptyLibrary, short.ids[0]), long.ids[11]);
+  assert.equal(select(partial).plans.length, 2);
+  const study = complete(partial, paths.studies[0].ids[0]);
+  assert.equal(select(study).href, '/community/studies?group=mark&session=2');
+  const done = long.ids.reduce(complete, study);
+  assert.equal(select(done).href, select(study).href);
+  const undone = updateReading(done, { kind: 'completed', id: short.ids[2], enabled: false });
+  assert.deepEqual(select(undone).plans.map(item => item.detail), ['Day 3 of 7', 'Day 3 of 30']);
+  assert.equal(select(long.ids.reduce(complete, emptyLibrary)), null);
+  assert.equal(select(complete(emptyLibrary, 'devotion:no-longer-published')), null);
 });
 
 test('unrecognised links, invalid steps, journal text and activity in other areas cannot become a return link', () => {

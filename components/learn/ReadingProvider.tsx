@@ -29,7 +29,7 @@ export function useReading() {
   return reading;
 }
 
-type Owner = string | null | undefined;
+type Identity = { owner: string | null | undefined; generation: number };
 
 // During client navigation Next can reuse a prefetched title from a different
 // /learn query. Use the same public title as the server for the mounted page.
@@ -44,21 +44,26 @@ export function ReadingTitle({ title }: { title: string }) {
 export function ReadingProvider({ children }: { children: ReactNode }) {
   // Do not show guest data until the session check finishes. An account change
   // remounts the private state so stale asynchronous responses cannot cross over.
-  const [owner, setOwner] = useState<Owner>(undefined);
-  const activeOwner = useRef<Owner>(undefined);
+  const [identity, setIdentity] = useState<Identity>({ owner: undefined, generation: 0 });
+  const active = useRef(identity);
   useEffect(() => {
     const { data } = createClient().auth.onAuthStateChange((_event, session) => {
       const next = session?.user.id ?? null;
-      if (_event === "SIGNED_OUT" || (activeOwner.current !== undefined && activeOwner.current !== next)) pathPreview.reset();
-      activeOwner.current = next;
-      setOwner(activeOwner.current);
+      const current = active.current;
+      if (_event === "SIGNED_OUT" || (current.owner !== undefined && current.owner !== next)) pathPreview.reset();
+      if (current.owner === next) return;
+      // A → B → A can be batched into one render. A fresh identity also
+      // invalidates pending requests and handlers from the first A session.
+      active.current = { owner: next, generation: current.owner === undefined ? 0 : current.generation + 1 };
+      setIdentity(active.current);
     });
     return () => data.subscription.unsubscribe();
   }, []);
-  return <Reader key={owner ?? "browser"} owner={owner} activeOwner={activeOwner}>{children}</Reader>;
+  return <Reader key={identity.generation} identity={identity} active={active}>{children}</Reader>;
 }
 
-function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: RefObject<Owner>; children: ReactNode }) {
+function Reader({ identity, active, children }: { identity: Identity; active: RefObject<Identity>; children: ReactNode }) {
+  const { owner } = identity;
   const [version, setVersion] = useState(initialVersion);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -69,11 +74,11 @@ function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: R
 
   // Auth changes can arrive before React commits the new Reader.
   const isCurrent = useCallback((sequence: number) => (
-    activeOwner.current === owner && sequence === loading.current.sequence
-  ), [activeOwner, owner]);
+    active.current === identity && sequence === loading.current.sequence
+  ), [active, identity]);
 
   const refresh = useCallback(async () => {
-    if (owner === undefined || activeOwner.current !== owner || writing.current || temporary) return;
+    if (owner === undefined || active.current !== identity || writing.current || temporary) return;
     const sequence = ++loading.current.sequence;
     try {
       const current = owner
@@ -86,6 +91,7 @@ function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: R
     } catch {
       if (!isCurrent(sequence)) return;
       if (owner) {
+        setVersion(initialVersion);
         setError("Your account library could not be loaded. You can still read.");
         setReady(false);
       } else {
@@ -93,7 +99,7 @@ function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: R
         setReady(true);
       }
     }
-  }, [activeOwner, isCurrent, owner, temporary]);
+  }, [active, identity, isCurrent, owner, temporary]);
 
   useEffect(() => {
     function onStorage(event: StorageEvent) {
@@ -116,7 +122,7 @@ function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: R
   }, [owner, refresh]);
 
   async function change(action: ReadingAction) {
-    if (!ready || writing.current || owner === undefined || activeOwner.current !== owner) return;
+    if (!ready || writing.current || owner === undefined || active.current !== identity) return;
     writing.current = true;
     const sequence = ++loading.current.sequence;
     setBusy(true);
@@ -140,6 +146,10 @@ function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: R
       if (reason instanceof RangeError) {
         setError("This list is full. Remove one item before adding another.");
       } else if (owner) {
+        // The server might have committed a write whose response was lost.
+        // Do not suggest a next reading or write again from an unverified copy.
+        setVersion(initialVersion);
+        setReady(false);
         setError("Could not confirm your change. Reload your library and try again.");
       } else if (action.kind === "reset") {
         setError("Could not clear this browser’s library. Check your site storage settings.");
@@ -150,7 +160,7 @@ function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: R
       }
     } finally {
       writing.current = false;
-      setBusy(false);
+      if (isCurrent(sequence)) setBusy(false);
     }
   }
 
@@ -162,7 +172,10 @@ function Reader({ owner, activeOwner, children }: { owner: Owner; activeOwner: R
     setLargeText: value => void change({ kind: "largeText", value }),
     setFocus: value => void change({ kind: "focus", value }),
     reset: () => void change({ kind: "reset" }),
-    retry: () => void refresh(),
+    retry: () => {
+      if (!ready) setError("");
+      void refresh();
+    },
   };
   return <ReadingContext.Provider value={value}>
     <div className={state.largeText ? "ga-reader-large" : undefined}>{children}</div>

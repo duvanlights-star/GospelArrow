@@ -24,7 +24,11 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body><AccessibilityProvider>{children}</AccessibilityProvider></body>
+      <body>
+        <noscript>
+          <div className="p-5 text-lg text-[var(--cream)]">JavaScript is off. <a className="underline" href="/learn/offline">Open today’s full Bible study in plain text</a>.</div>
+        </noscript>
+        <AccessibilityProvider>{children}</AccessibilityProvider></body>
     </html>
   );
 }

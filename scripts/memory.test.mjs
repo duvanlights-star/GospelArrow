@@ -10,7 +10,8 @@ const readings = await moduleUrl("../lib/study/readings.ts", {
   "./pairs": pairs,
   "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + web).toString("base64"),
 });
-const { concordance } = await import(readings);
+const { concordance, library } = await import(readings);
+const { memorisePath, explorePath } = await loadModule("../lib/explore/links.ts", { "@/lib/study/pairs": pairs });
 const { references, starters, memorySelection } = await loadModule("../lib/memory/selection.ts", {
   "@/lib/study/readings": readings, "@/lib/study/pairs": pairs,
   "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
@@ -56,6 +57,32 @@ test("difficult verses carry a reading guide and open the whole passage at the c
     assert.equal(result.explore, "/explore?passage=" + passageKey(passage) + "&verse=" + key);
     for (const cue of cues) assert.ok(result.guidance?.includes(cue), verse + " · " + cue);
   }
+});
+
+test("every source passage survives a trip to memory practice and back, including narrower overlapping readings", () => {
+  for (const passage of library) for (const verse of passage.verses) {
+    const href = memorisePath(passage.reference, verse.reference);
+    const query = new URL(href, "https://example.test").searchParams;
+    assert.deepEqual([...query.keys()], ["verse", "passage"]);
+    const selected = memorySelection(query.get("verse"), query.get("passage"));
+    assert.equal(selected.invalidOrigin, false);
+    assert.equal(selected.passage, passage);
+    assert.equal(selected.verse.text, verse.text);
+    assert.equal(selected.explore, explorePath(passage.reference, verse.reference));
+  }
+  const narrow = memorySelection(first, "mark-10-42-45");
+  assert.equal(narrow.explore, "/explore?passage=mark-10-42-45&verse=mark-10-45");
+  assert.deepEqual(narrow.wider, {
+    reference: "Mark 10:35–45", href: "/explore?passage=mark-10-35-45&verse=mark-10-45",
+  });
+});
+
+test("invalid or unrelated sources preserve the valid verse in the widest known reading", () => {
+  const fallback = memorySelection(first);
+  for (const bad of ["", "john-11-32-36", "private", "__proto__", ["mark-10-42-45"], ["mark-10-42-45", "private"]]) {
+    assert.deepEqual(memorySelection(first, bad), { ...fallback, invalidOrigin: true });
+  }
+  assert.deepEqual(memorySelection(["private"], "mark-10-42-45"), memorySelection("unknown"));
 });
 
 test("malformed and repeated keys recover without echoing any unknown text", () => {

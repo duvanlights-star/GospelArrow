@@ -10,6 +10,12 @@ export function translatedPath(locale: GuideLanguage, course: CourseId, lesson: 
   return `${cataloguePath(locale)}/${course}/${lesson}` as const;
 }
 
+// A fragment is public and travels between the six editions. Only carry an
+// actual verse of this lesson. Never copy a query or an arbitrary fragment.
+export function selectedNumber(hash: string, numbers: readonly string[]) {
+  return numbers.find(number => hash === "#verse-" + number) ?? "";
+}
+
 export const courseWords = {
   es: {
     title: "Cursos para profundizar en la Biblia", lesson: "Lección", observe: "¿Qué notas en el texto?",

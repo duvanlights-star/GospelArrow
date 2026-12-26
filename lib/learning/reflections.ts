@@ -71,17 +71,23 @@ export function promptsFor(slug: string) {
 }
 
 export type ReflectionGuide = {
-  title: string; slug: string; passage: string; prayer: string; prompts: [string, string, string];
+  title: string; slug: string; passage: string; prayer: string; prompts: readonly string[];
+  review?: { label: string; period: "week" | "month" };
 };
+
+export function promptLabels(guide: ReflectionGuide) {
+  return guide.review ? ["Scripture", "Prayer", "Service", "My next step"] : stages;
+}
 
 // Called only by the download button. Do not send personal text to a URL,
 // analytics, the account library or browser storage.
 export function reflectionText(guide: ReflectionGuide, notes: string[]) {
   return [
-    "GospelArrow · Weekly reflections", guide.title, guide.passage, "",
+    guide.review ? "GospelArrow · Spiritual growth review · " + guide.review.label : "GospelArrow · Weekly reflections",
+    guide.title, guide.passage, "",
     ...guide.prompts.flatMap((question, i) => [
-      stages[i], question, notes[i]?.trim() || "________________________________________", "",
+      promptLabels(guide)[i], question, notes[i]?.trim() || "________________________________________", "",
     ]),
-    "A prayer for the week", guide.prayer,
+    guide.review ? "A prayer" : "A prayer for the week", guide.prayer,
   ].join("\r\n");
 }

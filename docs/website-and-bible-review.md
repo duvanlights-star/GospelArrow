@@ -153,3 +153,11 @@ Review the new context notes before practicing sensitive verses. In a guided rea
 For each of the twelve guides, open [Weekly reflections](https://gospel-arrow.vercel.app/learn/reflections). Compare the reading and closing prayer with the guide. Test a blank and a filled download with fictional text only. Confirm that cancelling a clear preserves the draft and leaving the page removes it. No response should appear on a profile, in a link or in server logs.
 
 For each support role, review the meal, errand and listening options as well as prayer, company and shared tasks. Confirm that personal arrangements remain outside GospelArrow and the rota contains no contact details.
+
+## Following Jesus between visits
+
+Check [My discipleship journey](https://gospel-arrow.vercel.app/learn/journey) with a guest library. Choose Find hope and open My Day on a narrow phone. The recommendation should appear above the Scripture. Completing Psalm 23 should move the suggestion to John 11. Undo the mark and restore the original focus. Shared readings show the next available days on both plans without guessing which plan the reader started.
+
+Try [Spiritual growth review](https://gospel-arrow.vercel.app/learn/review) and switch between Weekly and Monthly with a fictional answer. Check Keep writing, a private text download and Leave and clear notes. The new review should have four empty fields. Check weekly guide reflections separately. Confirm that care links use only the public role and need.
+
+Open Isaiah 58 in the daily studies, follow a meal guide and check that Explore selects verse 7. Check the same handoff for company, errands and practical help. Compare the full offline reading with the numbered World English Bible text and its explanation. For a short selection of Mark 10:42–45, practise verse 45 and return to the same selection. For the longer lesson, switch languages and confirm the same verse. Review the care notes for Acts 2 and 1 Peter 4 in each language, including the text files and narration.

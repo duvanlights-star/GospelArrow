@@ -131,7 +131,7 @@ test('browser reporting removes messages, stacks, account identifiers and query 
 
 test('public reading and support reports keep only the approved route, never a choice or fragment', async () => {
   const { clientReport } = await import(reporter);
-  for (const path of ['/explore', '/learn/path', '/learn/memorise', '/churches/support', '/today', '/learn/reflections']) {
+  for (const path of ['/explore', '/learn/path', '/learn/memorise', '/churches/support', '/today', '/learn/reflections', '/learn/journey', '/learn/review']) {
     for (const extra of ['?verse=private&need=private#section', '#private', '']) {
       const report = clientReport({ path: path + extra, message: 'TypeError', notes: 'private' });
       assert.deepEqual(report, { path, message: 'TypeError', digest: null });
@@ -151,6 +151,8 @@ test('uptime checks exercise the new readings and detect fallback or script-only
     ['/learn?section=daily', 'World English Bible'],
     ['/today', 'My Day with God · World English Bible'],
     ['/learn/reflections', 'Weekly reflections'],
+    ['/learn/journey', 'My discipleship journey · My reading focus'],
+    ['/learn/review', 'Spiritual growth review · Download blank review'],
     [practice, 'World English Bible · Mark 10:45 · a ransom for many'],
   ]);
   async function check(fallback) {
@@ -177,7 +179,7 @@ test('uptime checks exercise the new readings and detect fallback or script-only
   for (const path of [...pages.keys(), '/api/health', '/api/public/posts?type=talent', '/api/public/posts?type=testimony']) {
     assert.equal(healthy.calls.get(path), 1, path);
   }
-  for (const path of [practice, '/today', '/learn/reflections']) {
+  for (const path of [practice, '/today', '/learn/reflections', '/learn/journey', '/learn/review']) {
     const fallback = await check(path);
     assert.equal(fallback.failed, 1, path);
     assert.equal(fallback.calls.get(path), 3);

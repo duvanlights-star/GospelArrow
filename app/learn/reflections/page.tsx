@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
+import { FaithInAction } from "@/components/learning/FaithInAction";
+import { passageKey } from "@/lib/study/pairs";
 import { ReflectionNotes } from "@/components/learning/ReflectionNotes";
 import { weekSelection } from "@/lib/learn/weeks";
 import { devotions } from "@/lib/learn/devotions";
@@ -45,8 +47,11 @@ export default async function Reflections({ searchParams }: { searchParams: Prom
           <p className="mt-2 leading-7">{prayer}</p>
           <div className="mt-3 flex flex-wrap gap-x-4">
             <Link prefetch={false} className={link} href={`/learn/week?guide=${slug}`}>Weekly guide</Link>
+            <Link prefetch={false} className={link} href={`/explore?passage=${passageKey(passage)}`}>Explore {passage}</Link>
             <Link prefetch={false} className={link} href="/learn/week#guides">Choose another guide</Link>
+            <Link prefetch={false} className={link} href="/learn/review">Spiritual growth review</Link>
           </div>
+          <FaithInAction reading={week.devotion} />
         </section>
         <ReflectionNotes key={slug} guide={{ slug, title: topic, passage, prompts: promptsFor(slug), prayer }} />
       </div>

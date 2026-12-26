@@ -1,7 +1,7 @@
 const pages = new Set([
   "/", "/about", "/admin", "/admin/settings", "/churches/support", "/community", "/community-guidelines",
   "/contact", "/discover", "/explore", "/faq", "/learn", "/learn/memorise", "/learn/path",
-  "/learn/reflections", "/login", "/my-submissions", "/news",
+  "/learn/journey", "/learn/review", "/learn/reflections", "/login", "/my-submissions", "/news",
   "/posting-guide", "/privacy", "/profile", "/settings", "/submit", "/talent",
   "/talents", "/terms", "/testimonies", "/today",
 ]);

@@ -15,6 +15,7 @@ const groups = [
     title: "Study Scripture",
     tone: "text-[var(--accent-hover)]",
     places: [
+      { title: "My discipleship journey", href: "/learn/journey", description: "See your next reading, saved verses and steps on four paths.", Icon: ListIcon },
       { title: "My learning path", href: "/learn/path", description: "Choose your focus and time for six readings on your own, with family or in church.", Icon: BookIcon },
       { title: "Scripture explorer", href: "/explore", description: "Select a verse, follow a repeated word and see how a passage fits together.", Icon: BookIcon },
       { title: "Bible study tools", href: "/study-tools", description: "Search the readings, compare passages and make a study sheet.", Icon: BookIcon },
@@ -30,6 +31,7 @@ const groups = [
     title: "Daily practice",
     tone: "text-[var(--teal)]",
     places: [
+      { title: "Spiritual growth review", href: "/learn/review", description: "Look back privately on a week or a month of Scripture, prayer and service.", Icon: HeartIcon },
       { title: "This week’s Bible guide", href: "/learn/week", description: "Explore a passage through reading, prayer and one act of love. Return at your own pace.", Icon: BookIcon },
       { title: "Memorise Scripture", href: "/learn/memorise", description: "Practise a verse from memory and choose when to review it.", Icon: HeartIcon },
       { title: "My library", href: "/learn?section=library", description: "Resume an activity or revisit a community post you saved.", Icon: ListIcon },

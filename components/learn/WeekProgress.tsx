@@ -116,9 +116,25 @@ export function WeekLibrary({ guides }: { guides: WeekLink[] }) {
 }
 
 export function NextActivity({ paths }: { paths: ReturnPaths }) {
-  const { state, ready } = useReading();
+  const { state, ready, error } = useReading();
+  if (!ready && error) return <div className="px-5 py-3"><ReadingStatus announce /></div>;
   const activity = ready && resumeActivity(paths, state);
   if (!activity) return null;
+  if ("plans" in activity) return (
+    <nav aria-label="Choose your next reading" className="border-t border-white/10 bg-black/10 px-4 py-4 @lg:px-6">
+      <p className="font-bold text-[var(--cream)]">Choose your next reading</p>
+      <p className={note + " mt-1"}>Daily readings and plans share progress. Each plan opens at its first unfinished day.</p>
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2">
+        {activity.plans.map(plan => (
+          <Link key={plan.href} href={plan.href as Route} prefetch={false}
+            className="inline-flex min-h-11 flex-wrap items-center gap-x-2 rounded-xl border border-[var(--teal)]/40 px-3 py-2 text-sm font-bold text-[var(--teal)] hover:border-current">
+            {plan.title} <span className="font-medium text-[var(--cream)]">{plan.detail} →</span>
+          </Link>
+        ))}
+        <Link href="/learn?section=daily" className={link} prefetch={false}>Today’s devotional →</Link>
+      </div>
+    </nav>
+  );
   return (
     <Link href={activity.href as Route} prefetch={false} className="group flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-white/10 bg-black/10 px-5 py-3 hover:bg-white/5 @lg:px-6">
       <span className="flex items-center gap-2 text-sm font-bold text-[var(--teal)]">

@@ -7,6 +7,7 @@ import { PracticePreferences } from "@/components/learn/PracticeControls";
 import { ReadingTitle } from "@/components/learn/ReadingProvider";
 import { WeekLandscape } from "@/components/learn/WeekLandscape";
 import { WeekProgress, GuideIndex } from "@/components/learn/WeekProgress";
+import { FaithInAction } from "@/components/learning/FaithInAction";
 import { WeeklyGuide } from "@/components/learn/WeeklyGuide";
 import { WeeklyReminder } from "@/components/learn/WeeklyReminder";
 import { siteUrl } from "@/lib/seo";
@@ -62,6 +63,7 @@ export default async function WeeklyPage({ searchParams }: Props) {
         </div>
         <div id="guide-text" tabIndex={-1} className="scroll-mt-24">
           <WeeklyGuide week={week} />
+          <FaithInAction reading={week.devotion} />
         </div>
         <div className="my-6 grid items-start gap-4 @4xl:grid-cols-[1.4fr_1fr]">
           <div className="min-w-0">

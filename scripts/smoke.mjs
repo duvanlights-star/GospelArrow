@@ -918,6 +918,11 @@ for (const locale of localeIds.filter(id => id !== "en")) {
         assert.ok(edition?.includes("/" + locale + "/bible/") && text.includes(edition));
         const passage = deeperCourses[course].lessons[index].passage;
         assert.ok(page.includes('href="' + comparisonFor(passage) + '"'));
+        for (const line of studyText[passage]) assert.ok(page.includes('id="verse-' + line.number + '"'), path);
+        if (course === "church" && (index === 0 || index === 3)) {
+          const note = page.match(/<aside aria-label="[^"]+"[^>]*><strong[^>]*>[^<]+<\/strong><p[^>]*>([^<]+)<\/p>/)?.[1];
+          assert.ok(note && text.includes(note), path + " reading note");
+        }
         for (const value of [...Object.values(guide), ...studyText[passage].map(row => row.text)]) {
           assert.ok(page.replace(/<[^>]*>/g, "").includes(value) && text.replace(/[\u2066\u2069]/g, "").includes(value),
             "Missing content in " + path + " " + value.slice(0, 40));
@@ -1052,6 +1057,11 @@ test("phase14 eighteen church support choices give private messages and an offli
     for (const text of ["Private message", "Copy message", "World English Bible", "gospelarrow-support-plan.txt", "/explore?passage="]) {
       assert.ok(html.includes(text), path + " " + text);
     }
+    const reference = html.match(/<h2 id="support-reading"[^>]*>([^<]+)/)?.[1]?.trim();
+    assert.ok(reference, path);
+    const destination = html.match(/href="(\/explore\?passage=[a-z0-9-]+&verse=[a-z0-9-]+)"/)?.[1];
+    assert.ok(destination?.endsWith("&verse=" + scriptureKey(reference)), path);
+    if (role === "seek") assert.ok((await courseHtml(destination)).includes("Look closely at " + reference));
     const title = html.match(/<h2 id="first-step"[^>]*>([^<]+)<\/h2>/)?.[1];
     assert.ok(title);
     headings.add(title);
@@ -1087,7 +1097,7 @@ test("phase14 public hubs include daily and weekly practice with working anchors
 test("phase14 dashboard provides the current complete Scripture, prayer and personalisation controls", async () => {
   const today = await courseHtml("/today?notes=private-example");
   const daily = await courseHtml("/learn?section=daily");
-  const verse = today.match(/href="\/learn\/memorise\?verse=([a-z0-9-]+)"/)?.[1];
+  const verse = today.match(/href="\/learn\/memorise\?verse=([a-z0-9-]+)&passage=[a-z0-9-]+"/)?.[1];
   assert.ok(verse && daily.includes("/learn/memorise?verse=" + verse));
   assert.ok(!today.includes("private-example"));
   for (const item of ["My Day with God", "World English Bible", "A prayer for today", "Put it into practice", "Mark complete",
@@ -1145,4 +1155,68 @@ test("phase14 Discover groups destinations by purpose and defaults to all groups
     const headings = [...html.matchAll(/<h2 id="(learn|practice|community|church)"/g)].map(match => match[1]);
     assert.deepEqual(headings, value === "missing" ? ["learn","practice","community","church"] : [value]);
   }
+});
+
+test("phase15 personalised journey and private growth review are reachable from public hubs", async () => {
+  const xml = new XMLParser().parse(await publicContent("/sitemap.xml"));
+  for (const route of ["/learn/journey", "/learn/review"]) {
+    assert.equal(xml.urlset.url.filter(item => new URL(item.loc).pathname === route).length, 1);
+    for (const hub of ["/today", "/discover", "/learn", "/learn?section=library", "/faq", "/privacy"]) {
+      assert.ok((await courseHtml(hub)).includes('href="' + route + '"'), hub + " links to " + route);
+    }
+  }
+  const html = await courseHtml("/learn/journey?notes=private-example");
+  assert.ok(!html.includes("private-example"));
+  for (const text of ["My reading focus", "My memory verses", "Your next reading", "Explore the Gospel", "Find hope", "Serve others", "Learn to pray", "/learn/review", "/learn/memorise", "/learn/week?guide="]) assert.ok(html.includes(text), text);
+  const today = await courseHtml("/today");
+  assert.ok(today.indexOf("Continue learning") < today.indexOf("Today’s Scripture"));
+  assert.match(today, /aria-label="Mobile navigation"[\s\S]+?aria-current="page"[^>]*href="\/today"/);
+  assert.match(today, /<noscript>[\s\S]*href="\/learn\/offline"/);
+});
+
+test("phase15 week and month reviews have different readings, four optional prompts and a private copy", async () => {
+  for (const [period, passage] of [["week", "Luke 10:38–42"], ["month", "John 15:1–8"], ["month&period=week","Luke 10:38–42"]]) {
+    const html = await courseHtml("/learn/review?period=" + period + "&notes=private-example");
+    assert.ok(!html.includes("private-example"));
+    assert.equal(html.match(/<textarea\b/g)?.length, 4);
+    for (const text of ["Download blank review (TXT)", "My next step", "Faith into action", passage, ...studyText[passage].map(line => line.text)]) assert.ok(html.includes(text), text);
+  }
+  const bread = await courseHtml("/learn/reflections?guide=bread-to-share");
+  for (const role of ["seek", "help"]) assert.ok(bread.includes("/churches/support?role=" + role + "&need=meal"));
+});
+
+test("phase15 all 30 devotionals have a complete guided study and offline reading with no personal data", async () => {
+  const { devotions } = await loadModule("../lib/learn/devotions.ts");
+  const { studies } = await loadModule("../lib/explore/checks.ts");
+  const { offlineReading } = await loadModule("../lib/learning/offline.ts");
+  for (let i=0; i<devotions.length; i+=3) await Promise.all(devotions.slice(i,i+3).map(async item => {
+    const study = studies[item.passage];
+    const page = await courseHtml("/explore?passage=" + scriptureKey(item.passage));
+    for (const part of [study.introduction, study.question, ...study.choices, "Check your understanding", "Faith into action", "/learn/offline?reading=" + item.slug, "/churches/support?role=seek&need=", "/churches/support?role=help&need="]) assert.ok(page.includes(part), item.passage + " " + part.slice(0,40));
+    const file = await fetch(new URL("/learn/offline?reading=" + item.slug + "&notes=private-example", baseUrl));
+    assert.equal(file.status, 200);
+    assert.match(file.headers.get("content-type"), /text\/plain/);
+    const text = await file.text();
+    assert.ok(text === offlineReading(item, studyText[item.passage], study), item.slug);
+  }));
+  for (const query of ["private-example","a&reading=b","constructor"]) {
+    const res = await fetch(new URL("/learn/offline?reading=" + query, baseUrl));
+    assert.equal(res.status, 404);
+    assert.ok(!(await res.text()).includes("private-example"));
+  }
+  assert.ok((await publicContent("/learn/offline")).includes("World English Bible"));
+});
+
+test("phase15 memorisation preserves the selected span and translated links keep the verse", async () => {
+  for (const [key, verse] of [["mark-10-42-45","mark-10-45"], ["john-20-11-18","john-20-16"]]) {
+    const explore = "/explore?passage=" + key + "&verse=" + verse;
+    const practice = "/learn/memorise?verse=" + verse + "&passage=" + key;
+    assert.ok((await courseHtml(explore)).includes('href="' + practice + '"'), explore);
+    assert.ok((await courseHtml(practice)).includes('href="' + explore + '"'), practice);
+  }
+  for (const path of ["/learn/memorise?verse=psalm-119-105", "/explore?passage=psalm-119-105"]) {
+    assert.ok((await courseHtml(path)).includes("biblegateway.com/passage/?search=Psalm+119&version=WEB"), path);
+  }
+  const full = await courseHtml("/explore?passage=mark-10-35-45&verse=mark-10-45");
+  for (const lang of localeIds) assert.ok(full.includes('href="' + translatedPath(lang, "jesus", 2) + '#verse-45"'), lang);
 });

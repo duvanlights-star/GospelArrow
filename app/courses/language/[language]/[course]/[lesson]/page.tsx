@@ -11,6 +11,8 @@ import { studyLabels, localNumber } from "@/lib/discipleship/labels";
 import { comparisonFor } from "@/lib/study/pairs";
 import { TranslatedReader, StudyReference, readerLink } from "@/components/courses/TranslatedReader";
 import { CourseArt } from "@/components/courses/CourseArt";
+import { ReadingNote } from "@/components/courses/ReadingNote";
+import { TranslatedPassage } from "@/components/courses/VerseFocus";
 import { Listen } from "@/components/gospel/Listen";
 
 type Props = { params: Promise<{ language: string; course: string; lesson: string }> };
@@ -40,12 +42,12 @@ export async function generateMetadata(props: Props) {
 
 export default async function TranslatedCourseLesson(props: Props) {
   const { locale, course, lesson } = await selection(props);
-  const { item, english, edition, path, sections, narration, verses } = localLesson(locale, course, lesson);
+  const { item, english, edition, path, note, sections, narration, verses } = localLesson(locale, course, lesson);
   const volume = guides[locale][course];
   const ui = courseWords[locale];
   const labels = studyLabels[locale];
   const lang = languages[locale];
-  return <TranslatedReader locale={locale} study={{ course, lesson }}>
+  return <TranslatedReader locale={locale} study={{ course, lesson }} numbers={verses.map(verse => verse.number)}>
     <article>
       <header className="mt-3 flex items-center justify-between gap-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5 sm:p-7">
         <div>
@@ -56,17 +58,13 @@ export default async function TranslatedCourseLesson(props: Props) {
         <CourseArt course={course} className="hidden w-[32%] shrink-0 rounded-xl sm:block" />
       </header>
       <div className="my-5 print:hidden"><Listen locale={locale} key={path} paragraphs={narration} /></div>
+      {note && <ReadingNote {...note} />}
       <section className="rounded-2xl bg-[var(--teal-glow)] p-5 sm:p-6">
         <h2 className="ga-display text-2xl text-[var(--cream)]">{labels.read}</h2>
         <a className={readerLink + " my-2 flex-wrap"} href={edition.url} rel="noreferrer">
           <StudyReference value={item.reference} /> · <bdi> Bible.com ({edition.code}) ↗</bdi>
         </a>
-        <details>
-          <summary className="min-h-11 cursor-pointer py-2 font-semibold">{lang.bible} · <bdi lang="en" dir="ltr">{english.passage} · World English Bible</bdi></summary>
-          <blockquote lang="en" dir="ltr" className="mt-2 text-start font-serif text-xl leading-[1.85]">
-            {verses.map(verse => <span key={verse.number}><sup className="font-sans text-xs font-bold text-[var(--teal)]">{verse.number}</sup> {verse.text} </span>)}
-          </blockquote>
-        </details>
+        <TranslatedPassage key={path} locale={locale} heading={lang.bible} passage={english.passage} verses={verses} />
       </section>
       {sections.map(section => <section key={section.heading} className="mt-7">
         <h2 className="ga-display text-2xl leading-snug text-[var(--cream)]">{section.heading}</h2>

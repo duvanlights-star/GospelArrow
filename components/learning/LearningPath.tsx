@@ -94,6 +94,7 @@ export function LearningPath({ paths }: { paths: Path[] }) {
     <Sessions key={path.id} path={path} prefs={prefs} picked={preview?.reading} />
     <nav aria-label="Practise together" className="mt-5 flex flex-wrap gap-x-6 text-sm">
       <Link prefetch={false} href="/today" className={link}>My Day with God</Link>
+      <Link prefetch={false} href="/learn/journey" className={link}>My discipleship journey</Link>
       <Link prefetch={false} href="/learn/reflections" className={link}>Weekly reflections</Link>
       <Link prefetch={false} href="/learn/memorise" className={link}>Memorise Scripture</Link>
       <Link prefetch={false} href="/explore" className={link}>Scripture explorer</Link>
@@ -149,7 +150,7 @@ function Sessions({ path, prefs, picked }: { path: Path; prefs: Preferences; pic
         <p className="font-semibold">{current.question}</p>
         {prefs.minutes >= 10 && <div className="mt-4">
           <p>{guide.recall}</p>
-          <Link prefetch={false} href={`/learn/memorise?verse=${passageKey(current.verse)}`} className={link}>Memorise {current.verse}</Link>
+          <Link prefetch={false} href={`/learn/memorise?verse=${passageKey(current.verse)}&passage=${passageKey(current.passage)}`} className={link}>Memorise {current.verse}</Link>
         </div>}
         {prefs.minutes === 20 && <div className="mt-4">
           <p>{current.compare}</p>

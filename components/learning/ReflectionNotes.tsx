@@ -1,15 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { reflectionText, stages, type ReflectionGuide } from "@/lib/learning/reflections";
+import { DraftGuard } from "./DraftGuard";
+import { reflectionText, promptLabels, type ReflectionGuide } from "@/lib/learning/reflections";
 
 const button = "inline-flex min-h-11 items-center justify-center rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-[var(--cream)] hover:bg-white/10 disabled:opacity-50";
 
 export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
-  const [notes, setNotes] = useState(["", "", ""]);
+  const blank = () => guide.prompts.map(() => "");
+  const [notes, setNotes] = useState<string[]>(blank);
+  const stages = promptLabels(guide);
   const [confirm, setConfirm] = useState(false);
   const [error, setError] = useState(false);
   const filled = notes.some(value => value.length > 0);
+
+  function clear() {
+    setNotes(blank());
+    setError(false);
+    setConfirm(false);
+  }
 
   function download() {
     setError(false);
@@ -18,12 +27,19 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
       const url = URL.createObjectURL(file);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = "weekly-reflection.txt";
-      try { anchor.click(); } finally { window.setTimeout(() => URL.revokeObjectURL(url), 30000); }
+      anchor.download = guide.review ? "growth-review-" + guide.review.period + ".txt" : "weekly-reflection.txt";
+      try {
+        document.body.append(anchor);
+        anchor.click();
+      } finally {
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 30000);
+      }
     } catch { setError(true); }
   }
 
   return <section aria-labelledby="questions" className="min-w-0">
+    {filled && <DraftGuard clear={clear} download={download} error={error} />}
     <h2 id="questions" className="ga-display text-3xl text-[var(--cream)]">A moment to reflect</h2>
     <p id="notes-help" className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
       Think quietly or write below. Every question is optional. Your notes stay on this page and disappear when you leave or reload. Leave out names and private details.
@@ -41,17 +57,18 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
           setConfirm(false);
         }} />
     </div>)}
-    <p className="mt-5 text-sm leading-6 text-[var(--text-secondary)]">The text file includes all three questions and any notes you wrote. Anyone with access to the file can read it.</p>
+    <p className="mt-5 text-sm leading-6 text-[var(--text-secondary)]">The text file includes all the questions and any notes you wrote. Anyone with access to the file can read it.</p>
     <div className="mt-3 flex flex-wrap items-center gap-3">
       <button type="button" className="min-h-12 rounded-xl bg-[var(--accent-hover)] px-4 py-2 text-sm font-bold text-[#201e0e] hover:bg-[var(--cream)]" onClick={download}>
-        {filled ? "Download my reflection (TXT)" : "Download blank reflection (TXT)"}
+        {guide.review ? (filled ? "Download my review (TXT)" : "Download blank review (TXT)")
+          : (filled ? "Download my reflection (TXT)" : "Download blank reflection (TXT)")}
       </button>
       {!confirm && <button className={button} disabled={!filled} onClick={() => setConfirm(true)}>Clear notes</button>}
     </div>
     {confirm && <div role="group" aria-label="Clear all reflection notes" className="mt-3 flex flex-wrap items-center gap-3">
-      <p className="w-full text-sm">Clear all three answers? You cannot undo this.</p>
+      <p className="w-full text-sm">Clear all the answers? You cannot undo this.</p>
       <button className={button} onClick={() => setConfirm(false)}>Keep writing</button>
-      <button className={button} onClick={() => { setNotes(["", "", ""]); setConfirm(false); }}>Yes, clear notes</button>
+      <button className={button} onClick={clear}>Yes, clear notes</button>
     </div>}
     {error && <p role="alert" className="mt-2 text-[var(--coral)]">The download didn’t start. You can still select and copy your notes.</p>}
   </section>;

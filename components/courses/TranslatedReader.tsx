@@ -14,15 +14,15 @@ export function StudyReference({ value }: { value: string }) {
   return <bdi>{value.slice(0, index)}<bdi dir="ltr" className="[unicode-bidi:isolate-override]">{value.slice(index)}</bdi></bdi>;
 }
 
-export function TranslatedReader({ locale, study, children }: {
-  locale: CourseLanguage; study?: { course: CourseId; lesson: number }; children: React.ReactNode;
+export function TranslatedReader({ locale, study, numbers, children }: {
+  locale: CourseLanguage; study?: { course: CourseId; lesson: number }; numbers?: readonly string[]; children: React.ReactNode;
 }) {
   const language = languages[locale];
   const volumes = guides[locale];
   const titles = { promise: volumes.promise.title, jesus: volumes.jesus.title, church: volumes.church.title };
   const progress = <TranslatedProgress locale={locale} titles={titles} study={study} />;
   return <div id="top" lang={locale} dir={language.dir} className="mx-auto max-w-[74rem] px-4 pb-16 [overflow-wrap:anywhere] sm:px-7">
-    <ReaderHeader locale={locale}><CourseLanguages locale={locale} study={study} /></ReaderHeader>
+    <ReaderHeader locale={locale}><CourseLanguages locale={locale} study={study} numbers={numbers} /></ReaderHeader>
     <main id="guide" tabIndex={-1} className={study ? "mx-auto max-w-3xl" : ""}>
       {study ? <>
         <Link prefetch={false} href={cataloguePath(locale)} className={readerLink + " mt-3 text-sm print:hidden"}>{courseWords[locale].title}</Link>

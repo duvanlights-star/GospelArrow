@@ -42,6 +42,10 @@ const sections: { id: string; title: string; questions: { id: string; question: 
         answer: <p><Link className={answerLink} href="/today">My Day with God</Link> gathers today’s reading, a prayer, verse reviews and a weekly practice. It suggests unfinished readings in your library focus, giving saved readings priority. Changing a preview leaves that focus alone until you choose to use it in My library.</p>,
       },
       {
+        id: "discipleship-journey", question: "Where can I see my next reading and review my progress?",
+        answer: <p><Link className={answerLink} href="/learn/journey">My discipleship journey</Link> gathers your completed devotionals, saved readings, focus and this browser’s memory verses. You can change focus without losing your reading marks. For an optional weekly or monthly pause, open <Link className={answerLink} href="/learn/review">Spiritual growth review</Link>. All the questions are optional. On My Day and individual devotionals, Download this Bible study saves the passage, questions and prayer for offline reading.</p>,
+      },
+      {
         id: "reflections", question: "Who sees my weekly reflections?",
         answer: <p><Link className={answerLink} href="/learn/reflections">Weekly reflections</Link> offers three optional questions about the reading, the past week and a next step. Your words stay on the page. Download a text copy before leaving if you want to keep them. The file is readable by anyone who can open it.</p>,
       },

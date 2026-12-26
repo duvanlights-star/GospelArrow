@@ -18,7 +18,13 @@ const platformLinks = [
   ["community", "Community", "/community"],
 ] as const;
 
-function NavigationIcon({ name }: { name: (typeof platformLinks)[number][0] }) {
+const mobileLinks = [platformLinks[0], platformLinks[1], ["today", "My Day", "/today"], platformLinks[2], platformLinks[3]] as const;
+
+function NavigationIcon({ name }: { name: (typeof mobileLinks)[number][0] }) {
+  if (name === "today") return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.8" strokeLinecap="round" className="size-5">
+    <path d="M2 17h20M6 21h12m-12-4a6 6 0 0 1 12 0M12 3v4M2 9l2.5 2M22 9l-2.5 2M6 5l1 2M18 5l-1 2"/>
+  </svg>;
   const className = "h-5 w-5";
   if (name === "home") return <HomeIcon className={className} />;
   if (name === "learn") return <BookIcon className={className} />;
@@ -167,8 +173,8 @@ export function AppShell({ children, pageHeader }: { children: React.ReactNode; 
           </div>
         </footer>
       </div>
-      <nav aria-label="Mobile navigation" inert={menuOpen} className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-4 rounded-2xl border border-white/[0.08] bg-[#151915]/97 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl md:hidden">
-        {platformLinks.map(([icon, label, href]) => { const active = isNavigationActive(pathname, href); return <Link key={href} href={href} aria-current={pathname === href ? "page" : active ? "true" : undefined} className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl text-[clamp(10px,0.625rem,3.5vw)] font-semibold transition ${active ? "bg-[var(--accent-glow)] text-[var(--accent-hover)]" : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"}`}><NavigationIcon name={icon} /><span>{label}</span></Link>; })}
+      <nav aria-label="Mobile navigation" inert={menuOpen} className="fixed inset-x-3 bottom-[calc(0.65rem+env(safe-area-inset-bottom))] z-30 grid grid-cols-[1fr_1fr_1fr_1fr_1.25fr] rounded-2xl border border-white/[0.08] bg-[#151915]/97 p-1.5 shadow-[0_18px_50px_rgba(0,0,0,0.45)] backdrop-blur-xl md:hidden">
+        {mobileLinks.map(([icon, label, href]) => { const active = isNavigationActive(pathname, href); return <Link key={href} href={href} aria-current={pathname === href ? "page" : active ? "true" : undefined} prefetch={href === "/today" ? false : null} className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl text-center text-[clamp(10px,0.625rem,3.5vw)] [overflow-wrap:anywhere] font-semibold transition ${active ? "bg-[var(--accent-glow)] text-[var(--accent-hover)]" : "text-[var(--text-muted)] hover:bg-white/5 hover:text-white"}`}><NavigationIcon name={icon} /><span>{label}</span></Link>; })}
       </nav>
     </div>
   );

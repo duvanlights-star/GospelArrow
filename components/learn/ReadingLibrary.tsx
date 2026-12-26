@@ -117,6 +117,8 @@ export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edite
       <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">Continue a weekly guide, revisit a saved post or choose a reading focus.</p>
       <nav aria-label="Daily and weekly practice" className="flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
         <Link prefetch={false} href="/today">My Day with God</Link>
+        <Link prefetch={false} href="/learn/journey">My discipleship journey</Link>
+        <Link prefetch={false} href="/learn/review">Spiritual growth review</Link>
         <Link prefetch={false} href="/learn/reflections">Weekly reflections</Link>
       </nav>
       <div className="mt-3 max-w-3xl">

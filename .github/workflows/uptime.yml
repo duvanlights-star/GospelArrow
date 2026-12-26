@@ -27,6 +27,8 @@ jobs:
             ["/learn?section=daily", ["World English Bible"]],
             ["/today", ["My Day with God", "World English Bible"]],
             ["/learn/reflections", ["Weekly reflections"]],
+            ["/learn/journey", ["My discipleship journey", "My reading focus"]],
+            ["/learn/review", ["Spiritual growth review", "Download blank review"]],
             ["/learn/memorise?verse=mark-10-45", ["World English Bible", "Mark 10:45", "a ransom for many"]],
           ]);
           async function probe(path) {

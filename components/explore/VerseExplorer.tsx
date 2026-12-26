@@ -5,9 +5,8 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { CopyText } from "@/components/courses/CopyText";
 import type { PassageStudy } from "@/lib/explore/checks";
 import type { Discovery } from "@/lib/explore/discoveries";
-import { explorePath } from "@/lib/explore/links";
+import { explorePath, memorisePath } from "@/lib/explore/links";
 import { parts, traceWords, wordKey } from "@/lib/explore/words";
-import { passageKey } from "@/lib/study/pairs";
 import type { Reading } from "@/lib/study/readings";
 import { UnderstandingCheck } from "./UnderstandingCheck";
 
@@ -141,11 +140,12 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
       </div>}
     </div>
     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-      <Link prefetch={false} href={{ pathname: "/learn/memorise", query: { verse: passageKey(verse.reference) } }}
+      <Link prefetch={false} href={memorisePath(reading.reference, verse.reference)}
         className="inline-flex min-h-11 items-center gap-2 font-bold text-[var(--teal)] underline underline-offset-4">
         Memorise {verse.reference} <span aria-hidden="true">→</span>
       </Link>
       <CopyText label="Copy verse link" text={new URL(versePath, url).href} />
+      <Link prefetch={false} href="/today" className="inline-flex min-h-11 items-center font-bold text-[var(--teal)] underline underline-offset-4 @3xl:hidden">My Day with God</Link>
     </div>
   </aside>;
 
@@ -165,7 +165,7 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
       <p className={"mt-1 leading-7 " + muted}>{study.introduction}</p>
       <div className="flex flex-wrap gap-x-5 text-sm font-bold text-[var(--teal)]">
         <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#understanding">Check your understanding ↓</a>
-        <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#lesson-languages">Read or listen in six languages ↓</a>
+        {lessons && <a className="inline-flex min-h-11 items-center underline underline-offset-4" href="#lesson-languages">Read or listen in six languages ↓</a>}
       </div>
     </div>}
     {!plain && sections && <div role="group" aria-label="Guided sections" className="mt-4 grid grid-cols-3 gap-1.5 @md:gap-3">
@@ -206,7 +206,7 @@ export function VerseExplorer({ reading, sections, theme, initialIndex, study, n
       <p className={"mt-2 text-sm leading-6 " + muted}>Choose a guide language. Listening uses voices available on your device. The included Bible text is in English.</p>
       <div className="mt-3 flex flex-wrap gap-2">
         {lessons.map(item => <Link key={item.lang} lang={item.lang} hrefLang={item.lang} dir={item.dir} prefetch={false}
-          href={{ pathname: item.href, hash: item.lang === "en" ? "verse-" + verse.number : undefined }}
+          href={{ pathname: item.href, hash: "verse-" + verse.number }}
           className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-subtle)] px-4 font-semibold text-[var(--teal)] hover:border-[var(--teal)]">
           {item.name}
         </Link>)}

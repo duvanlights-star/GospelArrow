@@ -1,3 +1,4 @@
+import { scriptureHref } from "@/lib/learn/scripture";
 import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
@@ -6,7 +7,7 @@ import { Practice } from "@/components/memory/Practice";
 import { memorySelection, references, starters } from "@/lib/memory/selection";
 import { absoluteUrl } from "@/lib/seo";
 
-type Props = { searchParams: Promise<{ verse?: string | string[] }> };
+type Props = { searchParams: Promise<{ verse?: string | string[]; passage?: string | string[] }> };
 const title = "Memorise Scripture";
 const link = "inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--teal)] underline-offset-4 hover:underline";
 
@@ -39,7 +40,8 @@ function GrowingWord() {
 }
 
 export default async function Memorise({ searchParams }: Props) {
-  const { verse, passage, id, invalid, explore, guidance } = memorySelection((await searchParams).verse);
+  const query = await searchParams;
+  const { verse, passage, id, invalid, invalidOrigin, explore, guidance, wider } = memorySelection(query.verse, query.passage);
   return (
     <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Read, recall and revisit" }}>
       <article className="@container mx-auto max-w-6xl [overflow-wrap:anywhere]">
@@ -57,33 +59,39 @@ export default async function Memorise({ searchParams }: Props) {
         {invalid && <p role="status" className="mb-4 text-sm leading-6 text-[var(--accent-hover)]">
           That reference isn’t in these readings. Try {verse.reference} or <a className="font-bold underline" href="#choose">choose another verse</a>.
         </p>}
+        {invalidOrigin && <p role="status" className="mb-4 text-sm leading-6 text-[var(--accent-hover)]">
+          The linked passage didn’t match this verse. Showing {passage.reference} for context.
+        </p>}
         <div className="grid min-w-0 items-start gap-6 @4xl:grid-cols-[minmax(0,1.65fr)_minmax(18rem,1fr)] @5xl:gap-8">
           <Practice key={id} verse={verse}>
             {guidance && <aside aria-labelledby="reading-guide" className="mt-4 rounded-xl border-s-4 border-[#8a5e27] bg-white/50 px-4 pt-3 text-sm leading-6">
               <h3 id="reading-guide" className="font-bold text-[#754a1a]">Before you practise · GospelArrow guide</h3>
               <p className="mt-1">{guidance}</p>
-              <div className="flex flex-wrap gap-x-5 font-bold text-[#25513b] underline underline-offset-4">
-                <Link className="inline-flex min-h-11 items-center" href={explore as Route} prefetch={false}>Explore {passage.reference}</Link>
-                <a className="inline-flex min-h-11 items-center" href="#choose">Choose another verse</a>
-              </div>
+              <a className="inline-flex min-h-11 items-center font-bold text-[#25513b] underline underline-offset-4" href="#choose">Choose another verse</a>
             </aside>}
             <details className="mt-4 rounded-xl border border-[#2f4d38]/40 px-4">
               <summary className="min-h-12 cursor-pointer py-3 text-sm font-bold text-[#264731]">Read in context · {passage.reference}</summary>
               <p className="text-sm text-[#46593f]">World English Bible{passage.verses.length === 1 && " · This selection contains one verse."}</p>
-              <blockquote className="mt-3 space-y-3">
+              <blockquote className="my-3 space-y-3">
                 {passage.verses.map(line => (
                   <p key={line.reference} aria-current={line.reference === verse.reference ? "true" : undefined}
-                    className="ga-reading-copy font-serif text-lg leading-8 aria-current:border-s-2 aria-current:border-[#8a5e27] aria-current:ps-3 aria-current:font-semibold">
+                    className="ga-reading-copy font-serif text-lg leading-8 aria-[current=true]:border-s-2 aria-[current=true]:border-[#8a5e27] aria-[current=true]:ps-3 aria-[current=true]:font-semibold">
                     <sup className="font-sans text-xs font-semibold text-[#25513b]">{line.number}</sup> {line.text}
                   </p>
                 ))}
               </blockquote>
-              <Link className="my-3 inline-flex min-h-11 items-center text-sm font-bold text-[#25513b] underline underline-offset-4" href={explore as Route} prefetch={false}>Open {passage.reference} in Explore →</Link>
             </details>
+            <div className="mt-1 flex flex-wrap gap-x-5 text-sm font-bold text-[#25513b] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
+              <Link href={explore as Route} prefetch={false}>Open {passage.reference} in Explore →</Link>
+              {!wider && passage.verses.length === 1 && <a href={scriptureHref(verse.reference.split(":")[0])} target="_blank" rel="noreferrer">Read the full chapter on Bible Gateway ↗</a>}
+              {wider && <Link href={wider.href as Route} prefetch={false}>Wider reading · {wider.reference}</Link>}
+              <Link prefetch={false} href="/today">My Day with God</Link>
+            </div>
           </Practice>
           <Collection key={"deck-" + id} id={id} references={references} starters={starters} />
         </div>
         <nav className="mt-6 flex flex-wrap gap-x-6 border-t border-white/10 pt-3" aria-label="More ways to learn">
+          <Link className={link} prefetch={false} href={{ pathname: "/learn/journey" }}>My discipleship journey →</Link>
           <Link className={link} prefetch={false} href={{ pathname: "/learn/path" }}>Learning path →</Link>
           <Link className={link} prefetch={false} href="/study-tools">Bible study tools →</Link>
         </nav>

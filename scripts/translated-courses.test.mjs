@@ -10,12 +10,13 @@ const seo = await moduleUrl("../lib/seo.ts");
 const webText = await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8");
 const { courseIds, courses } = await import(curriculum);
 const { guides } = await import(translations);
-const { courseWords, translatedPath, cataloguePath } = await import(language);
+const { courseWords, translatedPath, cataloguePath, selectedNumber } = await import(language);
 const { courseAlternates, translatedLocales } = await loadModule("../lib/courses/alternates.ts", {
   "@/lib/seo": seo, "./language": language, "@/lib/gospel/languages": await moduleUrl("../lib/gospel/languages.ts"),
 });
 const publication = await moduleUrl("../lib/courses/publication.ts", {
   "@/lib/seo": seo, "./curriculum": curriculum, "./paths": await moduleUrl("../lib/courses/paths.ts"),
+  "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
   "@/lib/learn/readings": await moduleUrl("../lib/learn/readings.ts", {
     "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + webText).toString("base64"),
   }),
@@ -24,6 +25,39 @@ const { localLesson, translatedPack } = await loadModule("../lib/courses/localiz
   "@/lib/seo": seo, "@/lib/discipleship/labels": await moduleUrl("../lib/discipleship/labels.ts"),
   "@/lib/discipleship/scripture": await moduleUrl("../lib/discipleship/scripture.ts"),
   "./curriculum": curriculum, "./publication": publication, "./language": language, "./translations": translations,
+});
+
+test("language switches accept only the selected lesson's own verse fragments", () => {
+  const web = JSON.parse(webText);
+  for (const course of courseIds) for (const lesson of courses[course].lessons) {
+    const numbers = web[lesson.passage].map(verse => verse.number);
+    for (const number of numbers) assert.equal(selectedNumber("#verse-" + number, numbers), number);
+    for (const value of ["", "#verse-0", "#verse-999", "#verse-01", "#private", "#top",
+      "#verse-" + numbers[0] + "?name=private", "#verse-" + numbers[0] + "#extra"]) {
+      assert.equal(selectedNumber(value, numbers), "");
+    }
+  }
+});
+
+test("local pastoral notes in both church lessons agree across reading, narration and download", () => {
+  const cues = {
+    es: [["perdón", "pueblo judío"], ["ocultar", "pida ayuda"]],
+    pt: [["perdão", "povo judeu"], ["encobrir", "peça ajuda"]],
+    fr: [["pardon", "peuple juif"], ["dissimuler", "demander de l’aide"]],
+    sw: [["msamaha", "Wayahudi"], ["kuficha", "kuomba msaada"]],
+    ar: [["المغفرة", "اليهود"], ["الأذى", "طلب المساعدة"]],
+  };
+  for (const locale of translatedLocales) {
+    const pack = translatedPack(locale, "church");
+    for (const [index, number] of [1, 4].entries()) {
+      const { note, narration, edition } = localLesson(locale, "church", number);
+      assert.ok(note && note.heading.includes("GospelArrow"));
+      for (const phrase of cues[locale][index]) assert.ok(note.text.includes(phrase), phrase);
+      assert.deepEqual(narration.slice(2, 4), [note.heading, note.text]);
+      assert.ok(pack.includes([note.heading, note.text, edition.url].join("\r\n\r\n")));
+      assert.equal(pack.split(note.text).length, 2);
+    }
+  }
 });
 
 test("each course catalogue and lesson has six reciprocal language links with existing English URLs", () => {

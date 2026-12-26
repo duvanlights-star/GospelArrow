@@ -9,8 +9,9 @@ const { courseOrder, lessonsPerCourse, lessonPath, mentorPath, leaderPath, cours
 const { courseIds, courses } = await import(curriculum);
 const imports = { "./paths": paths, "./curriculum": curriculum, "@/lib/seo": await moduleUrl("../lib/seo.ts") };
 const web = await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8");
-const { isCourse, allLessons, lessonText, studyPack } = await loadModule("../lib/courses/publication.ts", {
+const { isCourse, allLessons, lessonNote, lessonText, studyPack } = await loadModule("../lib/courses/publication.ts", {
   ...imports,
+  "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
   "@/lib/learn/readings": await moduleUrl("../lib/learn/readings.ts", {
     "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + web).toString("base64"),
   }),
@@ -54,6 +55,21 @@ test("each course file contains the four full WEB readings, explanations, practi
       }
       assert.ok(!file.includes(item.leader));
     }
+  }
+});
+
+test("the English lesson, speech and downloaded study put guidance before difficult passages", () => {
+  const file = studyPack("church");
+  for (const [index, phrase] of [[0, "blaming Jewish people"], [3, "covering up harm"]]) {
+    const lesson = courses.church.lessons[index];
+    const note = lessonNote(lesson);
+    const narration = lessonText(lesson);
+    assert.ok(note.text.includes(phrase));
+    const start = narration.indexOf(note.heading);
+    assert.ok(start >= 0);
+    assert.equal(narration[start + 1], note.text);
+    assert.equal(narration[start + 2], lesson.passage + " · World English Bible");
+    assert.ok(file.includes(narration.slice(start, start + 3).join("\r\n\r\n")));
   }
 });
 

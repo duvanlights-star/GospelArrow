@@ -8,7 +8,8 @@ import { DueReviews } from "@/components/memory/DueReviews";
 import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
 import { weekSelection } from "@/lib/learn/weeks";
-import { paths } from "@/lib/learning/paths";
+import { tracks } from "@/lib/learning/overview";
+import { FaithInAction } from "@/components/learning/FaithInAction";
 import { passageKey } from "@/lib/study/pairs";
 import { absoluteUrl } from "@/lib/seo";
 
@@ -21,9 +22,6 @@ export const metadata = { title, description, alternates: { canonical: url },
 const card = "min-w-0 rounded-2xl border border-white/10 bg-white/[0.03] p-5 @xl:p-6";
 const heading = "ga-display mb-3 text-2xl leading-tight text-[var(--cream)] @xl:text-3xl";
 const link = "inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--teal)] underline underline-offset-4 hover:text-white";
-const tracks = paths.map(({ id, label, sessions }) => ({
-  id, label, sessions: sessions.map(({ id, title, passage, day }) => ({ id, title, passage, day })),
-}));
 
 export default async function Today() {
   await connection();
@@ -40,50 +38,60 @@ export default async function Today() {
             <time className="text-sm font-bold text-[var(--teal)]" dateTime={date}>{dateLabel} · UTC</time>
             <h1 className="ga-display mt-2 text-4xl leading-tight text-[var(--cream)] @xl:text-6xl">{title}</h1>
           </div>
-          <Link className={link} href="/learn?section=library">My library →</Link>
-        </header>
-        <section className="ga-light-panel relative isolate overflow-hidden rounded-3xl p-5 text-[#213925] @xl:p-8 @4xl:p-10 [&_:focus-visible]:outline-[#245133]!" aria-labelledby="daily-passage">
-          <Sunrise />
-          <div className="relative @2xl:max-w-[66%]">
-            <h2 id="daily-passage" className="text-sm font-extrabold tracking-widest text-[#675323] uppercase">Today’s Scripture</h2>
-            <blockquote className="ga-reading-copy mt-4 font-serif text-2xl leading-snug text-pretty @xl:text-3xl">{excerpt.text}</blockquote>
-            <p className="mt-3 text-sm font-semibold">{excerpt.verse} · World English Bible</p>
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-bold">
-              <Link className="inline-flex min-h-12 items-center rounded-xl bg-[#264730] px-4 py-2 text-[#fff8e0] hover:bg-[#385f42]" href="/learn?section=daily" prefetch={false}>Read today’s devotional →</Link>
-              <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/explore?passage=${passageKey(devotion.passage)}&verse=${verse}`} prefetch={false}>Explore {devotion.passage}</Link>
-            </div>
+          <div className="flex flex-wrap gap-x-5">
+            <Link className={link} href="/learn/journey" prefetch={false}>My discipleship journey →</Link>
+            <Link className={link} href="/learn?section=library">My library →</Link>
           </div>
-        </section>
-        <div className="mt-5 grid items-start gap-5 @3xl:grid-cols-[1.24fr_1fr]">
-          <div className="grid min-w-0 gap-5">
-            <section className={card}>
-              <h2 className={heading}>{devotion.title}</h2>
-              <p className="ga-reading-copy leading-7">{devotion.reflection}</p>
-              <div className="mt-5 border-l-2 border-[var(--accent-hover)] pl-4">
-                <h3 className="font-bold text-[var(--accent-hover)]">A prayer for today</h3>
-                <p className="mt-1 font-serif text-xl leading-8 text-[var(--cream)]">{devotion.prayer}</p>
+        </header>
+        <div className="grid gap-5 @4xl:grid-cols-[minmax(0,1.65fr)_minmax(16rem,1fr)]">
+          <section className="flex min-w-0 flex-col justify-center rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-5 @4xl:col-start-2 @4xl:row-start-1 @4xl:p-6 [&>a]:self-start">
+            <h2 className={heading}>Continue learning</h2>
+            <SuggestedReading tracks={tracks} compact />
+          </section>
+          <section className="@container/scripture ga-light-panel relative isolate overflow-hidden rounded-3xl p-5 text-[#213925] @xl:p-7 @4xl:col-start-1 @4xl:row-start-1 [&_:focus-visible]:outline-[#245133]!" aria-labelledby="daily-passage">
+            <Sunrise />
+            <div className="relative @lg/scripture:max-w-[66%]">
+              <h2 id="daily-passage" className="text-sm font-extrabold tracking-widest text-[#675323] uppercase">Today’s Scripture</h2>
+              <blockquote className="ga-reading-copy mt-4 font-serif text-2xl leading-snug text-pretty @xl/scripture:text-3xl">{excerpt.text}</blockquote>
+              <p className="mt-3 text-sm font-semibold">{excerpt.verse} · World English Bible</p>
+              <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 text-sm font-bold">
+                <Link className="inline-flex min-h-12 items-center rounded-xl bg-[#264730] px-4 py-2 text-[#fff8e0] hover:bg-[#385f42]" href="/learn?section=daily" prefetch={false}>Read today’s devotional →</Link>
+                <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href={`/explore?passage=${passageKey(devotion.passage)}&verse=${verse}`} prefetch={false}>Explore {devotion.passage}</Link>
               </div>
-              <h3 className="mt-5 font-bold text-[var(--teal)]">Put it into practice</h3>
-              <p className="mt-1 leading-7">{devotion.action}</p>
-              <DailyProgress id={"devotion:" + devotion.slug} />
-            </section>
+            </div>
+          </section>
+        </div>
+        <div className="mt-5 grid items-start gap-5 @4xl:grid-cols-[minmax(0,1.65fr)_minmax(16rem,1fr)]">
+          <section className={card}>
+            <h2 className={heading}>{devotion.title}</h2>
+            <p className="ga-reading-copy leading-7">{devotion.reflection}</p>
+            <div className="mt-5 border-l-2 border-[var(--accent-hover)] pl-4">
+              <h3 className="font-bold text-[var(--accent-hover)]">A prayer for today</h3>
+              <p className="mt-1 font-serif text-xl leading-8 text-[var(--cream)]">{devotion.prayer}</p>
+            </div>
+            <h3 className="mt-5 font-bold text-[var(--teal)]">Put it into practice</h3>
+            <p className="mt-1 leading-7">{devotion.action}</p>
+            <FaithInAction reading={devotion.slug} />
+            <DailyProgress id={"devotion:" + devotion.slug} />
+            <a className={link + " mt-2"} href={"/learn/offline?reading=" + devotion.slug} download={"gospelarrow-" + devotion.slug + ".txt"}>Download this Bible study (TXT) ↓</a>
+          </section>
+          <div className="grid min-w-0 gap-5">
             <section className={card}>
               <h2 className={heading}>Verse practice</h2>
-              <DueReviews />
-              <Link className={link + " mt-2"} href={`/learn/memorise?verse=${verse}`} prefetch={false}>Practise {excerpt.verse.split("–")[0]}</Link>
-            </section>
-          </div>
-          <div className="grid min-w-0 gap-5">
-            <section className="rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-5 @xl:p-6">
-              <h2 className={heading}>Continue learning</h2>
-              <SuggestedReading tracks={tracks} />
+              <div className="flex flex-wrap items-center gap-x-5 [&>p]:w-full">
+                <DueReviews />
+                <Link className={link + " mt-2"} href={`/learn/memorise?verse=${verse}&passage=${passageKey(devotion.passage)}`} prefetch={false}>Practise {excerpt.verse.split("–")[0]}</Link>
+              </div>
             </section>
             <section className={card}>
               <h2 className={heading}>This week</h2>
               <WeeklyPractice guide={week} />
               <Link className={link} href="/learn/reflections" prefetch={false}>Weekly reflections →</Link>
             </section>
-            <nav aria-label="Prayer and care" className="flex flex-wrap gap-x-5">
+            <nav aria-label="Study, prayer and care" className="flex flex-wrap gap-x-5">
+              <Link className={link} href="/learn/path" prefetch={false}>My learning path</Link>
+              <Link className={link} href="/courses" prefetch={false}>Deeper Bible courses</Link>
+              <Link className={link} href="/learn/review" prefetch={false}>Spiritual growth review</Link>
               <Link className={link} href="/journal" prefetch={false}>Prayer journal</Link>
               <Link className={link} href="/churches/support" prefetch={false}>Church community support</Link>
             </nav>

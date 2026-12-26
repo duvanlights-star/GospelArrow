@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ReadingCompletion } from "@/components/learn/ReadingControls";
+import { ReadingCompletion, ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
 import { guideProgress } from "@/lib/learn/return";
 import type { WeeklyGuideData } from "@/lib/learn/weeks";
@@ -17,40 +17,46 @@ export function DailyProgress({ id }: { id: string }) {
   </div>;
 }
 
-export function SuggestedReading({ tracks }: { tracks: Track[] }) {
-  const { ready, state } = useReading();
-  const { reading, track, finishedFocus, saved, done } = recommend(tracks, state);
+export function SuggestedReading({ tracks, compact = false }: { tracks: Track[]; compact?: boolean }) {
+  const { ready, state, error } = useReading();
+  const suggestion = ready ? recommend(tracks, state) : null;
   return <>
-    <div role="status" className="leading-7">
-      {!ready ? <p>Finding your next reading…</p> : !reading ?
-        <p>You’ve explored all four paths. Revisit a favourite or choose a deeper course.</p> : <>
-          <p className="text-sm font-bold text-[var(--teal)]">{track.label} · {done} of {track.sessions.length} complete</p>
-          <h3 className="mt-2 text-xl font-bold text-[var(--cream)]">{reading.title}</h3>
-          <p className="text-sm">{reading.passage}</p>
-          <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
-            {finishedFocus ? "You’ve finished your focus. Try a reading from another path." : saved
-              ? "You saved this reading in My library and haven’t completed it yet."
-              : "The next unfinished reading in your library focus."}
-          </p>
-        </>}
-    </div>
-    {ready && reading && <Link href="/learn/path" prefetch={false}
-      onNavigate={() => pathPreview.update({ focus: track.id, reading: reading.id })}
-      className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent-hover)] px-4 py-2 text-sm font-bold text-[#201e0e] hover:bg-[var(--cream)]">Open this reading →</Link>}
-    <div className="mt-2 flex flex-wrap gap-x-5">
+    {suggestion ? <Suggestion {...suggestion} compact={compact} /> : error ? <ReadingStatus announce /> :
+      <p role="status" className="leading-7">Finding your next reading…</p>}
+    {!compact && <div className="mt-2 flex flex-wrap gap-x-5">
       <Link href="/learn/path" prefetch={false} className={link}>My learning path</Link>
       <Link href="/courses" prefetch={false} className={link}>Deeper Bible courses</Link>
+    </div>}
+  </>;
+}
+
+function Suggestion({ reading, track, finishedFocus, saved, done, compact }: ReturnType<typeof recommend> & { compact: boolean }) {
+  if (!reading) return <p role="status" className="leading-7">You’ve explored all four paths. Revisit a favourite or choose a deeper course.</p>;
+  return <>
+    <div role="status" className="leading-7">
+      <p className="text-sm font-bold text-[var(--teal)]">{track.label} · {done} of {track.sessions.length} complete</p>
+      <h3 className="mt-2 text-xl font-bold text-[var(--cream)]">{reading.title}</h3>
+      <p className="text-sm">{reading.passage}</p>
+      {(!compact || finishedFocus || saved) && <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+        {finishedFocus ? "You’ve finished your focus. Try a reading from another path." : saved
+          ? "You saved this reading in My library and haven’t completed it yet."
+          : "The next unfinished reading in your library focus."}
+      </p>}
     </div>
+    <Link href="/learn/path" prefetch={false}
+      onNavigate={() => pathPreview.update({ focus: track.id, reading: reading.id })}
+      className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-[var(--accent-hover)] px-4 py-2 text-sm font-bold text-[#201e0e] hover:bg-[var(--cream)]">Open this reading →</Link>
   </>;
 }
 
 export function WeeklyPractice({ guide }: { guide: WeeklyGuideData }) {
-  const { ready, state } = useReading();
-  const { next } = guideProgress(guide.slug, state.completed);
+  const { ready, state, error } = useReading();
+  const next = ready ? guideProgress(guide.slug, state.completed).next : 0;
   return <>
     <p className="font-bold text-[var(--cream)]">{guide.title}</p>
     <p className="my-1 text-sm leading-6 text-[var(--text-secondary)]">
-      {!ready ? "Read, pray and serve" : next ? guide.steps[next - 1].practice : "All three practices are complete. Take a moment to reflect."}
+      {!ready ? (error ? "Progress unavailable. You can still open the guide." : "Read, pray and serve")
+        : next ? guide.steps[next - 1].practice : "All three practices are complete. Take a moment to reflect."}
     </p>
     <Link href={`/learn/week?guide=${guide.slug}${ready && next ? "#practice-" + next : ""}`} className={link + " mr-5"} prefetch={false}>
       {ready && next ? "Continue with practice " + next : "Open weekly guide"} →

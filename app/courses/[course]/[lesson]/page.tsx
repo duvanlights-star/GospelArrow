@@ -8,10 +8,11 @@ import { AppShell } from "@/components/layout/AppShell";
 import { CourseProgress } from "@/components/courses/CourseProgress";
 import { CourseArt } from "@/components/courses/CourseArt";
 import { VerseFocus } from "@/components/courses/VerseFocus";
+import { ReadingNote } from "@/components/courses/ReadingNote";
 import { Listen } from "@/components/gospel/Listen";
 import { courses } from "@/lib/courses/curriculum";
 import { courseSelection, lessonPath, mentorPath, leaderPath } from "@/lib/courses/paths";
-import { allLessons, lessonText, passageFor } from "@/lib/courses/publication";
+import { allLessons, lessonNote, lessonText, passageFor } from "@/lib/courses/publication";
 import { absoluteUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ course: string; lesson: string }> };
@@ -40,13 +41,15 @@ const link = "inline-flex min-h-11 items-center font-semibold text-[var(--teal)]
 export default async function LessonPage(props: Props) {
   const { course, lesson, study, url } = await selection(props);
   const volume = courses[course];
+  const verses = passageFor(study);
+  const note = lessonNote(study);
   return <AppShell pageHeader={{ eyebrow: "Bible courses", title: volume.title, description: study.passage }}>
     <article className="@container mx-auto max-w-[69rem] [overflow-wrap:anywhere]">
       <nav className="flex flex-wrap items-center justify-between gap-x-4 text-sm" aria-label="Course options">
         <Link className={link} href={`/courses#${course}`}>← All courses</Link>
         <a download className={link} href={`/courses/${course}/study.txt`}>Save all four lessons as text</a>
       </nav>
-      <CourseLanguages locale="en" study={{ course, lesson }} />
+      <CourseLanguages locale="en" study={{ course, lesson }} numbers={verses.map(verse => verse.number)} />
       <header className="mt-3 flex items-center justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)]">
         <div className="min-w-0 p-5 @xl:p-7">
           <p className="text-sm font-bold text-[var(--teal)]">{volume.title} · Lesson {lesson} of {volume.lessons.length}</p>
@@ -60,12 +63,13 @@ export default async function LessonPage(props: Props) {
           <section>
             <h2 className={heading}>Before you read</h2>
             <p className={copy}>{study.context}</p>
+            {note && <ReadingNote {...note} />}
             <div className="mt-4"><Listen key={url} locale="en" paragraphs={lessonText(study)} /></div>
           </section>
           <section className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] p-5 @xl:p-7">
             <h2 className={heading}>{study.passage}</h2>
             <p className="mt-1 text-sm font-semibold text-[var(--teal)]">World English Bible</p>
-            <VerseFocus key={url} passage={study.passage} verses={passageFor(study)} url={url} />
+            <VerseFocus key={url} passage={study.passage} verses={verses} url={url} />
             <Link href={comparisonFor(study.passage)} prefetch={false} className={link + " text-sm"}>Compare with a related passage →</Link>
           </section>
           <section>

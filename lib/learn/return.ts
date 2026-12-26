@@ -7,8 +7,11 @@ export type ReturnPaths = {
   journeys: PracticePath[];
   studies: PracticePath[];
   challenges: PracticePath[];
-  readings: string[];
+  plans: PracticePath[];
 };
+
+type ActivityLink = { title: string; detail: string; href: string };
+type ReturnActivity = ActivityLink | { plans: ActivityLink[] };
 
 export function guideProgress(slug: string, completed: string[]) {
   const values = [1, 2, 3].map(step => completed.includes("week:" + slug + ":" + step));
@@ -21,7 +24,7 @@ export function guideLink(slug: string, next = 0) {
 
 // Library writes prepend a completion. Resolve it against public paths instead
 // of recording page views or storing a member's navigation history.
-export function resumeActivity(paths: ReturnPaths, state: ReadingState) {
+export function resumeActivity(paths: ReturnPaths, state: ReadingState): ReturnActivity | null {
   const { completed, saved } = state;
   for (const id of completed) {
     const [kind, slug] = id.split(":");
@@ -40,10 +43,16 @@ export function resumeActivity(paths: ReturnPaths, state: ReadingState) {
       return { title: path.title, detail: unit + " " + next + " of " + path.ids.length,
         href: base + path.slug + "&" + unit.toLowerCase() + "=" + next };
     }
-    if (kind === "devotion" && paths.readings.includes(id)) {
-      const day = paths.readings.findIndex(item => !completed.includes(item)) + 1;
-      if (day) return { title: "Follow Jesus", detail: "Day " + day + " of " + paths.readings.length,
-        href: "/learn?section=plans&plan=follow-jesus&day=" + day };
+    if (kind === "devotion" && paths.plans.some(plan => plan.ids.includes(id))) {
+      // The same mark can come from Today, a learning path or either plan.
+      // Offer each plan with shared progress without assigning an origin to it.
+      const plans = paths.plans.flatMap(plan => {
+        const day = plan.ids.findIndex(item => !completed.includes(item)) + 1;
+        if (!day || !plan.ids.some(item => completed.includes(item))) return [];
+        return [{ title: plan.title, detail: "Day " + day + " of " + plan.ids.length,
+          href: "/learn?section=plans&plan=" + plan.slug + "&day=" + day }];
+      });
+      if (plans.length) return { plans };
     }
   }
   for (const id of saved) {

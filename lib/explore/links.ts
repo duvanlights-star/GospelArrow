@@ -9,3 +9,7 @@ export function explorePath(passage: string, verse?: string) {
 export function checkPath(passage: string, verse?: string) {
   return `${explorePath(passage, verse)}#understanding` as const;
 }
+
+export function memorisePath(passage: string, verse: string) {
+  return `/learn/memorise?verse=${passageKey(verse)}&passage=${passageKey(passage)}` as const;
+}

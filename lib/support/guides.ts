@@ -285,12 +285,13 @@ export function supportGuide(query: SupportQuery) {
   const guide = guides[need.id];
   const verse = getPassage(guide.passage)?.find(item => item.number === guide.verse);
   if (!verse) throw new Error("Missing support reading for " + need.id);
+  const reference = guide.passage.split(":")[0] + ":" + verse.number;
   return {
     role, need, journey: guide[role.id], plan: guide.plan,
     invalid: (query.role !== undefined && role.id !== query.role) || (query.need !== undefined && need.id !== query.need),
     scripture: {
-      passage: guide.passage, text: verse.text, verse: guide.passage.split(":")[0] + ":" + verse.number,
-      reflection: guide.reflection, explore: `/explore?passage=${passageKey(guide.passage)}` as const,
+      passage: guide.passage, text: verse.text, verse: reference,
+      reflection: guide.reflection, explore: `/explore?passage=${passageKey(guide.passage)}&verse=${passageKey(reference)}` as const,
     },
   };
 }

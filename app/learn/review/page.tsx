@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { AppShell } from "@/components/layout/AppShell";
+import { ReflectionNotes } from "@/components/learning/ReflectionNotes";
+import { FaithInAction } from "@/components/learning/FaithInAction";
+import { getPassage } from "@/lib/learn/readings";
+import { devotions } from "@/lib/learn/devotions";
+import { growthReview } from "@/lib/learning/review";
+import { passageKey } from "@/lib/study/pairs";
+
+const title = "Spiritual growth review";
+const description = "Take a quiet moment with Scripture to reflect on prayer, service and your next step with Jesus.";
+export const metadata = { title, description, alternates: { canonical: "/learn/review" } };
+const link = "inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--teal)] underline underline-offset-4 hover:text-white";
+const periodLink = "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-bold text-[var(--cream)] hover:underline aria-[current=page]:bg-[var(--accent-hover)] aria-[current=page]:text-[#201e0e]";
+
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ period?: string | string[] }> }) {
+  const { guide, reading, invalid } = growthReview((await searchParams).period, new Date(), devotions);
+  const { label, period } = guide.review;
+  const lines = getPassage(reading.passage)!;
+  return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "A private pause for prayer" }}>
+    <article className="@container mx-auto max-w-[68rem] [overflow-wrap:anywhere]">
+      <nav aria-label="Reflection options" className="mb-3 flex flex-wrap justify-between gap-x-4">
+        <Link prefetch={false} href="/learn/journey" className={link}>← My discipleship journey</Link>
+        <Link prefetch={false} href="/learn/reflections" className={link}>Weekly guide questions →</Link>
+      </nav>
+      <h1 className="ga-display text-4xl leading-tight text-[var(--cream)] @xl:text-6xl">{title}</h1>
+      <p className="mt-3 max-w-2xl text-lg leading-7 text-[var(--text-secondary)]">{description} Use any question that helps and leave the rest.</p>
+      <div className="my-5 flex flex-wrap items-center gap-4">
+        <nav className="inline-flex flex-wrap gap-1 rounded-full border border-white/15 p-1" aria-label="Review period">
+          <Link className={periodLink} aria-current={period === "week" ? "page" : undefined} href="/learn/review" prefetch={false}>Weekly</Link>
+          <Link className={periodLink} aria-current={period === "month" ? "page" : undefined} href="/learn/review?period=month" prefetch={false}>Monthly</Link>
+        </nav>
+        <p className="text-sm font-bold text-[var(--teal)]">{label} · UTC</p>
+      </div>
+      {invalid && <p role="status" className="mb-4">That period is unavailable. Here’s the weekly review.</p>}
+      <div className="grid items-start gap-8 @3xl:grid-cols-[1fr_1.15fr]">
+        <section className="min-w-0 rounded-3xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-5 @xl:p-7">
+          <h2 className="ga-display text-3xl leading-tight text-[var(--cream)]">{guide.title}</h2>
+          <details className="my-3 border-y border-white/15">
+            <summary className="min-h-12 cursor-pointer py-3 font-semibold text-[var(--teal)]">Read {reading.passage}</summary>
+            <p className="mb-2 text-sm text-[var(--text-secondary)]">World English Bible</p>
+            <div className="space-y-3 pb-4 font-serif text-lg leading-8">
+              {lines.map(line => <p key={line.number} className="ga-reading-copy"><sup className="mr-2 font-sans text-xs font-bold">{line.number}</sup>{line.text}</p>)}
+            </div>
+          </details>
+          <p className="ga-reading-copy leading-7">{reading.reflection}</p>
+          <Link className={link} prefetch={false} href={`/explore?passage=${passageKey(reading.passage)}`}>Explore {reading.passage} →</Link>
+          <h3 className="mt-3 font-bold text-[var(--accent-hover)]">A prayer</h3>
+          <p className="mt-2 font-serif text-xl leading-8">{reading.prayer}</p>
+          <FaithInAction reading={reading.slug} />
+        </section>
+        <ReflectionNotes key={period + label} guide={guide} />
+      </div>
+    </article>
+  </AppShell>;
+}

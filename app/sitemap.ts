@@ -14,7 +14,7 @@ import { prayerSchedule } from "@/lib/community/events";
 import { readingPlans } from "@/lib/learn/devotions";
 import { absoluteUrl } from "@/lib/seo";
 
-const staticRoutes = ["/", "/discover", "/today", "/learn/reflections", "/learn/path", "/learn/memorise", "/explore", "/churches/support", "/family", "/study-tools", "/churches/leadership", "/mentorship", "/churches/leaders", "/discipleship", "/churches", "/talents", "/testimonies", "/learn", "/community", "/community/groups", "/community/events", "/community/studies", "/community/outreach", "/learn/journeys", "/news", "/about", "/contact", "/faq", "/posting-guide", "/community-guidelines", "/privacy", "/terms"];
+const staticRoutes = ["/", "/discover", "/today", "/learn/journey", "/learn/review", "/learn/reflections", "/learn/path", "/learn/memorise", "/explore", "/churches/support", "/family", "/study-tools", "/churches/leadership", "/mentorship", "/churches/leaders", "/discipleship", "/churches", "/talents", "/testimonies", "/learn", "/community", "/community/groups", "/community/events", "/community/studies", "/community/outreach", "/learn/journeys", "/news", "/about", "/contact", "/faq", "/posting-guide", "/community-guidelines", "/privacy", "/terms"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();

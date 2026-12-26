@@ -1,6 +1,6 @@
 export function Sunrise() {
   return <svg aria-hidden="true" viewBox="0 0 320 290" preserveAspectRatio="xMaxYMid slice"
-    className="absolute inset-y-0 right-0 hidden h-full w-[32%] @2xl:block">
+    className="absolute inset-y-0 right-0 hidden h-full w-[32%] @lg/scripture:block">
     <defs>
       <linearGradient id="dawn" x1="0" x2="0" y1="0" y2="1">
         <stop stopColor="#92c2b9"/><stop offset=".55" stopColor="#ffe4a0"/><stop offset="1" stopColor="#d5985b"/>

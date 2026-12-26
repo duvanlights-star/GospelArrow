@@ -1,5 +1,6 @@
 import { courseIds, courses } from "@/lib/courses/curriculum";
 import { lessonPath } from "@/lib/courses/paths";
+import { devotions } from "@/lib/learn/devotions";
 import { comparisonPath, pairs, passageKey } from "@/lib/study/pairs";
 import { library } from "@/lib/study/readings";
 import { discoveries } from "./discoveries";
@@ -13,8 +14,16 @@ const lessons = new Map(courseIds.flatMap(id => courses[id].lessons.map((lesson,
 ] as const)));
 
 const byKey = new Map(library.map(reading => [passageKey(reading.reference), reading]));
+const days = new Map(devotions.map((item, index) => [item.passage, index + 1]));
+
+function readingTheme(reference: string) {
+  if (!Object.hasOwn(discoveries, reference)) return undefined;
+  return lessons.get(reference)?.theme ?? (days.has(reference) ? "Daily reading" : undefined);
+}
+
 export const catalogue = library.map(({ reference, book }) => ({
-  key: passageKey(reference), reference, book, theme: lessons.get(reference)?.theme,
+  key: passageKey(reference), reference, book, theme: readingTheme(reference), day: days.get(reference),
+  course: lessons.get(reference)?.course,
 }));
 
 export function exploreSelection(value?: string | string[], verse?: string | string[]) {
@@ -31,7 +40,7 @@ export function exploreSelection(value?: string | string[], verse?: string | str
   return {
     invalid: invalidPassage || invalidVerse, invalidPassage, invalidVerse,
     initialIndex: Math.max(0, selected),
-    key: passageKey(reference), reading, lesson, sections,
+    key: passageKey(reference), reading, lesson, sections, theme: readingTheme(reference),
     relatedLesson: lesson ?? (companion ? lessons.get(companion) : undefined),
     comparison: companion ? { title: companion, href: comparisonPath(reference, companion) } : undefined,
   };

@@ -43,7 +43,8 @@ test('eighteen distinct journeys have private templates, exact WEB excerpts and 
     assert.equal(guide.role.id, role);
     assert.equal(guide.need.id, need);
     assert.equal(guide.scripture.passage, passage);
-    assert.equal(guide.scripture.explore, '/explore?passage=' + key);
+    const verse = guide.scripture.verse.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    assert.equal(guide.scripture.explore, '/explore?passage=' + key + '&verse=' + verse);
     assert.equal(guide.scripture.verse, passage.split(':')[0] + ':' + number);
     assert.equal(guide.scripture.text, readings[passage].find(verse => verse.number === number).text);
     assert.equal(guide.journey.steps.length, 3);
