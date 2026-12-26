@@ -28,7 +28,7 @@ const sequences: Record<ReadingFocus, [slug: string, companion: string, compare:
     ["a-gift-before-the-work", "Titus 3:4–7", "Name the source of salvation in each letter. What future does the writer of Titus look towards?"],
     ["comfort-to-pass-on", "Romans 5:1–5", "What does Paul say about comfort in one passage and hope in the other? How could we listen before offering words?"],
     ["on-the-mountain", "Exodus 3:1–12", "Moses asks who he is to go. Some disciples doubt. What assurance accompanies each commission?"],
-    ["a-future-with-god", "2 Corinthians 4:16–18", "What is still unseen in Paul’s letter? What does the voice from the throne say will come to an end?"],
+    ["a-future-with-god", "2 Corinthians 4:16–18", "What is still unseen in Paul’s letter? What does the voice from heaven say will end in Revelation 21:3–4? What does the one on the throne add in verse 5?"],
   ],
   service: [
     ["justice-in-small-decisions", "Leviticus 19:15–18", "What might doing justice in Micah look like when judging a dispute between neighbours?"],
@@ -91,3 +91,35 @@ export const sevenDayPlans = paths.map(path => ({
 }));
 
 export type SevenDayPlan = (typeof sevenDayPlans)[number];
+
+// Keep the first week identical to the existing plan. Explore the other
+// themes in a different order for each starting focus. Completion always
+// belongs to a devotional, including when a reader extends a plan.
+const progression: Record<ReadingFocus, ReadingFocus[]> = {
+  explore: ["explore", "prayer", "hope", "service"],
+  prayer: ["prayer", "hope", "service", "explore"],
+  hope: ["hope", "prayer", "explore", "service"],
+  service: ["service", "explore", "prayer", "hope"],
+};
+
+const blocks = sevenDayPlans.map(plan => ({
+  ...plan,
+  sessions: plan.sessions.map(item => ({ ...item, focus: plan.id, theme: plan.label })),
+}));
+const closingDays = [
+  session(["when-someone-else-succeeds", "John 15:1–8", "What does Jesus say a branch needs to bear fruit? How might that shape our response to someone else’s success?"]),
+  session(["before-you-press-send", "James 1:19–25", "Compare the gentle answer in Proverbs with James’s invitation to listen. Which could you practise in your next conversation?"]),
+].map(item => {
+  const { prayer, reflection } = devotions[item.day - 1];
+  return { ...item, prayer, reflection };
+});
+
+export const discipleshipPlans = blocks.map(plan => ({
+  ...plan,
+  sessions: [
+    ...progression[plan.id].flatMap(focus => blocks.find(block => block.id === focus)!.sessions),
+    ...closingDays.map(item => ({ ...item, theme: "Carry it forward", focus: plan.id })),
+  ],
+}));
+
+export type DiscipleshipPlan = (typeof discipleshipPlans)[number];

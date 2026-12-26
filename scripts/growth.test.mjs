@@ -24,6 +24,130 @@ const { offlineReading } = await loadModule("../lib/learning/offline.ts", {
 const { studies } = await loadModule("../lib/explore/checks.ts");
 const reflections = await loadModule("../lib/learning/reflections.ts");
 const web = JSON.parse(await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8"));
+const { parsePlanLink } = await loadModule("../lib/learning/plan.ts");
+const planReviews = await loadModule("../lib/learning/plan-review.ts", { "./plan": await moduleUrl("../lib/learning/plan.ts") });
+const prompts = await loadModule("../lib/learning/short-questions.ts");
+const { discipleshipPlans } = await loadModule("../lib/learning/paths.ts", {
+  "@/lib/learn/devotions": await moduleUrl("../lib/learn/devotions.ts"),
+  "@/lib/learn/guidance": await moduleUrl("../lib/learn/guidance.ts"),
+  "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
+  "@/lib/learn/readings": await moduleUrl("../lib/learn/readings.ts", {
+    "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + JSON.stringify(web)).toString("base64"),
+  }),
+});
+
+const section = query => planReviews.selectPlanReview(discipleshipPlans, query, prompts);
+
+test("all 32 plan review sections use plan day numbers, the right focus, short questions and a public return", () => {
+  let count = 0;
+  for (const plan of discipleshipPlans) for (const days of [7, 14, 30]) {
+    const total = Math.ceil(days / 7);
+    for (let week = 1; week <= total; week++) {
+      count++;
+      const data = section({ plan: plan.id, days: String(days), week: String(week), answers: "private-example" });
+      assert.equal(data.href, "/learn/review?plan=" + plan.id + "&days=" + days + "&week=" + week);
+      assert.equal(data.sections.length, total);
+      assert.equal(data.sections[week - 1].href, data.href);
+      assert.doesNotMatch(JSON.stringify(data), /private-example|"lines"|"companion"|"compare"/);
+      const start = (week - 1) * 7;
+      const expected = plan.sessions.slice(start, Math.min(week * 7, days));
+      assert.equal(data.theme, expected[0].theme);
+      assert.deepEqual(data.readings.map(item => item.id), expected.map(item => item.id));
+      assert.deepEqual(data.returnPath, data.readings[0].href);
+      if (week === 5) {
+        assert.equal(data.titleRange, "Closing days · Days 29–30");
+        assert.deepEqual(data.readings.map(item => item.passage), ["Galatians 5:22–26", "Proverbs 15:1–4"]);
+        assert.match(data.question, /walking by the Spirit.*gentle and truthful reply/);
+      } else {
+        assert.equal(data.question, discipleshipPlans.find(item => item.id === expected[0].focus).review);
+      }
+      const url = "https://example.invalid" + data.href;
+      const { guides, message, done } = planReviews.reviewReadings(data, expected.map(item => item.id), url);
+      assert.equal(done, expected.length);
+      assert.match(message, /every reading/);
+      guides.forEach((guide, i) => {
+        const item = expected[i];
+        const day = start + i + 1;
+        const { pathname, query, hash } = data.readings[i].href;
+        assert.equal(pathname + hash, "/learn/plan#plan-day");
+        assert.deepEqual(parsePlanLink(query), { focus: plan.id, days, day });
+        assert.equal(guide.planReading.day, day);
+        assert.equal(guide.prompts.length, 4);
+        assert.equal(guide.prompts[0], prompts.shortQuestions[item.id]);
+        assert.match(guide.prompts[0], /\?$/);
+        assert.equal(guide.prompts[3], data.question);
+        assert.equal(guide.planReading.alternative, prompts.gentleAlternatives[item.id]);
+        assert.equal(guide.planReading.note, careNotes[item.passage]);
+        const text = reflections.reflectionText(guide, []);
+        for (const fragment of ["Day " + day + " · " + item.title, item.reference, item.text, item.prayer, item.action,
+          item.note, prompts.gentleAlternatives[item.id], ...guide.prompts].filter(Boolean)) assert.ok(text.includes(fragment), fragment);
+        assert.ok(text.endsWith(url));
+        assert.doesNotMatch(text, /private-example|marked complete|devotion:/);
+      });
+    }
+  }
+  assert.equal(count, 32);
+});
+
+test("plan review validates complete public links and only counts this section’s actual marks", () => {
+  const valid = { plan: "service", days: "14", week: "2" };
+  for (const changes of [{ plan: "constructor" }, { plan: ["service"] }, { week: "3" }, { days: "7" },
+    { days: "07" }, { days: ["14", "30"] }, { week: undefined }, { week: "02" }, { week: ["2"] }, { week: "2#private" }]) {
+    assert.equal(section({ ...valid, ...changes }), null);
+  }
+  const data = section(valid);
+  const marks = completed => planReviews.reviewReadings(data, completed, "https://example.invalid" + data.href);
+  const [first, second, third] = data.readings;
+  assert.equal(marks().selected.planReading.marked, undefined);
+  assert.equal(marks().message, "");
+  const empty = marks([discipleshipPlans.find(x => x.id === "service").sessions[0].id, "lesson:gospel"]);
+  assert.equal(empty.selected.slug, first.id);
+  assert.equal(empty.done, 0);
+  assert.match(empty.message, /any passage/);
+  assert.equal(marks([third.id, third.id]).done, 1);
+  assert.equal(marks([third.id, second.id]).selected.slug, second.id);
+  assert.equal(marks([third.id, second.id]).done, 2);
+});
+
+test("the plan review shows public readings first, keeps marks out of links and sends only the site origin to reminders", async () => {
+  const code = await readFile(new URL("../components/learning/PlanReview.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(code, /localStorage|sessionStorage|fetch\(|<form|navigator\.share|console\.|supabase/);
+  const js = ts.transpileModule(code, { compilerOptions: {
+    jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS,
+  } }).outputText;
+  const jsx = (type, props) => ({ type, props });
+  const plan = section({ plan: "prayer", days: "30", week: "5" });
+  const origin = "https://example.invalid";
+  const library = { ready: false, state: { completed: [plan.readings[1].id], saved: [plan.readings[0].id] } };
+  const modules = {
+    "react/jsx-runtime": { jsx, jsxs: jsx }, "next/link": { __esModule: true, default: "a" },
+    "@/components/learn/ReadingProvider": { useReading: () => library },
+    "@/components/learn/ReadingControls": { ReadingStatus: "status" },
+    "@/lib/learning/plan-review": planReviews, "./ReflectionNotes": { ReflectionNotes: "questions" },
+    "./ReviewReminder": { ReviewReminder: "reminder" },
+  };
+  const exports = {};
+  new Function("exports", "require", js)(exports, name => modules[name]);
+  const flatten = node => Array.isArray(node) ? node.flatMap(flatten) : node?.props ? [node, ...flatten(node.props.children)] : [];
+  function view() {
+    const nodes = flatten(exports.PlanReview({ plan, origin }));
+    const props = name => nodes.find(x => x.type === name).props;
+    assert.deepEqual(props("reminder"), { kind: "plan", origin });
+    const links = nodes.filter(x => x.type === "a").map(x => x.props);
+    assert.equal(links.find(link => link["aria-current"] === "page").href, plan.href);
+    assert.deepEqual(links[0].href, plan.returnPath);
+    assert.equal(props("questions").guide.returnUrl, origin + plan.href);
+    return { guide: props("questions").guide, hrefs: links.map(item => item.href) };
+  }
+  const loading = view();
+  assert.equal(loading.guide.slug, plan.readings[0].id);
+  assert.equal(loading.guide.planReading.marked, undefined);
+  library.ready = true;
+  const loaded = view();
+  assert.equal(loaded.guide.slug, plan.readings[1].id);
+  assert.equal(loaded.guide.planReading.marked, true);
+  assert.deepEqual(loaded.hrefs, loading.hrefs);
+});
 
 test("milestones, saved readings and finished lists only use explicit library marks", () => {
   const readings = devotions.map((item, index) => ({ id: "devotion:" + item.slug, day: index + 1 }));
@@ -151,11 +275,14 @@ test("the current weekly guide, reflection and review agree through a rollover a
     "react/jsx-runtime": { jsx, jsxs: jsx }, "next/link": { __esModule: true, default: "a" },
     "@/components/layout/AppShell": { AppShell: "shell" },
     "@/components/learning/ReflectionNotes": { ReflectionNotes: "questions" },
+    "@/components/learning/PlanReview": { PlanReview: "plan-review" },
     "@/components/learning/ReviewReminder": { ReviewReminder: "reminder" },
     "@/components/learning/FaithInAction": { FaithInAction: "service" },
     "@/lib/learn/weeks": { weeks, weekSelection }, "@/lib/learn/devotions": { devotions },
     "@/lib/learn/readings": { getPassage: ref => web[ref] }, "@/lib/explore/care": { careNotes },
     "@/lib/learning/review": reviews, "@/lib/learning/reflections": reflections,
+    "@/lib/learning/plan-review": planReviews, "@/lib/learning/paths": { discipleshipPlans },
+    "@/lib/learning/short-questions": prompts,
     "@/lib/study/pairs": await loadModule("../lib/study/pairs.ts"),
     "@/lib/seo": { siteUrl: "https://example.invalid", absoluteUrl: path => new URL(path, "https://example.invalid").href },
   };
@@ -174,6 +301,8 @@ test("the current weekly guide, reflection and review agree through a rollover a
       assert.ok(!JSON.stringify(nodes).includes("private-example"));
       const links = nodes.filter(node => node.type === "a").map(({ props }) => ({ ...props, href: props.href.pathname ?? props.href }));
       if (file === "week") return { links };
+      const planReview = nodes.find(node => node.type === "plan-review");
+      if (planReview) return planReview.props;
       const guide = nodes.find(node => node.type === "questions").props.guide;
       assert.ok(links.some(link => link.href === "/learn/plan"));
       assert.deepEqual(nodes.find(node => node.type === "reminder").props, {
@@ -199,6 +328,9 @@ test("the current weekly guide, reflection and review agree through a rollover a
   assert.equal((await review(forward.href)).guide.review.start, "2026-12-21");
   await review("/learn/review?period=month");
   const current = await review("/learn/review");
+  const planPath = "/learn/review?plan=service&days=14&week=2";
+  assert.equal((await review(planPath)).plan.href, planPath);
+  assert.deepEqual((await review("/learn/review?plan=service&days=7&week=2")).guide, current.guide);
   const dated = current.links.filter(link => link.href.includes("&start=") && link.href.startsWith("/learn/review?"));
   const archive = current.links.filter(link => link.href.startsWith("/learn/review?") && link.href.includes("&theme=") && !link.href.includes("&start="));
   assert.equal(dated.length, 3);
@@ -221,8 +353,8 @@ test("return reminders are one local pause with a generic link and no theme or p
   assert.equal(suggestedReturn(now, "month"), "2028-02-29");
   assert.equal(suggestedReturn(now, "week"), "2028-02-07");
   assert.equal(suggestedReturn(new Date(2026, 11, 28), "reflection"), "2027-01-04");
-  const origin = "https://example.invalid/learn/review?theme=still-waters&answers=private-example#notes";
-  for (const [kind, path] of [["reflection", "/learn/reflections"], ["week", "/learn/review"], ["month", "/learn/review?period=month"]]) {
+  const origin = "https://example.invalid/learn/review?theme=still-waters&plan=hope&days=30&week=5&answers=private-example#notes";
+  for (const [kind, path] of [["reflection", "/learn/reflections"], ["week", "/learn/review"], ["month", "/learn/review?period=month"], ["plan", "/learn/plan"]]) {
     const { calendar, at } = returnReminder(now, kind, "2028-02-29", "15:45", origin);
     assert.deepEqual(at, new Date(2028, 1, 29, 15, 45));
     assert.ok(calendar.startsWith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"));
@@ -442,4 +574,45 @@ test("all blank, filled and earlier-step TXT files stay local, preserve drafts o
     }
   }
   assert.equal(files.length, 72 + 24 + 24);
+
+  // Someone can start answering during an account refresh. The next update
+  // must not move that answer onto a different passage or change its download.
+  states = [];
+  const plan = section({ plan: "hope", days: "30", week: "1" });
+  const url = "https://example.invalid" + plan.href;
+  let model = planReviews.reviewReadings(plan, undefined, url);
+  const original = model.selected;
+  function planView() {
+    i = 0;
+    return flatten(exports.ReflectionNotes({ guide: model.selected, choices: model.guides }));
+  }
+  const control = id => planView().find(node => node.props.id === id).props;
+  const draft = () => planView().find(node => node.type === "guard")?.props;
+  const change = (id, value) => control(id).onChange({ target: { value } });
+  assert.equal(control("plan-reading").value, original.slug);
+  assert.ok(JSON.stringify(planView()).includes(original.planReading.alternative));
+  change("reflection-0", "Private example");
+  model = planReviews.reviewReadings(plan, [plan.readings[1].id], url);
+  assert.notEqual(model.selected.slug, original.slug);
+  assert.ok(control("plan-reading").disabled);
+  change("plan-reading", model.selected.slug);
+  assert.equal(control("plan-reading").value, original.slug);
+  draft().download();
+  const [file] = files.at(-1);
+  const text = await resolveObjectURL(file).text();
+  assert.equal(text, reflections.reflectionText(original, ["Private example"]));
+  queue.shift()();
+  draft().clear();
+  assert.equal(draft(), undefined);
+  assert.equal(control("plan-reading").disabled, false);
+  change("plan-reading", model.selected.slug);
+  assert.equal(control("plan-reading").value, model.selected.slug);
+  assert.equal(control("reflection-0").value, "");
+  const challenge = () => planView().find(node => node.props.children === "Use the faith challenge").props;
+  challenge().onClick();
+  assert.equal(control("reflection-3").value, model.selected.review.activity);
+  assert.equal(challenge().disabled, true);
+  draft().clear();
+  change("earlier-step", "A prior step");
+  assert.ok(control("plan-reading").disabled && draft());
 });

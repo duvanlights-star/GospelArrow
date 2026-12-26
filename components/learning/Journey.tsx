@@ -31,8 +31,9 @@ function ReadingList({ title, items, empty }: { title: string; items: PlanReadin
   </details>;
 }
 
-export function Journey({ tracks, readings, outside, children }: {
+export function Journey({ tracks, readings, outside, children, recommendation }: {
   tracks: Track[]; readings: PlanReading[]; outside: PlanReading[]; children?: ReactNode;
+  recommendation?: ReactNode;
 }) {
   const { state, ready, busy, setFocus } = useReading();
   const { paths, finished, saved, milestones } = journeyOverview(tracks, readings, state);
@@ -56,13 +57,13 @@ export function Journey({ tracks, readings, outside, children }: {
             <span className="mt-2 mb-1 flex gap-1" aria-hidden="true">
               {path.sessions.map((session, i) => <span key={session.id} className={"h-1 flex-1 rounded-full " + (ready && path.marks[i] ? "bg-[var(--teal)]" : "bg-white/20")} />)}
             </span>
-            <span className="block text-xs leading-5 text-[var(--teal)]">{ready ? path.count + " of " + path.sessions.length + " complete" : "Six readings"}</span>
+            <span className="block text-xs leading-5 text-[var(--teal)]">{ready ? "Learning path · " + path.count + " of " + path.sessions.length + " complete" : "Six readings"}</span>
           </span>
         </label>)}
       </fieldset>
       <div className="rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-3 @lg:p-5">
         <h2 className={heading + " sr-only @md:not-sr-only @md:mb-2"}>Your next reading</h2>
-        <SuggestedReading tracks={tracks} outside={outside} />
+        {recommendation ?? <SuggestedReading tracks={tracks} outside={outside} />}
         {ready && <ReadingStatus announce />}
         {children}
       </div>

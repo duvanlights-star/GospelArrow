@@ -6,9 +6,23 @@ type Destination =
   | { kind: "history"; key: string }
   | { kind: "control"; element: HTMLAnchorElement | HTMLButtonElement; href?: string };
 
+type Warning = {
+  title: string; help: string; stay: string; download: string; error: string; unavailable: string; leave: string;
+};
+const reviewWarning: Warning = {
+  title: "Keep your notes?",
+  help: "Leaving clears what you wrote. If you want a copy, download it and check the file before leaving.",
+  stay: "Keep writing", download: "Download a copy (TXT)",
+  error: "Couldn’t start a download. Choose Keep writing to copy your notes manually.",
+  unavailable: "That destination is unavailable. Your notes are still here.",
+  leave: "Leave and clear notes",
+};
+
 // One guard covers the surrounding page links, mobile bar and open drawer.
 // No note text enters the navigation state.
-export function DraftGuard({ download, error, clear }: { download: () => void; error: boolean; clear: () => void }) {
+export function DraftGuard({ download, error, clear, warning = reviewWarning }: {
+  download: () => void; error: boolean; clear: () => void; warning?: Warning;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pending = useRef<Destination | null>(null);
   const leaving = useRef(false);
@@ -110,15 +124,15 @@ export function DraftGuard({ download, error, clear }: { download: () => void; e
   return <dialog ref={dialog} data-draft-guard aria-labelledby="leave-title" aria-describedby="leave-help"
     onCancel={event => { event.preventDefault(); stay(); }}
     className="fixed inset-0 z-50 m-auto max-h-[90dvh] w-[min(28rem,90vw)] overflow-auto rounded-3xl border border-white/20 bg-[#18251f] p-6 text-[var(--cream)] shadow-2xl backdrop:bg-black/70">
-    <h2 className="ga-display text-3xl" id="leave-title">Keep your notes?</h2>
-    <p className="mt-3 leading-7" id="leave-help">Leaving clears what you wrote. If you want a copy, download it and check the file before leaving.</p>
+    <h2 className="ga-display text-3xl" id="leave-title">{warning.title}</h2>
+    <p className="mt-3 leading-7" id="leave-help">{warning.help}</p>
     <div className="mt-5 grid gap-3">
       <button type="button" className="min-h-11 rounded-xl bg-[var(--accent-hover)] px-4 py-2 text-sm font-bold text-[#201e0e]"
-        onClick={stay}>Keep writing</button>
-      <button type="button" className={button} onClick={download}>Download a copy (TXT)</button>
-      {error && <p role="alert">Couldn’t start a download. Choose Keep writing to copy your notes manually.</p>}
-      {unavailable && <p role="alert">That destination is unavailable. Your notes are still here.</p>}
-      <button type="button" className={button} disabled={unavailable} onClick={leave}>Leave and clear notes</button>
+        onClick={stay}>{warning.stay}</button>
+      <button type="button" className={button} onClick={download}>{warning.download}</button>
+      {error && <p role="alert">{warning.error}</p>}
+      {unavailable && <p role="alert">{warning.unavailable}</p>}
+      <button type="button" className={button} disabled={unavailable} onClick={leave}>{warning.leave}</button>
     </div>
   </dialog>;
 }

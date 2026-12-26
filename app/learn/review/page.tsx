@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { AppShell } from "@/components/layout/AppShell";
 import { ReflectionNotes } from "@/components/learning/ReflectionNotes";
+import { PlanReview } from "@/components/learning/PlanReview";
 import { ReviewReminder } from "@/components/learning/ReviewReminder";
 import { FaithInAction } from "@/components/learning/FaithInAction";
 import { getPassage } from "@/lib/learn/readings";
 import { devotions } from "@/lib/learn/devotions";
 import { growthReview, weeklyReflectionPath } from "@/lib/learning/review";
+import { selectPlanReview, type ReviewPlanQuery } from "@/lib/learning/plan-review";
+import { discipleshipPlans } from "@/lib/learning/paths";
+import * as prompts from "@/lib/learning/short-questions";
 import { careNotes } from "@/lib/explore/care";
 import { passageKey } from "@/lib/study/pairs";
 import { absoluteUrl, siteUrl } from "@/lib/seo";
@@ -16,10 +20,17 @@ export const metadata = { title, description, alternates: { canonical: "/learn/r
 const link = "inline-flex min-h-11 items-center gap-1 text-sm font-bold text-[var(--teal)] underline underline-offset-4 hover:text-white";
 const periodLink = "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-bold text-[var(--cream)] hover:underline aria-[current=page]:bg-[var(--accent-hover)] aria-[current=page]:text-[#201e0e]";
 
-type Query = { period?: string | string[]; theme?: string | string[]; start?: string | string[] };
+type Query = ReviewPlanQuery & { period?: string | string[]; theme?: string | string[]; start?: string | string[] };
 
 export default async function ReviewPage({ searchParams }: { searchParams: Promise<Query> }) {
   const query = await searchParams;
+  const fromPlan = query.plan !== undefined || query.days !== undefined || query.week !== undefined;
+  if (fromPlan) {
+    const plan = selectPlanReview(discipleshipPlans, query, prompts);
+    if (plan) return <AppShell pageHeader={{ eyebrow: "Learn", title, description: "Reflect on your reading plan" }}>
+      <PlanReview key={plan.href} plan={plan} origin={siteUrl} />
+    </AppShell>;
+  }
   const { guide, reading, invalid, invalidTheme, invalidStart, themes, archive, href } =
     growthReview(query.period, new Date(), devotions, query.theme, query.start);
   const { label, period, start } = guide.review;
@@ -33,6 +44,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         <Link prefetch={false} href={period === "week" ? weeklyReflectionPath(guide.slug, start) : "/learn/reflections"} className={link}>Weekly guide questions →</Link>
       </nav>
       <h1 className="ga-display text-4xl leading-tight text-[var(--cream)] @xl:text-6xl">{title}</h1>
+      {fromPlan && <p role="status" className="mt-3 text-[var(--accent-hover)]">That plan section is unavailable. <Link className={link} href={{ pathname: "/learn/plan" }} prefetch={false}>Choose a reading plan</Link> or use the review below.</p>}
       <p className="mt-2 max-w-2xl leading-7 text-[var(--text-secondary)]">A new theme begins {period === "week" ? "each Monday" : "on the first of each month"}. Choose a date to look back, or pick a theme for any time.</p>
       <div className="my-5 flex flex-wrap items-center gap-4">
         <nav className="inline-flex flex-wrap gap-1 rounded-full border border-white/15 p-1" aria-label="Review period">
@@ -96,7 +108,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
         <div className="min-w-0">
           <ReflectionNotes key={href} guide={{ ...guide, returnUrl: absoluteUrl(href) }} />
           <ReviewReminder key={period} kind={period} origin={siteUrl} />
-          <Link className={link + " mt-2"} prefetch={false} href={{ pathname: "/learn/plan" }}>Try a seven-day plan →</Link>
+          <Link className={link + " mt-2"} prefetch={false} href={{ pathname: "/learn/plan" }}>Choose a reading plan →</Link>
         </div>
       </div>
     </article>

@@ -9,8 +9,10 @@ import { deskLabels } from "@/lib/study/desk-labels";
 import { explorePath, memorisePath } from "@/lib/explore/links";
 import { comparisonLink, withLanguage, type SelectedVerse } from "@/lib/study/navigation";
 import { studyPairs as pairs } from "@/lib/study/pairs";
-import type { Reading, Result, Verse, studyStart, matchPattern } from "@/lib/study/readings";
-import { studySheet } from "@/lib/study/sheet";
+import type { Reading, Result, studyStart, matchPattern } from "@/lib/study/readings";
+import { noteLimit, type StudyEntry as Entry } from "@/lib/study/draft";
+import { draftLabels } from "@/lib/study/draft-labels";
+import { DraftBadge, StudyDraft } from "./StudyDraft";
 import { careForVerse, translatedCare } from "@/lib/explore/care";
 import styles from "./study.module.css";
 
@@ -18,7 +20,6 @@ const action = "inline-flex min-h-11 items-center justify-center rounded-xl bord
 const control = "ga-control mt-2 block min-h-12 w-full min-w-0 max-w-full rounded-xl px-3 text-base";
 const heading = "ga-display text-3xl leading-tight text-[var(--cream)]";
 const hint = "text-sm leading-6 text-[var(--text-secondary)]";
-type Entry = Verse & { passage: string };
 type Side = 0 | 1;
 type Selection = [Reading, Reading];
 type StudyIndex = typeof import("@/lib/study/readings");
@@ -95,13 +96,13 @@ function Search({ initial, index, loading, failed, retry, query, pattern, setQue
   </section>;
 }
 
-function Sheet({ saved, toggle }: { saved: Entry[]; toggle: (verse: Entry) => void }) {
+function Sheet({ saved, toggle, setSaved }: { saved: Entry[]; toggle: (verse: Entry) => void; setSaved: (entries: Entry[]) => void }) {
   const [language] = useGuideLanguage();
   const t = deskLabels(language);
   const [notes, setNotes] = useState("");
-  return <section id="sheet" className={styles.panel + " mt-6 scroll-mt-24"}>
-    <h2 className={heading}>{t.sheet}</h2>
-    <p className={hint + " mt-2"}>{t.sheetHelp}</p>
+  return <section id="sheet" tabIndex={-1} aria-labelledby="sheet-title" className={styles.panel + " mt-6 scroll-mt-24"}>
+    <h2 id="sheet-title" className={heading}>{t.sheet}</h2>
+    <p id="draft-privacy" className={hint + " mt-2"}>{draftLabels(language).privacy}</p>
     {[...new Set(saved.map(verse => careForVerse(verse.reference, language)))].map(text => text && <ReadingNote key={text} text={text} />)}
     <ul className="my-4 divide-y divide-[var(--border-subtle)]">
       {saved.map(verse => <li key={verse.reference} className="py-3">
@@ -114,13 +115,12 @@ function Sheet({ saved, toggle }: { saved: Entry[]; toggle: (verse: Entry) => vo
       </li>)}
     </ul>
     <label className="block font-bold">{t.notes}
-      <textarea dir="auto" className={control + " py-3 font-normal"} rows={4} maxLength={6000} spellCheck={false} autoComplete="off"
+      <textarea dir="auto" aria-describedby="draft-privacy" className={control + " py-3 font-normal"} rows={4} maxLength={noteLimit} spellCheck={false} autoComplete="off"
         value={notes} onChange={event => setNotes(event.target.value)}
-        placeholder="What changed when you read these verses in context? What question remains?" />
+        placeholder={language === "en" ? "What changed when you read these verses in context? What question remains?" : t.customQuestion} />
     </label>
-    {saved.length || notes.trim() ? <a download="GospelArrow-study-sheet.txt" className={action + " mt-4"}
-      href={"data:text/plain;charset=utf-8," + encodeURIComponent("\uFEFF" + studySheet(saved, notes, language, t).toWellFormed())}>{t.download}</a>
-      : <p className={hint + " mt-3"}>{t.emptySheet}</p>}
+    <StudyDraft entries={saved} notes={notes} replace={(entries, value) => { setSaved(entries); setNotes(value); }} />
+    <a className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="#compare">↑ {t.compare}</a>
   </section>;
 }
 
@@ -196,9 +196,9 @@ export function StudyDesk({ initial, origin, guides, focus }: {
       setQuery={search} failed={failed === "search"} retry={() => void load("search")} />
     <section aria-labelledby="compare" className="mt-8">
       <div className="flex flex-wrap items-center justify-between gap-x-4">
-        <h2 id="compare" className={heading}>{t.compare}</h2>
-        <a href="#sheet" className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[var(--teal)] underline underline-offset-4">
-          {t.sheet} <span role="status">({saved.length})</span> ↓
+        <h2 id="compare" tabIndex={-1} className={heading + " scroll-mt-24"}>{t.compare}</h2>
+        <a href="#sheet" className="inline-flex min-h-11 flex-wrap items-center gap-x-2 text-sm font-bold text-[var(--teal)] underline underline-offset-4">
+          {t.sheet} <span role="status">({saved.length})</span><DraftBadge /> ↓
         </a>
       </div>
       {warning && <p role="status" className="mt-2">{t.invalid}</p>}
@@ -259,7 +259,7 @@ export function StudyDesk({ initial, origin, guides, focus }: {
         })}
       </div>
     </section>
-    <Sheet saved={saved} toggle={toggle} />
+    <Sheet saved={saved} setSaved={setSaved} toggle={toggle} />
     <nav className="mt-6 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
       <Link prefetch={false} href={withLanguage(explorePath(target?.passage ?? a.reference, target?.verse), language)}>{t.explorer}</Link>
       <Link prefetch={false} href={withLanguage(memorisePath(target?.passage ?? a.reference, target?.verse ?? a.verses[0].reference), language)}>{t.memory}</Link>

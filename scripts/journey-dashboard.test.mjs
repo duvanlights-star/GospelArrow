@@ -35,7 +35,7 @@ modules["@/lib/learn/web-readings.json"] = JSON.parse(await readFile(new URL("..
 modules["@/lib/learn/readings"] = await compile("lib/learn/readings.ts");
 modules["./paths"] = await compile("lib/learning/paths.ts");
 modules["./dashboard"] = modules["@/lib/learning/dashboard"];
-const { outsidePaths, tracks, readingList, guidedJourneys, groupStudies } = await compile("lib/learning/overview.ts");
+const { outsidePaths, tracks, readingList, guidedJourneys, groupStudies, planDays } = await compile("lib/learning/overview.ts");
 const { emptyLibrary, updateReading } = modules["@/lib/learn/library"];
 const { pathPreview } = modules["@/lib/learning/preview"];
 let reading;
@@ -48,6 +48,10 @@ const { Journey } = await compile("components/learning/Journey.tsx");
 const { LearningPath } = await compile("components/learning/LearningPath.tsx");
 const { ContinueStudy, GuidedJourneys } = await compile("components/learning/GuidedJourneys.tsx");
 const { SuggestedReading } = modules["@/components/learning/DailyPractice"];
+modules["./DailyPractice"] = modules["@/components/learning/DailyPractice"];
+const { PlanLink } = await compile("components/learning/PlanLink.tsx");
+modules["@/lib/learning/short-questions"] = await loadModule("../lib/learning/short-questions.ts");
+const { ReadingPlan } = await compile("components/learning/SevenDayPlan.tsx");
 
 const render = (component, props) => renderToStaticMarkup(createElement(component, props)).replaceAll("&amp;", "&");
 const nodes = element => Array.isArray(element) ? element.flatMap(nodes)
@@ -56,6 +60,42 @@ const overview = { tracks, readings: readingList, outside: outsidePaths };
 const guides = { paths: guidedJourneys };
 const today = { ...guides, compact: true };
 const mark = (state, id) => updateReading(state, { kind: "completed", id, enabled: true });
+
+test("six completed readings offer day seven before another path on both dashboards", () => {
+  for (const track of planDays) {
+    reading = { ready: true, state: { ...emptyLibrary, focus: track.id,
+      completed: track.sessions.slice(0, 6).map(item => item.id) } };
+    for (const compact of [true, false]) {
+      const card = () => render(PlanLink, { ...overview, plans:planDays, compact });
+      assert.match(card(), /6 of 7 complete/);
+      assert.ok(card().includes(track.sessions[6].title));
+      assert.match(card(), /href="\/learn\/plan\?resume=1#plan-day"/);
+      assert.doesNotMatch(card(), /finished your focus|learn\/path\?continue/);
+    }
+    reading.state = mark(reading.state, track.sessions[6].id);
+    const finished = render(PlanLink, { ...overview, plans:planDays });
+    assert.ok(finished.includes("/learn/review?plan=" + track.id + "&days=7&week=1"));
+    assert.ok(!finished.includes("Continue my plan"));
+    reading.ready = false;
+    assert.doesNotMatch(render(PlanLink, { ...overview, plans:planDays }), /7 of 7|Review my plan/);
+  }
+});
+
+test("direct day links render the expected passage and review for every plan and length", () => {
+  const { discipleshipPlans: plans } = modules["./paths"];
+  reading = { ready: true, state: emptyLibrary };
+  for (const plan of plans) for (const days of [7,14,30]) {
+    for (const day of [1,days]) {
+      const linked = {focus:plan.id,days,day};
+      const html = render(ReadingPlan,{plans,linked,resume:false});
+      assert.ok(html.includes('id="plan-day"'));
+      assert.ok(html.includes("Day " + day + " of " + days));
+      assert.ok(html.includes(plan.sessions[day-1].passage));
+      assert.ok(html.includes("/learn/review?plan=" + plan.id + "&days=" + days + "&week=" + Math.ceil(day/7)));
+      assert.equal(html.match(/aria-current="step"/g)?.length,1);
+    }
+  }
+});
 
 test("study shortcuts resolve every completion pattern to the first gap and only expose a public session URL", () => {
   assert.equal(groupStudies.length, studies.length);

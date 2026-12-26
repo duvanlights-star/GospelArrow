@@ -17,15 +17,15 @@ export function DailyProgress({ id }: { id: string }) {
   </div>;
 }
 
-export function SuggestedReading({ tracks, outside = [], compact = false }: {
-  tracks: Track[]; outside?: PlanReading[]; compact?: boolean;
+export function SuggestedReading({ tracks, outside = [], compact = false, skipPrimary = false }: {
+  tracks: Track[]; outside?: PlanReading[]; compact?: boolean; skipPrimary?: boolean;
 }) {
   const { ready, state, error, busy } = useReading();
   const suggestion = ready ? recommend(tracks, state) : null;
   const extra = ready && savedOutsidePaths(outside, state);
   return <>
-    {suggestion ? <Suggestion {...suggestion} compact={compact} busy={busy} /> : error ? <ReadingStatus announce /> :
-      <p role="status" className="leading-7">Finding your next reading…</p>}
+    {!skipPrimary && (suggestion ? <Suggestion {...suggestion} compact={compact} busy={busy} /> : error ? <ReadingStatus announce /> :
+      <p role="status" className="leading-7">Finding your next reading…</p>)}
     {extra && <div className="mt-4 border-t border-white/15 pt-3">
       <p className="text-xs font-bold tracking-wide text-[var(--text-secondary)]">Saved outside your learning paths</p>
       {extra.plans.map(plan => <Link key={plan.href} href={plan.href} prefetch={false}

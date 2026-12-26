@@ -62,7 +62,7 @@ export default async function Reflections({ searchParams }: { searchParams: Prom
         <div className="min-w-0">
           <ReflectionNotes key={href} guide={{ slug, title: topic, passage, prompts: promptsFor(slug), prayer, returnUrl, weekLabel: start ? label : "Undated" }} />
           <ReviewReminder kind="reflection" origin={siteUrl} />
-          <Link className={link + " mt-2"} prefetch={false} href={{ pathname: "/learn/plan" }}>Try a seven-day plan →</Link>
+            <Link className={link + " mt-2"} prefetch={false} href={{ pathname: "/learn/plan" }}>Choose a reading plan →</Link>
         </div>
       </div>
     </article>

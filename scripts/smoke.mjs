@@ -1353,14 +1353,28 @@ test("overlapping passages, pastoral alternatives and cross-Testament connection
   }
 });
 
-test("phase18 seven-day plans, reflections, group returns and French edition notes", async () => {
+test("discipleship plans, reflections, group returns and French edition notes", async () => {
   const [plan, today, journey, review, group, french] = await Promise.all([
     "/learn/plan?notes=private-example", "/today", "/learn/journey", "/learn/review?period=month",
     "/community/studies?group=psalms&session=2", "/explore?passage=psalm-13-1-6&lang=fr",
   ].map(courseHtml));
-  for (const text of ["My seven-day plan", "Explore the Gospel", "Learn to pray", "Find hope", "Serve others"]) assert.ok(plan.includes(text), text);
+  for (const text of ["My discipleship plan", "Explore the Gospel", "Learn to pray", "Find hope", "Serve others", "7 days", "14 days", "30 days"]) assert.ok(plan.includes(text), text);
   assert.ok(!plan.includes("private-example"));
   for (const page of [today, journey, review]) assert.ok(page.includes('href="/learn/plan"'));
   for (const href of ["/today", "/learn/journey"]) assert.ok(group.includes('href="' + href + '"'));
   assert.ok(textDownloads(french).some(text => text.includes("WEB v. 5 · LSG v. 6")));
+});
+
+test("phase19 plan review links preserve focus, endpoints reject invalid sections and no notes are echoed", async () => {
+  const [service, prayer, closing, invalid, badDay, privacy] = await Promise.all([
+    "/learn/review?plan=service&days=7&week=1", "/learn/review?plan=prayer&days=14&week=2",
+    "/learn/review?plan=hope&days=30&week=5&notes=private-example",
+    "/learn/review?plan=service&days=14&week=3", "/learn/plan?plan=hope&days=7&day=8", "/privacy",
+  ].map(courseHtml));
+  assert.ok(service.includes("Serve others") && service.includes("James 2:1–5"));
+  assert.ok(prayer.includes("/learn/plan?plan=prayer&days=14&day=8#plan-day"));
+  assert.ok(closing.includes("Days 29–30") && !closing.includes("private-example"));
+  assert.ok(invalid.includes("That plan section is unavailable"));
+  assert.ok(badDay.includes("That plan link is unavailable"));
+  assert.ok(privacy.includes("/study-tools#sheet") && privacy.includes("Remove saved draft"));
 });

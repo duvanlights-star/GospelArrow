@@ -1,9 +1,9 @@
 import type { ReadingFocus } from "@/lib/learn/guidance";
-import type { Preferences } from "./plan";
+import type { PlanLength, Preferences } from "./plan";
 
 // Keep only choices for this tab's current visit. Never serialise this to a URL,
 // a Supabase record or browser storage, even if the reader remembers their pace.
-type Preview = { focus?: ReadingFocus; reading?: string; prefs?: Preferences };
+type Preview = { focus?: ReadingFocus; reading?: string; prefs?: Preferences; days?: PlanLength };
 
 export function createPreview() {
   let snapshot: Preview | null = null;

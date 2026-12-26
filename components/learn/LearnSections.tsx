@@ -95,7 +95,7 @@ async function LearnContent({ activeSection, lessonSlug, plan, day, quiz, challe
 
 const resources = [
   ["/learn/journey", "My discipleship journey"],
-  ["/learn/plan", "My seven-day plan"],
+  ["/learn/plan", "My discipleship plan"],
   ["/learn/review", "Spiritual growth review"],
   ["/learn/week", "This week’s guide"],
   ["/learn/reflections", "Weekly reflections"],
@@ -142,7 +142,7 @@ export function LearnSections(props: LearnProps) {
             </nav>
             <nav aria-label="More ways to learn" className="mb-2 grid min-w-0 gap-x-4 @xs:grid-cols-2 @2xl:grid-cols-3">
               {resources.map(([href, label]) => (
-                <Link key={href} href={href} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md px-2 font-semibold text-[var(--teal)] underline-offset-4 hover:underline">{label} →</Link>
+                <Link key={href} href={{ pathname: href }} prefetch={false} className="inline-flex min-h-11 items-center gap-2 rounded-md px-2 font-semibold text-[var(--teal)] underline-offset-4 hover:underline">{label} →</Link>
               ))}
             </nav>
           </details>

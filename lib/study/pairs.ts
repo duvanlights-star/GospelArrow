@@ -29,7 +29,7 @@ export const pairs = [
   {
     title: "A place at the table", left: "Mark 2:13–17", right: "Luke 14:12–14",
     context: "Mark recounts the criticism Jesus faces while eating with tax collectors. In Luke, Jesus speaks directly to the person who invited Him.",
-    question: "Who is missing from each speaker’s idea of a guest list? Notice how Jesus addresses the critics in one scene and the host in the other.",
+    question: "Whose presence at the table draws criticism in Mark? In Luke, whom does Jesus ask His host to invite?",
   },
   {
     title: "Receiving mercy", left: "Luke 23:39–43", right: "Ephesians 2:4–10",
@@ -43,8 +43,8 @@ export const pairs = [
   },
   {
     title: "Hearing good news", left: "Acts 2:32–41", right: "Romans 10:13–15",
-    context: "Acts records listeners interrupting a public address with a question. Romans works back through a chain of questions about hearing and believing.",
-    question: "Work backwards from the crowd’s response. Which parts of Paul’s chain can you see in the scene that Peter describes?",
+    context: "Acts records the crowd’s question after Peter speaks. Romans works back through a chain of questions about hearing and believing.",
+    question: "Work backwards from the crowd’s response. Which parts of Paul’s chain can you see in the encounter with Peter?",
   },
   {
     title: "Opening a home", left: "Acts 16:11–15", right: "Romans 16:3–5",
@@ -59,7 +59,7 @@ export const pairs = [
   {
     title: "Gifts in action", left: "1 Peter 4:8–11", right: "1 John 3:16–18",
     context: "Peter names hospitality, speech and service. John asks what happens when someone with resources sees a person in need.",
-    question: "In each letter, what makes love visible? Find one detail about the giver and another about the person receiving care.",
+    question: "In each letter, what makes love visible? What do you notice about the giver and about the person receiving care?",
   },
 ] as const;
 
@@ -127,13 +127,17 @@ export const testamentPairs = [
   },
 ] as const;
 
-// Two course comparisons already span both Testaments. Keep one card per
-// comparison on the desk while making all of them available in Explore.
-export const connections = [...testamentPairs, ...pairs.filter(pair =>
+// Keep the fourteen cross-Testament connections first in Explore. Two
+// already appear among the course comparisons on the study desk.
+export const testamentConnections = [...testamentPairs, ...pairs.filter(pair =>
   pair.left === "Genesis 12:1–9" || pair.left === "Genesis 21:1–7"
 )] as const;
 
 export const studyPairs = [...pairs, ...testamentPairs];
+export const connections = [
+  ...testamentConnections,
+  ...pairs.filter(pair => !testamentConnections.some(item => item.title === pair.title)),
+] as const;
 
 export function passageKey(reference: string) {
   return reference.toLowerCase().replace(/[^a-z0-9]+/g, "-");

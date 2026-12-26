@@ -45,7 +45,8 @@ export function ReviewReminder({ kind, origin }: { kind: ReturnKind; origin: str
           }
         }}>Download reminder (.ics)</a>}
       <p className="text-[var(--text-secondary)]">
-        Open the file in your calendar to add one event. {reminder?.url && "It links to the current questions on GospelArrow. "}
+        Open the file in your calendar to add one event. {reminder?.url && (kind === "plan"
+          ? "It links to the reading plans on GospelArrow. " : "It links to the current questions on GospelArrow. ")}
         Your calendar controls the alert at the start. Others with access may see the event. Delete it there to cancel.
       </p>
     </div>

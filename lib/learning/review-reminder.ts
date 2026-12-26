@@ -2,6 +2,7 @@ const destinations = {
   week: "/learn/review",
   month: "/learn/review?period=month",
   reflection: "/learn/reflections",
+  plan: "/learn/plan",
 };
 export type ReturnKind = keyof typeof destinations;
 

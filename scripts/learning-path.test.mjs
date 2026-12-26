@@ -9,7 +9,7 @@ const devotions = await moduleUrl("../lib/learn/devotions.ts");
 const { readingPlans } = await import(devotions);
 const focus = await moduleUrl("../lib/learn/guidance.ts");
 const { readingFocuses } = await import(focus);
-const { paths, sevenDayPlans } = await loadModule("../lib/learning/paths.ts", {
+const { paths, sevenDayPlans, discipleshipPlans } = await loadModule("../lib/learning/paths.ts", {
   "@/lib/explore/care": await moduleUrl("../lib/explore/care.ts"),
   "@/lib/learn/guidance": focus,
   "@/lib/learn/devotions": devotions,
@@ -17,7 +17,56 @@ const { paths, sevenDayPlans } = await loadModule("../lib/learning/paths.ts", {
     "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + data).toString("base64"),
   }),
 });
-const { progress, planText, parsePreferences, settings, planProgress } = await loadModule("../lib/learning/plan.ts");
+const { progress, planText, parsePreferences, settings, planProgress, planLengths, parsePlanLink, planWindow, planReviewLink } = await loadModule("../lib/learning/plan.ts");
+
+test("all twelve plan choices retain the original week and lead to the right review on every day", async () => {
+  const { shortQuestions } = await loadModule("../lib/learning/short-questions.ts");
+  const full = readingPlans.find(p => p.slug === "follow-jesus");
+  assert.deepEqual(planLengths, [7, 14, 30]);
+  assert.equal(discipleshipPlans.length, 4);
+  const routes = new Set();
+  for (const [i, plan] of discipleshipPlans.entries()) {
+    const ids = plan.sessions.map(item => item.id);
+    assert.equal(new Set(ids).size, 30);
+    assert.equal(ids.length, 30);
+    assert.deepEqual(ids.slice(0,7), sevenDayPlans[i].sessions.map(item => item.id));
+    assert.equal(new Set(plan.sessions.slice(0,28).map(item => item.focus)).size, 4);
+    for (const item of plan.sessions) {
+      const source = full.days[item.day - 1];
+      assert.equal(item.id, "devotion:" + source.slug);
+      assert.deepEqual(item.lines, web[item.passage]);
+      assert.ok(web[item.companion]?.length);
+      assert.equal(item.prayer, source.prayer);
+      assert.equal(item.action, source.action);
+      assert.match(shortQuestions[item.id], /\?/);
+    }
+    for (const days of planLengths) {
+      const selected = ids.slice(0, days);
+      for (let n = 0; n < days; n++) {
+        const { week, start, end, count } = planWindow(days, n);
+        assert.ok(start <= n && n < end && end <= days && week < count);
+        assert.equal(end - start, n >= 28 ? 2 : 7);
+        const link = planReviewLink(plan.id, days, n);
+        routes.add(link);
+        assert.equal(link, "/learn/review?plan=" + plan.id + "&days=" + days + "&week=" + (week + 1));
+        assert.deepEqual(parsePlanLink({plan:plan.id,days:String(days),day:String(n+1)}), {focus:plan.id,days,day:n+1});
+        const gap = selected.filter((_, j) => j !== n);
+        assert.equal(planProgress(selected, gap).next, n);
+      }
+      assert.equal(planProgress(selected, selected).next, -1);
+    }
+  }
+  assert.equal(routes.size, 32);
+});
+
+test("invalid or duplicate plan links never become selections", () => {
+  assert.equal(parsePlanLink({}), null);
+  const base = {plan:"hope", days:"14", day:"1"};
+  for (const change of [{day:"0"},{day:"-1"},{day:"15"},{day:["2"]},{plan:"constructor"},
+    {plan:["service"]},{days:"7.0"},{days:["14","14"]},{day:"1x"},{plan:undefined},{days:undefined}]) {
+    assert.equal(parsePlanLink({...base,...change}), false);
+  }
+});
 
 test("the four seven-day plans preserve reading IDs and add a distinct closing study, prayer and review", () => {
   const follow = readingPlans.find(plan => plan.slug === "follow-jesus");

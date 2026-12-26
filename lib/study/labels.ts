@@ -16,7 +16,7 @@ export function studyLabels(language: GuideLanguage) {
     compare: t("Compare passages", "Comparar pasajes", "Comparar passagens", "Comparer les passages", "Linganisha vifungu", "قارن المقاطع"),
     compareWith: t("Compare with", "Comparar con", "Comparar com", "Comparer avec", "Linganisha na", "قارن مع"),
     choose: t("Choose another passage", "Elige otro pasaje", "Escolha outra passagem", "Choisir un autre passage", "Chagua kifungu kingine", "اختر مقطعًا آخر"),
-    connection: t("Old and New Testaments", "Antiguo y Nuevo Testamento", "Antigo e Novo Testamentos", "Ancien et Nouveau Testaments", "Agano la Kale na Agano Jipya", "العهد القديم والعهد الجديد"),
+    connection: t("Related readings", "Lecturas relacionadas", "Leituras relacionadas", "Lectures associées", "Masomo yanayohusiana", "قراءات مترابطة"),
     and: t("and", "y", "e", "et", "na", "و"),
     interpretation: t("A closer look", "Para profundizar", "Para aprofundar", "Pour approfondir", "Tuchunguze zaidi", "نظرة أعمق"),
     family: t("For families", "En familia", "Em família", "En famille", "Kwa familia", "للعائلة"),

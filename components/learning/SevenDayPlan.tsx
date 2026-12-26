@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ReadingStatus } from "@/components/learn/ReadingControls";
 import { useReading } from "@/components/learn/ReadingProvider";
-import type { SevenDayPlan as Plan } from "@/lib/learning/paths";
+import type { DiscipleshipPlan as Plan } from "@/lib/learning/paths";
+import { shortQuestions, gentleAlternatives } from "@/lib/learning/short-questions";
 import { pathPreview } from "@/lib/learning/preview";
-import { defaults, parsePreferences, planProgress, preferenceKey, readPace, settings, subscribeToPace, type Preferences } from "@/lib/learning/plan";
+import { defaults, lengthKey, parsePreferences, planLengths, planProgress, planReviewLink, planWindow,
+  preferenceKey, readLength, readPace, settings, subscribeToPace, type Preferences, type parsePlanLink } from "@/lib/learning/plan";
 import { comparisonPath, passageKey } from "@/lib/study/pairs";
 
 const link = "inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4 hover:text-white";
@@ -15,26 +17,75 @@ const primary = "inline-flex min-h-12 items-center justify-center rounded-xl bg-
 const field = "ga-control mt-1 block min-h-12 w-full min-w-0 max-w-full rounded-xl px-3 text-base";
 const heading = "ga-display mb-2 text-2xl leading-tight text-[var(--cream)]";
 
-export function SevenDayPlan({ plans }: { plans: Plan[] }) {
+export function ReadingPlan({ plans, linked, resume }: {
+  plans: Plan[]; linked: Exclude<ReturnType<typeof parsePlanLink>, false>; resume: boolean;
+}) {
   const { state, ready, busy, toggleCompleted, setFocus } = useReading();
   const preview = useSyncExternalStore(pathPreview.subscribe, pathPreview.read, () => null);
   const stored = parsePreferences(useSyncExternalStore(subscribeToPace, readPace, () => null));
+  const savedLength = useSyncExternalStore(subscribeToPace, readLength, () => 7 as const);
+  const [initial, setInitial] = useState(linked);
+  const days = initial?.days ?? preview?.days ?? savedLength;
   const [notice, setNotice] = useState("");
+  const [lengthNotice, setLengthNotice] = useState("");
   const title = useRef<HTMLHeadingElement>(null);
-  const plan = plans.find(item => item.id === (preview?.focus ?? state.focus)) ?? plans[0];
+  const plan = plans.find(item => item.id === (initial?.focus ?? preview?.focus ?? state.focus)) ?? plans[0];
   const prefs = preview?.prefs ?? stored ?? defaults;
   const guide = settings[prefs.setting];
-  const { done, next, marks } = planProgress(plan.sessions.map(item => item.id), state.completed);
-  const picked = plan.sessions.findIndex(item => item.id === preview?.reading);
-  const index = picked >= 0 ? picked : next >= 0 ? next : 6;
-  const day = plan.sessions[index];
+  const sessions = plan.sessions.slice(0, days);
+  const { done, next, marks } = planProgress(sessions.map(item => item.id), state.completed);
+  const picked = initial ? (initial.day ?? 0) - 1 : sessions.findIndex(item => item.id === preview?.reading);
+  const index = picked >= 0 ? picked : next >= 0 ? next : days - 1;
+  const day = sessions[index];
+  const { week, start, end, count } = planWindow(days, index);
+  const finishedWeek = marks.slice(start, end).every(Boolean);
+  const closing = start === 28;
+  const review = closing ? "What would you like to carry into your next conversation? Which reading would you like to revisit?"
+    : plans.find(item => item.id === day.focus)!.review;
+  const alternative = gentleAlternatives[day.id];
+  const pending = useRef(true);
+
+  // The chosen day depends on the loaded reader. A browser fragment may
+  // have been processed before the heading existed, especially in new tabs.
+  useEffect(() => {
+    if (!pending.current || (!resume && location.hash !== "#plan-day")) return;
+    const stop = () => { pending.current = false; };
+    const events = ["pointerdown", "keydown", "wheel", "touchstart"];
+    for (const event of events) window.addEventListener(event, stop, { passive: true });
+    const frame = ready ? requestAnimationFrame(() => {
+      if (!pending.current || !title.current) return;
+      stop();
+      title.current.focus({ preventScroll: true });
+      title.current.scrollIntoView({ block: "start", behavior: "instant" });
+    }) : undefined;
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame);
+      for (const event of events) window.removeEventListener(event, stop);
+    };
+  }, [ready, resume]);
+
+  function choose(focus: Plan["id"], length: typeof days, reading?: string) {
+    setInitial(null);
+    if (location.search) window.history.replaceState(null, "", "/learn/plan");
+    pathPreview.update({ focus, days: length, reading });
+  }
 
   function openDay(target: number) {
-    pathPreview.update({ focus: plan.id, reading: plan.sessions[target].id });
+    choose(plan.id, days, sessions[target].id);
     requestAnimationFrame(() => {
       title.current?.focus({ preventScroll: true });
       title.current?.scrollIntoView({ block: "start" });
     });
+  }
+
+  function rememberLength() {
+    try {
+      localStorage.setItem(lengthKey, String(days));
+      window.dispatchEvent(new Event(preferenceKey));
+      setLengthNotice(`This browser will use ${days} days on your next visit.`);
+    } catch {
+      setLengthNotice("This browser could not save the plan length. Your choice still works for this visit.");
+    }
   }
 
   function adjust(change: Partial<Preferences>) {
@@ -53,16 +104,25 @@ export function SevenDayPlan({ plans }: { plans: Plan[] }) {
   }
 
   return <div className="mt-4 text-[var(--cream)]">
-    <div className="grid items-start gap-3 @2xl:grid-cols-2">
+    <div className="grid items-start gap-3 @md:grid-cols-2 @3xl:grid-cols-[1.25fr_0.8fr_1.5fr]">
       <label className="min-w-0 text-sm font-bold">Reading focus
         <select className={field} value={plan.id} onChange={event => {
           const focus = plans.find(item => item.id === event.target.value)?.id;
-          pathPreview.update({ focus, reading: undefined });
+          if (focus) choose(focus, days);
         }}>
           {plans.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
       </label>
-      <details className="min-w-0 @2xl:mt-6">
+      <label className="min-w-0 text-sm font-bold">Plan length
+        <select className={field} value={days} onChange={event => {
+          const length = planLengths.find(n => String(n) === event.target.value);
+          if (length) choose(plan.id, length);
+          setLengthNotice("");
+        }}>
+          {planLengths.map(n => <option key={n} value={n}>{n} days</option>)}
+        </select>
+      </label>
+      <details className="min-w-0 @md:col-span-2 @3xl:col-span-1 @3xl:mt-6">
         <summary className="min-h-12 cursor-pointer rounded-xl border border-white/20 px-3 py-3 text-sm font-bold text-[var(--teal)]">
           {prefs.minutes} minutes · {guide.label} · Change
         </summary>
@@ -83,18 +143,40 @@ export function SevenDayPlan({ plans }: { plans: Plan[] }) {
         <p role="status" className="text-sm">{notice}</p>
       </details>
     </div>
-    {ready && plan.id !== state.focus && <div className="my-2 flex flex-wrap items-center gap-x-4 text-sm">
+    {ready && (plan.id !== state.focus || days !== savedLength) && <div className="my-2 flex flex-wrap items-center gap-x-4 text-sm">
       <span>Preview for this visit</span>
-      <button type="button" className={link} disabled={busy} onClick={() => setFocus(plan.id)}>Use this focus in My library</button>
-      <button type="button" className={link} onClick={() => pathPreview.clearReading()}>Use my library focus</button>
+      {plan.id !== state.focus && <button type="button" className={link} disabled={busy} onClick={() => setFocus(plan.id)}>Use this focus in My library</button>}
+      {days !== savedLength && <button type="button" className={link} onClick={rememberLength}>Remember {days} days in this browser</button>}
+      <button type="button" className={link} onClick={() => {
+        setInitial(null);
+        setLengthNotice("");
+        if (location.search) window.history.replaceState(null, "", "/learn/plan");
+        pathPreview.clearReading();
+      }}>Return to my saved plan</button>
     </div>}
+    <p role="status" className="text-sm text-[var(--teal)]">{lengthNotice}</p>
     {!ready ? <div className="mt-5"><ReadingStatus announce /></div> : <>
-      <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+      <div id="plan-days" tabIndex={-1} className="mt-4 flex scroll-mt-32 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
         <h2 className="font-bold">{plan.label}</h2>
-        <p role="status" className="text-sm text-[var(--teal)]">{done} of 7 complete{done === 7 && " · Plan complete"}</p>
+        <p role="status" className="text-sm text-[var(--teal)]">{done} of {days} complete{done === days && " · Plan complete"}</p>
       </div>
+      <div className="my-3 flex gap-1" aria-hidden="true">
+        {marks.map((mark, i) => <span key={sessions[i].id}
+          className={"h-1.5 flex-1 rounded-full " + (mark ? "bg-[var(--teal)]" : i === index ? "bg-[var(--accent-hover)]" : "bg-white/15")} />)}
+      </div>
+      {days > 7 && <label className="block min-w-0 text-sm font-semibold">Choose a week
+        <select className={field} value={week} onChange={event => {
+          const first = Number(event.target.value) * 7;
+          const gap = marks.slice(first, first + 7).indexOf(false);
+          openDay(first + Math.max(0, gap));
+        }}>
+          {Array.from({ length: count }, (_, n) => <option key={n} value={n}>
+            {n === 4 ? "Days 29–30" : "Week " + (n + 1)} · {sessions[n * 7].theme}{marks.slice(n * 7, n * 7 + 7).every(Boolean) ? " ✓" : ""}
+          </option>)}
+        </select>
+      </label>}
       <ol aria-label="Choose a day" className="mt-2 grid grid-cols-4 gap-1.5 @md:grid-cols-7">
-        {plan.sessions.map((item, i) => <li key={item.id}>
+        {sessions.map((item, i) => i >= start && i < end && <li key={item.id}>
           <button type="button" aria-current={index === i ? "step" : undefined}
             aria-label={`Day ${i + 1}, ${item.title}${marks[i] ? ", complete" : ""}`}
             onClick={() => openDay(i)}
@@ -105,8 +187,8 @@ export function SevenDayPlan({ plans }: { plans: Plan[] }) {
       </ol>
       <div key={day.id} className="mt-5 grid items-start gap-5 @3xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className="min-w-0 rounded-2xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] p-4 @lg:p-6">
-          <h3 ref={title} tabIndex={-1} className="ga-display scroll-mt-32 text-3xl leading-tight">
-            <span className="mb-2 block font-sans text-xs font-bold tracking-wider text-[var(--accent-hover)] uppercase">Day {index + 1} of 7</span>
+          <h3 ref={title} id="plan-day" tabIndex={-1} className="ga-display scroll-mt-32 text-3xl leading-tight">
+            <span className="mb-2 block font-sans text-xs font-bold tracking-wider text-[var(--accent-hover)] uppercase">Day {index + 1} of {days} · {day.theme}</span>
             {day.title}
           </h3>
           <p className="mt-3 font-semibold">{day.passage}</p>
@@ -124,7 +206,7 @@ export function SevenDayPlan({ plans }: { plans: Plan[] }) {
           </details>
           <Link className={link} prefetch={false} href={`/explore?passage=${passageKey(day.passage)}&verse=${passageKey(day.verse)}`}>Explore {day.passage} →</Link>
           <h4 className={heading + " mt-3"}>Pause and notice</h4>
-          <p className="leading-7">{day.question}</p>
+          <p className="leading-7">{prefs.minutes === 5 ? shortQuestions[day.id] : day.question}</p>
           {prefs.minutes >= 10 && <>
             <p className="my-3 leading-7 text-[var(--text-secondary)]">{day.reflection}</p>
             <p className="text-sm leading-6">{guide.recall}</p>
@@ -138,21 +220,36 @@ export function SevenDayPlan({ plans }: { plans: Plan[] }) {
         <div className="min-w-0 space-y-5 leading-7">
           <section>
             <h4 className={heading}>A prayer</h4>
+            {prefs.setting !== "solo" && <p className="mb-3 text-sm leading-6 text-[var(--teal)]">You can pray silently. No one needs to share anything personal.</p>}
             <p className="font-serif text-xl leading-8">{day.prayer}</p>
           </section>
           <section className="rounded-2xl bg-white/5 p-4 @lg:p-5">
             <h4 className={heading}>Put it into practice</h4>
+            <p className="mb-2 text-sm text-[var(--teal)]">Optional · Try this, adapt it or spend a moment in silent prayer.</p>
+            {alternative && <p className="mb-3 text-sm leading-6 text-[var(--cream)]">{alternative}</p>}
             <p>{day.action}</p>
           </section>
-          {(index === 6 || done === 7) && <section>
-            <h4 className={heading}>Look back on your week</h4>
-            <p>{plan.review}</p>
-            <Link className={link} href="/learn/review">Open my spiritual growth review →</Link>
-          </section>}
+          <section>
+            {(index === end - 1 || finishedWeek) && <>
+              <h4 className={heading}>{closing ? "Carry it forward" : "Look back on your week"}</h4>
+              {finishedWeek && <p className="mb-2 text-sm font-bold text-[var(--teal)]">{done === days
+                ? "You’ve reached the end of this plan. Take time to notice what has stayed with you."
+                : "This week’s readings are complete. Pause here or continue at your own pace."}</p>}
+              <p>{review}</p>
+            </>}
+            <Link className={link} prefetch={false} href={planReviewLink(plan.id, days, index)}>
+              {closing ? "Review days 29–30" : "Review week " + (week + 1)} · {day.theme} →
+            </Link>
+          </section>
           <div className="space-y-3">
+            <div className="flex flex-wrap gap-x-5">
+              {index > 0 && <button type="button" className={link} onClick={() => openDay(index - 1)}>← Day {index}</button>}
+              <a className={link} href="#plan-days">Choose a day ↑</a>
+              {index + 1 < days && index + 1 !== next && <button type="button" className={link} onClick={() => openDay(index + 1)}>Day {index + 2} →</button>}
+            </div>
             <div className="flex flex-wrap gap-2">
               <button type="button" className={marks[index] ? button : primary} disabled={busy} onClick={() => {
-                pathPreview.update({ focus: plan.id, reading: day.id });
+                choose(plan.id, days, day.id);
                 toggleCompleted(day.id);
               }}>{marks[index] ? "Undo completion" : "Mark day complete"}</button>
               {next !== -1 && next !== index && <button type="button" className={marks[index] ? primary : button}

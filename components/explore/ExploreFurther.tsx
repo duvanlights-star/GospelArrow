@@ -58,7 +58,8 @@ export function ExploreFurther({ data, passage, verse, single }: {
         {single && <a href={scriptureHref(passage.split(":")[0])} target="_blank" rel="noreferrer">{t.chapter} ↗</a>}
         {data.devotional && <a lang="en" dir="ltr" href={"/learn/offline?reading=" + data.devotional} download={"gospelarrow-" + data.devotional + ".txt"}>Download this Bible study (TXT) ↓</a>}
         {data.related && <Link prefetch={false} href={translatedPath(language, data.related.course, data.related.number)}>{t.lesson} · <bdi lang="en" dir="ltr">{data.related.title}</bdi></Link>}
-        {data.compare && <Link prefetch={false} href={comparisonLink(passage, data.compare, language, target)}>{t.compareWith} <bdi dir="ltr" lang="en">{data.compare}</bdi></Link>}
+        {data.compare && !data.connections.some(pair => pair.left === passage && pair.right === data.compare) &&
+          <Link prefetch={false} href={comparisonLink(passage, data.compare, language, target)}>{t.compareWith} <bdi dir="ltr" lang="en">{data.compare}</bdi></Link>}
         <Link prefetch={false} href="/learn/path">{t.path}</Link>
         <Link prefetch={false} href="/courses">{t.allCourses}</Link>
       </div>

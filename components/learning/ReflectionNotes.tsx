@@ -6,7 +6,9 @@ import { monthlyPause, reflectionText, promptLabels, stepChoices, type Reflectio
 
 const button = "inline-flex min-h-11 items-center justify-center rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-[var(--cream)] hover:bg-white/10 disabled:opacity-50";
 
-export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
+export function ReflectionNotes({ guide: suggested, choices }: { guide: ReflectionGuide; choices?: readonly ReflectionGuide[] }) {
+  const [picked, setPicked] = useState("");
+  const guide = choices?.find(item => item.slug === picked) ?? suggested;
   const blank = () => guide.prompts.map(() => "");
   const [notes, setNotes] = useState<string[]>(blank);
   const [previousStep, setPreviousStep] = useState("");
@@ -26,6 +28,9 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
   const canSuggest = !notes[last];
 
   function edited() {
+    // A library refresh can change the suggested day. Keep a draft with the
+    // passage its writer saw, including edits made before marks finish loading.
+    if (choices && !picked) setPicked(guide.slug);
     setCleared(false);
     setConfirm(false);
   }
@@ -81,15 +86,55 @@ export function ReflectionNotes({ guide }: { guide: ReflectionGuide }) {
     <p id="notes-help" className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
       Think quietly or write below. Every question is optional. Your notes stay on this page and disappear when you leave or reload. Leave out names and private details.
     </p>
+    {guide.planReading && choices && <div className="mt-4 min-w-0">
+      <label htmlFor="plan-reading" className="text-sm font-bold text-[var(--teal)]">Choose a reading to reflect on</label>
+      <select id="plan-reading" value={guide.slug} disabled={filled} autoComplete="off" aria-describedby="plan-choice-help"
+        className="ga-control mt-2 block min-h-12 w-full min-w-0 max-w-full rounded-xl px-2 text-base"
+        onChange={event => {
+          const value = event.target.value;
+          if (!filled && choices.some(item => item.slug === value)) setPicked(value);
+        }}>
+        {choices.map(item => <option key={item.slug} value={item.slug}>
+          Day {item.planReading?.day} · {item.passage}{item.planReading?.marked && " · Complete"}
+        </option>)}
+      </select>
+      <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]" id="plan-choice-help">
+        {filled ? "Your draft stays with this reading. Download a copy if you like, then clear your notes to choose another day."
+          : "Choose any day before you start writing. You can read the full passage from Your readings."}
+      </p>
+      <div className="mt-4 rounded-2xl border-s-2 border-[var(--teal)] bg-[var(--teal-glow)] p-4">
+        <h3 aria-live="polite" aria-atomic="true" className="font-bold text-[var(--cream)]">Day {guide.planReading.day} · {guide.title}</h3>
+        {guide.planReading.note && <p className="mt-2 text-sm leading-6"><strong>Reading note</strong> · {guide.planReading.note}</p>}
+        <blockquote className="ga-reading-copy mt-3 font-serif text-xl leading-8 text-[var(--cream)]">
+          {guide.planReading.text}
+          <footer className="mt-2 font-sans text-sm font-bold text-[var(--teal)]">{guide.planReading.reference} · World English Bible</footer>
+        </blockquote>
+        {guide.planReading.alternative && <p className="mt-4 border-t border-white/15 pt-3 text-sm leading-6">
+          <strong className="block text-[var(--cream)]">Another way to reflect</strong>{guide.planReading.alternative}
+        </p>}
+      </div>
+    </div>}
     {guide.prompts.map((prompt, index) => <div key={prompt} className="mt-6">
       <label className="block leading-7" htmlFor={"reflection-" + index}>
         <span className="mb-1 block text-sm font-bold text-[var(--teal)]">{index + 1} · {stages[index]}</span>
         {prompt}
       </label>
+      {guide.planReading && index === 1 && <details className="mt-2 rounded-xl border border-white/15 px-4">
+        <summary className="min-h-11 cursor-pointer py-3 text-sm font-bold text-[var(--teal)]">An optional prayer</summary>
+        <p className="pb-4 font-serif text-xl leading-8 text-[var(--cream)]">{guide.prayer}</p>
+      </details>}
+      {guide.planReading && review && index === 2 && <div className="mt-3 rounded-xl bg-white/[0.04] p-4 text-sm leading-6">
+        <p className="font-bold text-[var(--accent-hover)]">Optional faith challenge</p>
+        <p className="mt-1">{review.activity}</p>
+      </div>}
       {review && index === last && <div className="mt-3 space-y-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4 text-sm leading-6">
-        <p className="font-bold text-[var(--accent-hover)]">An optional activity · {guide.passage}</p>
-        <p>{review.activity}</p>
-        <button type="button" className={button} disabled={!canSuggest} onClick={() => fillStep(review.activity)}>Use this idea</button>
+        {!guide.planReading && <>
+          <p className="font-bold text-[var(--accent-hover)]">An optional activity · {guide.passage}</p>
+          <p>{review.activity}</p>
+        </>}
+        <button type="button" className={button} disabled={!canSuggest} onClick={() => fillStep(review.activity)}>
+          {guide.planReading ? "Use the faith challenge" : "Use this idea"}
+        </button>
         <details className="border-t border-white/10">
           <summary className="min-h-11 cursor-pointer py-3 font-bold text-[var(--teal)]">Carry a step forward</summary>
           <label htmlFor="earlier-step" className="block font-semibold">A step from an earlier review</label>

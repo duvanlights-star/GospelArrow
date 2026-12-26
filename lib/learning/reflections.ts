@@ -73,11 +73,13 @@ export function promptsFor(slug: string) {
 export type ReflectionGuide = {
   title: string; slug: string; passage: string; prayer: string; prompts: readonly string[];
   review?: { label: string; period: "week" | "month"; start?: string; activity: string; followUp: string };
+  planReading?: { day: number; reference: string; text: string; note?: string; alternative?: string; marked?: boolean };
   weekLabel?: string;
   returnUrl?: string;
 };
 
 export function promptLabels(guide: ReflectionGuide) {
+  if (guide.planReading) return ["Scripture", "Prayer", "Faith challenge", "My next step"];
   return guide.review ? ["Scripture", "Prayer", "Service", "My next step"] : stages;
 }
 
@@ -108,7 +110,12 @@ export function reflectionText(guide: ReflectionGuide, notes: string[], previous
   return [
     guide.review ? "GospelArrow · Spiritual growth review · " + guide.review.label
       : "GospelArrow · Weekly reflections" + (guide.weekLabel ? " · " + guide.weekLabel : ""),
-    guide.title, guide.passage, "",
+    guide.planReading ? "Day " + guide.planReading.day + " · " + guide.title : guide.title, guide.passage, "",
+    ...(guide.planReading ? [
+      ...(guide.planReading.note ? ["GospelArrow reading note", guide.planReading.note, ""] : []),
+      guide.planReading.reference + " · World English Bible", guide.planReading.text, "",
+      ...(guide.planReading.alternative ? ["Another way to reflect", guide.planReading.alternative, ""] : []),
+    ] : []),
     ...(guide.review && previousStep.trim() ? ["A step from an earlier review", previousStep.trim(), ""] : []),
     ...(guide.review && choice ? ["How did it go?", choice.label, choice.prompt, ""] : []),
     ...(guide.review && extra.outcome?.trim() ? ["What I noticed", extra.outcome.trim(), ""] : []),
@@ -118,8 +125,8 @@ export function reflectionText(guide: ReflectionGuide, notes: string[], previous
     ...(guide.review?.period === "month" ? monthlyPause.flatMap(item => [
       item.label, item.question, answer(extra[item.field]), "",
     ]) : []),
-    guide.review ? "A prayer" : "A prayer for the week", guide.prayer,
-    ...(guide.review ? ["", "An optional activity", guide.review.activity, "", "When you come back", guide.review.followUp] : []),
-    ...(guide.returnUrl ? ["", "Open these questions with blank answers", guide.returnUrl] : []),
+    guide.planReading ? "An optional prayer" : guide.review ? "A prayer" : "A prayer for the week", guide.prayer,
+    ...(guide.review ? ["", guide.planReading ? "Optional faith challenge" : "An optional activity", guide.review.activity, "", "When you come back", guide.review.followUp] : []),
+    ...(guide.returnUrl ? ["", guide.planReading ? "Return to this plan review and choose the day above" : "Open these questions with blank answers", guide.returnUrl] : []),
   ].join("\r\n");
 }

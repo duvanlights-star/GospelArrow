@@ -1,4 +1,36 @@
 import type { Path } from "./paths";
+import type { ReadingFocus } from "@/lib/learn/guidance";
+
+export const planLengths = [7, 14, 30] as const;
+export type PlanLength = (typeof planLengths)[number];
+export const lengthKey = "gospelarrow-plan-days-v1";
+
+export function readLength(): PlanLength {
+  try {
+    const raw = window.localStorage.getItem(lengthKey);
+    return planLengths.find(n => String(n) === raw) ?? 7;
+  } catch { return 7; }
+}
+
+export type PlanQuery = { plan?: string | string[]; days?: string | string[]; day?: string | string[] };
+export function parsePlanLink({ plan, days, day }: PlanQuery) {
+  if (plan === undefined && days === undefined && day === undefined) return null;
+  if (plan !== "explore" && plan !== "hope" && plan !== "prayer" && plan !== "service") return false;
+  const length = planLengths.find(n => String(n) === days);
+  if (!length || (day !== undefined &&
+    (typeof day !== "string" || !/^[1-9]\d?$/.test(day) || Number(day) > length))) return false;
+  return { focus: plan as ReadingFocus, days: length, day: day === undefined ? undefined : Number(day) };
+}
+
+export function planReviewLink(focus: ReadingFocus, days: PlanLength, index: number) {
+  return `/learn/review?plan=${focus}&days=${days}&week=${Math.floor(index / 7) + 1}` as const;
+}
+
+export function planWindow(total: PlanLength, index: number) {
+  const week = Math.floor(index / 7);
+  const start = week * 7;
+  return { week, start, end: Math.min(start + 7, total), count: Math.ceil(total / 7) };
+}
 
 export const settings = {
   solo: {

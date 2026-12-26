@@ -12,7 +12,9 @@ export type Connection = {
 
 type Details = Pick<Connection, "interpretation" | "family" | "group">;
 type Versions = { en: Details } & Record<Exclude<GuideLanguage, "en">, Connection>;
-type Reference = (typeof connections)[number]["left"];
+// A reading may feature in several comparisons. Match both references in
+// connectionFor, then use the same unique title key as the study desk.
+type Title = (typeof connections)[number]["title"];
 
 function lesson(title: string, context: string, question: string, interpretation: string, family: string, group: string): Connection {
   return { title, context, question, interpretation, family, group };
@@ -20,8 +22,8 @@ function lesson(title: string, context: string, question: string, interpretation
 
 // These are editorial prompts, kept separate from the WEB passages. The
 // English cards on the desk supply their own title, context and question.
-const guides: Record<Reference, Versions> = {
-  "Leviticus 19:15–18": {
+const guides: Record<Title, Versions> = {
+  "Who gets a good seat?": {
     en: {
       interpretation: "Leviticus warns against favouring either the poor or the powerful in court. James finds a similar bias in a small gesture when fine clothes earn a better seat.",
       family: "Could you arrange a few chairs so two new guests have the same choice?",
@@ -58,7 +60,7 @@ const guides: Record<Reference, Versions> = {
       "كيف يمكن ترتيب بعض الكراسي ليحظى ضيفان بفرصة متساوية للاختيار؟",
       "تخيّلوا أنّكم وصلتم بثياب العمل. ما الذي قد يوحي بأنّ أفضل المقاعد محجوزة لغيركم؟"),
   },
-  "Psalm 13:1–6": {
+  "When prayer is hard": {
     en: {
       interpretation: "The singer can name the pain and still trust God. Paul says we may be unsure how to pray. He attributes the unutterable groans to the Spirit pleading for us.",
       family: "Could you trace the questions in the song with a finger, then pause together?",
@@ -95,7 +97,7 @@ const guides: Record<Reference, Versions> = {
       "هل يمكنكم تتبّع أسئلة المزمور بأصابعكم ثمّ التوقّف قليلًا معًا؟",
       "كيف نتيح وقتًا للصلاة يستطيع فيه أيّ شخص أن يصمت دون أن يشرح السبب؟"),
   },
-  "Isaiah 58:6–10": {
+  "Love at the door": {
     en: {
       interpretation: "Isaiah links sharing bread with loosening the bonds of oppression. John asks whether love can stop at words when someone has the means to help.",
       family: "How could you find out which foods a neighbour would welcome?",
@@ -132,7 +134,7 @@ const guides: Record<Reference, Versions> = {
       "كيف نعرف أيّ طعام يسرّ جارنا أن يتلقّاه؟",
       "ما الذي يلبّي حاجة اليوم؟ وما الذي قد يغيّر الظروف التي تسبّبت فيها؟"),
   },
-  "Deuteronomy 6:4–9": {
+  "Learning to love a neighbour": {
     en: {
       interpretation: "The call to love God travels with Israel along the road. On another road the Samaritan becomes a neighbour through the mercy he shows.",
       family: "What could remind you of God’s love on a familiar journey?",
@@ -169,7 +171,7 @@ const guides: Record<Reference, Versions> = {
       "ما الذي قد يذكّركم بمحبّة الله في طريق مألوف؟",
       "تتبّعوا خطوات السامريّ حتّى الفندق. متى طلب مساعدة شخص آخر؟"),
   },
-  "Proverbs 15:1–4": {
+  "Time to listen": {
     en: {
       interpretation: "A gentle answer can cool anger. James’s mirror warns how easily we can hear God’s word and walk away unchanged.",
       family: "How could you ask for a turn in a game with a gentle voice?",
@@ -206,7 +208,7 @@ const guides: Record<Reference, Versions> = {
       "كيف يمكن أن تطلبوا دوركم في لعبة بصوت لطيف؟",
       "أيّ تصرّف بعد لقاء قد يدلّ على أنّ شخصًا أصغى حقًّا؟"),
   },
-  "Genesis 9:8–17": {
+  "A promise for creation": {
     en: {
       interpretation: "The rainbow marks a promise against a flood destroying all life. John’s vision looks towards the end of death itself. There is still space to mourn today.",
       family: "Which creatures could you draw beneath a rainbow?",
@@ -243,7 +245,7 @@ const guides: Record<Reference, Versions> = {
       "أيّ مخلوقات يمكنكم رسمها تحت قوس قزح؟",
       "كيف نعبّر لصديق حزين عن الرجاء ونترك له وقتًا للبكاء؟"),
   },
-  "Psalm 23:1–6": {
+  "Whose sheep are they?": {
     en: {
       interpretation: "The singer receives rest and guidance. Jesus entrusts His own flock to Peter. Love for Jesus takes the form of caring for those who belong to Him.",
       family: "Which picture in the psalm could you draw to show someone being cared for?",
@@ -280,7 +282,7 @@ const guides: Record<Reference, Versions> = {
       "أيّ مشهد من المزمور يمكنكم رسمه لإظهار العناية بشخص؟",
       "كيف يستطيع القائد إرشاد شخص مع احترام اختياراته؟"),
   },
-  "Exodus 3:1–12": {
+  "A cry that gets heard": {
     en: {
       interpretation: "God sends Moses to confront Pharaoh about the oppression of a people. Jesus stops so that one man can speak for himself. Both cries matter.",
       family: "How could you make sure a quiet voice gets heard at the table?",
@@ -317,7 +319,7 @@ const guides: Record<Reference, Versions> = {
       "كيف نضمن أن يُسمع من يتكلّم بصوت خافت على المائدة؟",
       "كيف يتغيّر كلام الجمع حين يتوقّف يسوع؟ مَن يمكن أن نمنحه فرصة أكبر للكلام في لقاء؟"),
   },
-  "Micah 6:6–8": {
+  "Making things right": {
     en: {
       interpretation: "Micah brings worship into everyday conduct. Zacchaeus names both generosity and restitution. Jesus has already asked to stay before Zacchaeus mentions money.",
       family: "If a borrowed toy broke, what would help put things right?",
@@ -354,7 +356,7 @@ const guides: Record<Reference, Versions> = {
       "لو انكسرت لعبة استعرناها، فكيف يمكننا إصلاح الضرر؟",
       "ما الذي قد يصلحه ردّ الحقّ ويظلّ عالقًا رغم تقديم تبرّع سخيّ؟"),
   },
-  "Ruth 1:1–18": {
+  "Company in grief": {
     en: {
       interpretation: "Naomi remembers the kindness of both women, including Orpah, who leaves. Ruth travels on with Naomi. Jesus shares the mourners’ tears. Care can take different forms.",
       family: "Could you draw a card that offers company without asking for a reply?",
@@ -391,7 +393,7 @@ const guides: Record<Reference, Versions> = {
       "هل يمكنكم رسم بطاقة تعرضون فيها الزيارة دون طلب ردّ؟",
       "كيف نسأل شخصًا إن كان يفضّل الرفقة أم الهدوء دون أن نطالبه بسرد ما جرى؟"),
   },
-  "Psalm 119:9–16": {
+  "Making room to listen": {
     en: {
       interpretation: "The singer treasures God’s word and speaks it aloud. Jesus defends Mary’s time to listen and names Martha’s worries. He does not condemn hospitality.",
       family: "Could someone choose one line to read slowly while everyone else listens?",
@@ -428,7 +430,7 @@ const guides: Record<Reference, Versions> = {
       "هل يمكن لأحدكم أن يختار جملة ويقرأها ببطء فيما يصغي الباقون؟",
       "كيف نتقاسم المهامّ ليتمكّن من يستضيفون المجموعة من سماع القراءة أيضًا؟"),
   },
-  "Genesis 15:1–6": {
+  "Trust under the stars": {
     en: {
       interpretation: "Abram’s questions and faith belong to the same conversation. The promise of descendants is specific to him. Paul grounds hope in God’s love given through the Spirit.",
       family: "Could you draw a star and place a question for God beside it?",
@@ -465,7 +467,7 @@ const guides: Record<Reference, Versions> = {
       "هل يمكنكم رسم نجمة وكتابة سؤال لله بجانبها؟",
       "كيف نتحدّث عن الرجاء دون أن نتنبّأ بنهاية محنة شخص آخر؟"),
   },
-  "Genesis 12:1–9": {
+  "Blessing beyond home": {
     en: {
       interpretation: "God promises blessing through Abram for families across the earth. Jesus sends the eleven to make disciples among all nations and promises His presence even as some doubt.",
       family: "Where could you draw a welcome sign for someone new?",
@@ -502,7 +504,7 @@ const guides: Record<Reference, Versions> = {
       "أين تضعون رسمة ترحيب بشخص جديد؟",
       "كيف ندعو شخصًا إلى التعرّف على يسوع ونترك له حرّية طرح الأسئلة أو رفض الدعوة؟"),
   },
-  "Genesis 21:1–7": {
+  "Joy worth sharing": {
     en: {
       interpretation: "Sarah imagines laughter spreading beyond her home. Paul places rejoicing beside weeping. A community can follow the lead of the person celebrating or grieving.",
       family: "What small joy might you celebrate with a drawing or a song?",
@@ -539,6 +541,376 @@ const guides: Record<Reference, Versions> = {
       "بأيّ فرحة صغيرة يمكنكم الاحتفال برسمة أو أغنية؟",
       "كيف نراعي شخصًا قد تؤلمه المشاركة في احتفال؟"),
   },
+  "Leading by serving": {
+    en: {
+      interpretation: "Jesus answers a bid for rank by pointing to His own service. Paul traces that choice all the way to the cross and asks his readers to notice other people’s needs.",
+      family: "If you got to choose first, how could you use that turn to help someone else?",
+      group: "Which job could a leader take on so that someone else has time to contribute?",
+    },
+    es: lesson("Guiar sirviendo",
+      "Santiago y Juan piden a Jesús puestos de honor. Pablo escribe a una comunidad donde la rivalidad puede afectar el trato entre las personas.",
+      "Comparen los puestos que buscan los hermanos con el lugar que toma Cristo. ¿A qué podría renunciar alguien con autoridad por el bien de otra persona?",
+      "Jesús responde a la ambición de los hermanos hablando de su propio servicio. Pablo sigue ese camino hasta la cruz y pide atender las necesidades de los demás.",
+      "Si te tocara elegir primero, ¿cómo podrías aprovechar ese turno para ayudar a alguien?",
+      "¿Qué tarea podría asumir quien dirige el grupo para que otra persona tenga tiempo de participar?"),
+    pt: lesson("Liderar servindo",
+      "Tiago e João pedem lugares de honra a Jesus. Paulo escreve a uma comunidade onde a rivalidade pode afetar o modo de tratar os outros.",
+      "Comparem os lugares que os irmãos querem com o lugar que Cristo assume. Do que alguém com autoridade poderia abrir mão pelo bem de outra pessoa?",
+      "Jesus responde ao desejo de destaque falando de seu próprio serviço. Paulo acompanha essa escolha até a cruz e pede atenção às necessidades dos outros.",
+      "Se você pudesse escolher primeiro, como usaria sua vez para ajudar alguém?",
+      "Que tarefa quem lidera poderia assumir para que outra pessoa tenha tempo de participar?"),
+    fr: lesson("Diriger en servant",
+      "Jacques et Jean demandent à Jésus des places d’honneur. Paul écrit à une communauté où la rivalité risque de peser sur les relations.",
+      "Comparez les places que veulent les frères à celle que prend le Christ. À quoi une personne qui exerce une autorité pourrait-elle renoncer pour le bien d’autrui ?",
+      "Jésus répond à cette ambition en parlant de son propre service. Paul suit ce chemin jusqu’à la croix et demande de prêter attention aux besoins des autres.",
+      "Si vous aviez le premier choix, comment en profiter pour aider quelqu’un ?",
+      "Quelle tâche un responsable pourrait-il prendre en charge pour laisser à quelqu’un d’autre le temps de participer ?"),
+    sw: lesson("Kuongoza kwa kutumikia",
+      "Yakobo na Yohana wanamwomba Yesu nafasi za heshima. Paulo anaandikia jumuiya ambamo ushindani unaweza kuathiri jinsi watu wanavyotendeana.",
+      "Linganisheni nafasi wanazotaka ndugu hawa na nafasi anayoichukua Kristo. Mwenye mamlaka anaweza kuachilia nini kwa faida ya mwingine?",
+      "Yesu anajibu ombi lao kwa kueleza jinsi anavyotumikia. Paulo anafuatilia njia hiyo hadi msalabani na kuwataka wasomaji wajali mahitaji ya wengine.",
+      "Ukipewa nafasi ya kuchagua kwanza, ungeitumiaje kumsaidia mwingine?",
+      "Kiongozi angeweza kufanya kazi gani ili mtu mwingine apate muda wa kushiriki?"),
+    ar: lesson("القيادة بالخدمة",
+      "يطلب يعقوب ويوحنّا من يسوع مكانَي شرف. ويكتب بولس إلى جماعة قد يؤثّر التنافس في طريقة معاملة أفرادها بعضهم لبعض.",
+      "قارنوا ما يطلبه الأخوان بالمكان الذي اختاره المسيح. عمّ يمكن لصاحب سلطة أن يتنازل لخير شخص آخر؟",
+      "يجيب يسوع عن طلب المكانة بالحديث عن خدمته هو. ويتتبّع بولس هذا الطريق حتّى الصليب ويدعو قرّاءه إلى مراعاة حاجات الآخرين.",
+      "إذا كان لك أن تختار أوّلًا، فكيف تستفيد من دورك لمساعدة غيرك؟",
+      "أيّ مهمّة قد يتولّاها المسؤول ليتاح لشخص آخر وقت للمشاركة؟"),
+  },
+  "Faith with questions": {
+    en: {
+      interpretation: "Abram hears God’s promise of an heir. The song turns towards trust without recording an answer to the singer’s repeated question. Both bring their uncertainty to God.",
+      family: "Could you trace a question mark in the air each time the singer asks how long?",
+      group: "How could you welcome an unanswered question in prayer without trying to solve it?",
+    },
+    es: lesson("Una fe con preguntas",
+      "Abram habla con Dios de lo que aún le falta. En su oración, el salmista insiste en una misma pregunta.",
+      "¿Qué dice cada uno antes de expresar confianza? ¿Quién recibe una respuesta en palabras y quién sigue orando?",
+      "Dios promete a Abram un heredero. El salmo da paso a la confianza sin recoger una respuesta a la pregunta repetida. Ambos llevan su incertidumbre a Dios.",
+      "¿Podrían dibujar en el aire un signo de interrogación cada vez que el salmista pregunta hasta cuándo?",
+      "¿Cómo acoger en la oración una pregunta sin respuesta sin intentar resolverla?"),
+    pt: lesson("Uma fé com perguntas",
+      "Abrão fala com Deus sobre o que ainda lhe falta. Na oração, o salmista insiste na mesma pergunta.",
+      "O que cada um diz antes de expressar confiança? Quem ouve uma resposta e quem continua orando?",
+      "Deus promete a Abrão um herdeiro. O salmo passa à confiança sem registrar resposta à pergunta repetida. Os dois levam sua incerteza a Deus.",
+      "Poderiam desenhar um ponto de interrogação no ar cada vez que o salmista pergunta até quando?",
+      "Como acolher na oração uma pergunta em aberto sem tentar resolvê-la?"),
+    fr: lesson("Une foi qui pose des questions",
+      "Abram parle à Dieu de ce qui lui manque encore. Dans sa prière, le psalmiste revient sur la même question.",
+      "Que dit chacun avant d’exprimer sa confiance ? Qui entend une réponse et qui poursuit sa prière ?",
+      "Dieu promet un héritier à Abram. Le psaume passe à la confiance sans rapporter de réponse à la question répétée. Tous deux confient leur incertitude à Dieu.",
+      "Pourriez-vous tracer un point d’interrogation en l’air chaque fois que le psalmiste demande combien de temps il devra attendre ?",
+      "Comment accueillir dans la prière une question en suspens sans chercher à la résoudre ?"),
+    sw: lesson("Imani yenye maswali",
+      "Abramu anamweleza Mungu kile ambacho bado anakikosa. Katika sala yake mtunga zaburi anarudia swali lilelile.",
+      "Kila mmoja anasema nini kabla ya kuonyesha imani? Nani anasikia jibu na nani anaendelea kusali?",
+      "Mungu anamwahidi Abramu mrithi. Mtunga zaburi anaonyesha kuwa anamtegemea Mungu ingawa zaburi hairekodi jibu la swali lake. Wote wawili wanamweleza Mungu mashaka yao.",
+      "Mnaweza kuchora alama ya kuuliza hewani kila mtunga zaburi anapouliza atasubiri hadi lini?",
+      "Tunawezaje kulipokea swali lisilo na jibu katika sala bila kujaribu kulitatua?"),
+    ar: lesson("إيمان يسأل",
+      "يحدّث أبرام الله عمّا لا يزال يفتقر إليه. ويردّد صاحب المزمور السؤال نفسه في صلاته.",
+      "ماذا يقول كلّ منهما قبل أن يعبّر عن ثقته؟ مَن يسمع جوابًا ومَن يواصل الصلاة؟",
+      "يَعِد الله أبرام بوارث. وينتقل المزمور إلى الثقة دون أن يسجّل جوابًا عن السؤال المتكرّر. كلاهما يضع حيرته أمام الله.",
+      "هل يمكنكم رسم علامة استفهام في الهواء كلّما سأل صاحب المزمور إلى متى ينتظر؟",
+      "كيف نُفسح في الصلاة مجالًا لسؤال بلا جواب دون أن نحاول حلّه؟"),
+  },
+  "Promises across generations": {
+    en: {
+      interpretation: "The rainbow marks a promise to living creatures after the flood. Abram’s new name, Abraham, points to his future as father of many nations. Each detail points to a particular promise.",
+      family: "What people and animals could you draw beside the rainbow in Noah’s story?",
+      group: "What would we miss if we treated the two covenants as identical?",
+    },
+    es: lesson("Promesas de generación en generación",
+      "Un pacto nombra a Abraham y a sus descendientes. El otro, después del diluvio, incluye también a los seres vivos.",
+      "¿A quiénes abarca cada promesa? ¿Qué se compromete a hacer Dios en cada caso y qué pide a Abraham?",
+      "El arcoíris señala una promesa a los seres vivos. El nuevo nombre de Abram, Abraham, apunta a su futuro como padre de muchas naciones. Cada detalle acompaña una promesa concreta.",
+      "¿Qué personas y animales podrían dibujar junto al arcoíris en el relato de Noé?",
+      "¿Qué perderíamos si tratáramos los dos pactos como si fueran idénticos?"),
+    pt: lesson("Promessas de geração em geração",
+      "Uma aliança menciona Abraão e seus descendentes. A outra, depois do dilúvio, também inclui os seres vivos.",
+      "Quem está incluído em cada promessa? O que Deus se compromete a fazer em cada caso e o que pede a Abraão?",
+      "O arco-íris marca uma promessa aos seres vivos. O novo nome de Abrão, Abraão, aponta para seu futuro como pai de muitas nações. Cada detalhe acompanha uma promessa específica.",
+      "Que pessoas e animais vocês desenhariam perto do arco-íris na história de Noé?",
+      "O que perderíamos se tratássemos as duas alianças como idênticas?"),
+    fr: lesson("Des promesses de génération en génération",
+      "Une alliance nomme Abraham et ses descendants. L’autre, après le déluge, inclut aussi les êtres vivants.",
+      "Qui est concerné par chaque promesse ? À quoi Dieu s’engage-t-il dans chaque récit et que demande-t-il à Abraham ?",
+      "L’arc-en-ciel marque une promesse aux êtres vivants. Le nouveau nom d’Abram, Abraham, annonce qu’il sera père de nombreuses nations. Chaque détail accompagne une promesse particulière.",
+      "Quelles personnes et quels animaux dessineriez-vous près de l’arc-en-ciel dans le récit de Noé ?",
+      "Que perdrions-nous en traitant les deux alliances comme si elles étaient identiques ?"),
+    sw: lesson("Ahadi kwa vizazi vingi",
+      "Agano moja linamtaja Ibrahimu na uzao wake. Jingine, baada ya gharika, linajumuisha pia viumbe hai.",
+      "Kila ahadi inawahusu nani? Mungu anaahidi kufanya nini kila mara, na anamwomba Ibrahimu afanye nini?",
+      "Upinde wa mvua ni ishara ya ahadi kwa viumbe hai. Jina jipya la Abramu, Ibrahimu, linaonyesha kuwa atakuwa baba wa mataifa mengi. Kila jambo linahusiana na ahadi yake.",
+      "Mngewachora watu na wanyama gani karibu na upinde wa mvua katika simulizi la Nuhu?",
+      "Tungekosa kuona nini kama tungechukulia maagano haya mawili kuwa sawa kabisa?"),
+    ar: lesson("وعود عبر الأجيال",
+      "يذكر أحد العهدين إبراهيم ونسله. ويشمل العهد الآخر بعد الطوفان الكائنات الحيّة أيضًا.",
+      "مَن يشملهم كلّ وعد؟ وبماذا يلتزم الله في كلّ رواية وماذا يطلب من إبراهيم؟",
+      "تشير قوس قزح إلى وعد للكائنات الحيّة. ويدلّ اسم أبرام الجديد، إبراهيم، على أنّه سيصير أبًا لأمم كثيرة. يرتبط كلّ تفصيل بوعد محدّد.",
+      "أيّ أشخاص وحيوانات ترسمون بجانب قوس قزح في قصّة نوح؟",
+      "ما الذي يفوتنا لو تعاملنا مع العهدين كأنّهما متطابقان؟"),
+  },
+  "A place at the table": {
+    en: {
+      interpretation: "Jesus uses a doctor’s visit to explain His call to repentance. At another meal He asks a host to include people who cannot repay an invitation. Both meals challenge familiar boundaries.",
+      family: "If you were hosting a meal, how could you ask what would help a guest feel welcome?",
+      group: "What expectations might make an invitation feel like a debt? How could you remove one?",
+    },
+    es: lesson("Un lugar en la mesa",
+      "Marcos cuenta cómo critican a Jesús por comer con recaudadores de impuestos. En Lucas, Jesús habla con quien lo invitó.",
+      "¿Qué compañeros de mesa de Jesús provocan críticas en Marcos? ¿A quiénes pide Jesús que invite el anfitrión en Lucas?",
+      "Jesús usa el ejemplo del médico para explicar su llamado al arrepentimiento. En otra comida pide incluir a quienes no pueden devolver la invitación. Ambas escenas cuestionan las costumbres de la mesa.",
+      "Si ofrecieran una comida, ¿cómo preguntarían qué ayudaría a un invitado a sentirse bienvenido?",
+      "¿Qué expectativas podrían convertir una invitación en una deuda? ¿Cómo podrían quitar una de ellas?"),
+    pt: lesson("Um lugar à mesa",
+      "Marcos conta que Jesus é criticado por comer com cobradores de impostos. Em Lucas, Jesus fala com quem o convidou.",
+      "Em Marcos, a presença de quem à mesa com Jesus provoca críticas? Em Lucas, quem Jesus pede ao anfitrião que convide?",
+      "Jesus usa o exemplo do médico para explicar seu chamado ao arrependimento. Em outra refeição pede que incluam quem não pode retribuir o convite. As duas cenas questionam os costumes à mesa.",
+      "Se oferecessem uma refeição, como perguntariam o que ajudaria uma visita a se sentir bem-vinda?",
+      "Que expectativas poderiam transformar um convite em uma dívida? Como eliminar uma delas?"),
+    fr: lesson("Une place à table",
+      "Marc raconte les critiques adressées à Jésus parce qu’il mange avec des collecteurs d’impôts. Chez Luc, Jésus parle à son hôte.",
+      "Avec qui reproche-t-on à Jésus de manger chez Marc ? Qui Jésus propose-t-il à son hôte d’inviter chez Luc ?",
+      "Jésus prend l’exemple du médecin pour expliquer son appel à la repentance. À un autre repas, il demande d’inclure ceux qui ne peuvent rendre l’invitation. Les deux scènes bousculent les habitudes à table.",
+      "Si vous organisiez un repas, comment demander à un invité ce qui le mettrait à l’aise ?",
+      "Quelles attentes pourraient transformer une invitation en dette ? Comment en lever une ?"),
+    sw: lesson("Nafasi mezani",
+      "Marko anasimulia jinsi Yesu anavyokosolewa kwa kula pamoja na watoza ushuru. Katika Luka, Yesu anazungumza na aliyemwalika.",
+      "Katika Marko, watu wanakosoa Yesu kwa kula na nani? Katika Luka, Yesu anamwambia mwenyeji wake awaalike nani?",
+      "Yesu anatumia mfano wa tabibu kueleza wito wake wa kutubu. Katika mlo mwingine anaomba waalikwe wale wasioweza kulipiza wema huo. Matukio yote mawili yanatufanya tufikirie desturi zetu mezani.",
+      "Mkiandaa chakula, mtamwulizaje mgeni ni nini kingemfanya ajisikie amekaribishwa?",
+      "Ni matarajio gani yanayoweza kufanya mwaliko uonekane kama deni? Mnawezaje kuondoa mojawapo?"),
+    ar: lesson("مكان على المائدة",
+      "يروي مرقس انتقاد يسوع لأنّه يأكل مع جباة الضرائب. وفي لوقا يتحدّث يسوع إلى من دعاه.",
+      "في مرقس، مع مَن أكل يسوع فأثار الانتقاد؟ وفي لوقا، مَن يطلب يسوع من مضيفه أن يدعو؟",
+      "يستعين يسوع بمثال الطبيب ليشرح دعوته إلى التوبة. وفي مائدة أخرى يطلب دعوة من لا يقدرون أن يردّوا الدعوة. يدفعنا المشهدان إلى مراجعة عادات الضيافة.",
+      "إذا أعددتم وجبة، كيف تسألون ضيفًا عمّا يساعده على الشعور بالترحيب؟",
+      "ما التوقّعات التي قد تجعل الدعوة تبدو كأنّها دَين؟ وكيف نرفع واحدًا منها؟"),
+  },
+  "Receiving mercy": {
+    en: {
+      interpretation: "The man asks to be remembered. Jesus promises him company that very day. Ephesians presents good works as a way to live out a gift already received from God.",
+      family: "Could you draw a gift and, beside it, something kind a person might do out of gratitude?",
+      group: "How could a church invite people to serve without making anyone feel they must earn a place?",
+    },
+    es: lesson("Recibir misericordia",
+      "Lucas recoge la petición de un hombre crucificado junto a Jesús. Efesios explica el lugar de la gracia y de las buenas obras en la comunidad.",
+      "¿Qué puede ofrecerle a Jesús el hombre a su lado? ¿Qué diferencia hace que el regalo de Dios aparezca antes de las buenas obras en Efesios?",
+      "El hombre pide que Jesús lo recuerde. Jesús promete estar con él ese mismo día. Efesios presenta las buenas obras como una manera de vivir el regalo ya recibido de Dios.",
+      "¿Pueden dibujar un regalo y, al lado, un gesto de bondad que alguien haría por gratitud?",
+      "¿Cómo invitar a servir en la iglesia sin hacer sentir a nadie que debe ganarse su lugar?"),
+    pt: lesson("Receber misericórdia",
+      "Lucas registra o pedido de um homem crucificado ao lado de Jesus. Efésios explica o lugar da graça e das boas obras na comunidade.",
+      "O que o homem ao lado de Jesus pode oferecer a ele? Que diferença faz o presente de Deus vir antes das boas obras em Efésios?",
+      "O homem pede que Jesus se lembre dele. Jesus promete estar com ele naquele mesmo dia. Efésios apresenta as boas obras como uma forma de viver o presente já recebido de Deus.",
+      "Podem desenhar um presente e, ao lado, um gesto de bondade que alguém faria por gratidão?",
+      "Como convidar as pessoas a servir na igreja sem dar a impressão de que precisam conquistar seu lugar?"),
+    fr: lesson("Recevoir la miséricorde",
+      "Luc rapporte la demande d’un homme crucifié à côté de Jésus. La lettre aux Éphésiens situe la grâce et les bonnes œuvres dans la vie de la communauté.",
+      "Que peut offrir à Jésus l’homme à ses côtés ? Dans la lettre, quelle différence fait l’ordre entre le don de Dieu et les bonnes œuvres ?",
+      "L’homme demande à Jésus de se souvenir de lui. Jésus promet d’être avec lui le jour même. Les bonnes œuvres deviennent une manière de vivre le don déjà reçu de Dieu.",
+      "Pourriez-vous dessiner un cadeau et, à côté, un geste de bonté inspiré par la gratitude ?",
+      "Comment inviter les gens à servir dans l’Église sans leur donner le sentiment de devoir mériter leur place ?"),
+    sw: lesson("Kupokea rehema",
+      "Luka anaeleza ombi la mtu aliyesulubiwa kando ya Yesu. Waraka kwa Waefeso unaeleza nafasi ya neema na matendo mema katika jumuiya.",
+      "Mtu aliye kando ya Yesu anaweza kumpa nini? Katika Waefeso, kuna maana gani zawadi ya Mungu kutajwa kabla ya matendo mema?",
+      "Mtu huyo anamwomba Yesu amkumbuke. Yesu anaahidi kuwa naye siku hiyo hiyo. Waraka kwa Waefeso unaonyesha matendo mema kuwa njia ya kuishi kulingana na zawadi ambayo Mungu amekwisha kutoa.",
+      "Mnaweza kuchora zawadi na kando yake tendo la wema ambalo mtu angefanya kwa shukrani?",
+      "Kanisa linawezaje kuwaalika watu watumike bila kuwafanya wajisikie kwamba lazima wastahili nafasi yao kwa kazi?"),
+    ar: lesson("قبول الرحمة",
+      "ينقل لوقا طلب رجل صُلِب إلى جانب يسوع. وتبيّن رسالة أفسس مكان النعمة والأعمال الصالحة في حياة الجماعة.",
+      "ماذا يستطيع الرجل أن يقدّم ليسوع؟ وما دلالة أن تَرِد عطيّة الله قبل الأعمال الصالحة في رسالة أفسس؟",
+      "يطلب الرجل من يسوع أن يذكره. ويَعِده يسوع بأن يكون معه في اليوم نفسه. وتعرض الرسالة الأعمال الصالحة طريقةً لعيش العطيّة التي سبق أن تلقّيناها من الله.",
+      "هل يمكنكم رسم هديّة وبجانبها عمل طيّب قد يفعله شخص بدافع الامتنان؟",
+      "كيف تدعو الكنيسة الناس إلى الخدمة دون أن تُشعرهم بأنّ عليهم أن يكسبوا مكانهم بأعمالهم؟"),
+  },
+  "Witnesses of the resurrection": {
+    en: {
+      interpretation: "Luke draws attention to Jesus’ hands and feet and to the food He eats. Paul names people who saw the risen Christ, including himself. Both connect the third day with the Scriptures.",
+      family: "Could you draw something the disciples saw Jesus do while they were still amazed?",
+      group: "Which detail would you start with if a friend asked what the disciples believed had happened to Jesus?",
+    },
+    es: lesson("Testigos de la resurrección",
+      "Lucas narra el encuentro de los discípulos asustados con Jesús. Pablo recuerda a los creyentes de Corinto el mensaje que recibió y transmitió.",
+      "¿Cómo relaciona cada autor las Escrituras con los testigos? ¿Qué detalles importan a los discípulos presentes y cuáles a los lectores de Corinto?",
+      "Lucas se detiene en las manos, los pies y lo que Jesús come. Pablo nombra a personas que vieron a Cristo resucitado y se incluye entre ellas. Ambos relacionan el tercer día con las Escrituras.",
+      "¿Podrían dibujar algo que los discípulos vieron hacer a Jesús mientras seguían asombrados?",
+      "Si alguien preguntara qué creían los discípulos que le había pasado a Jesús, ¿por qué detalle empezarían?"),
+    pt: lesson("Testemunhas da ressurreição",
+      "Lucas narra o encontro dos discípulos assustados com Jesus. Paulo lembra aos cristãos de Corinto a mensagem que recebeu e transmitiu.",
+      "Como cada autor relaciona as Escrituras e as testemunhas? Que detalhes importam aos discípulos presentes e quais aos leitores de Corinto?",
+      "Lucas destaca as mãos, os pés e o que Jesus come. Paulo cita pessoas que viram Cristo ressuscitado e se inclui entre elas. Ambos ligam o terceiro dia às Escrituras.",
+      "Poderiam desenhar algo que os discípulos viram Jesus fazer enquanto ainda estavam admirados?",
+      "Se alguém perguntasse o que os discípulos acreditavam ter acontecido com Jesus, por qual detalhe começariam?"),
+    fr: lesson("Témoins de la résurrection",
+      "Luc raconte la rencontre des disciples effrayés avec Jésus. Paul rappelle aux croyants de Corinthe le message qu’il a reçu et transmis.",
+      "Comment chaque auteur relie-t-il les Écritures aux témoins ? Quels détails comptent pour les disciples présents et lesquels pour les lecteurs de Corinthe ?",
+      "Luc s’attarde sur les mains, les pieds et ce que Jésus mange. Paul nomme des personnes qui ont vu le Christ ressuscité et s’inclut parmi elles. Tous deux relient le troisième jour aux Écritures.",
+      "Pourriez-vous dessiner un geste que les disciples étonnés ont vu Jésus faire ?",
+      "Par quel détail commencer si un ami demande ce qui est arrivé à Jésus selon les disciples ?"),
+    sw: lesson("Mashahidi wa ufufuo",
+      "Luka anasimulia jinsi wanafunzi wenye hofu walivyokutana na Yesu. Paulo anawakumbusha waumini wa Korintho ujumbe alioupokea na kuwapasha.",
+      "Kila mwandishi anahusishaje Maandiko na mashahidi? Ni mambo gani muhimu kwa wanafunzi waliokuwapo na yapi kwa wasomaji wa Korintho?",
+      "Luka anaeleza kuhusu mikono, miguu na chakula anachokula Yesu. Paulo anawataja waliomwona Kristo aliyefufuka, akiwemo yeye mwenyewe. Wote wawili wanahusisha siku ya tatu na Maandiko.",
+      "Mnaweza kuchora jambo ambalo wanafunzi walimwona Yesu akifanya wakiwa bado wanashangaa?",
+      "Rafiki akiuliza wanafunzi waliamini nini kilimpata Yesu, mngeanza kwa kumweleza jambo gani?"),
+    ar: lesson("شهود القيامة",
+      "يروي لوقا لقاء التلاميذ الخائفين بيسوع. ويذكّر بولس مؤمني كورنثوس بالخبر الذي تلقّاه ونقله إليهم.",
+      "كيف يربط كلّ كاتب بين الكتب المقدّسة والشهود؟ ما التفاصيل التي تهمّ التلاميذ الحاضرين وتلك التي تهمّ قرّاء كورنثوس؟",
+      "يتوقّف لوقا عند اليدين والقدمين وما يأكله يسوع. ويذكر بولس أشخاصًا رأوا المسيح القائم من الموت ويعدّ نفسه بينهم. ويربط كلاهما اليوم الثالث بالكتب المقدّسة.",
+      "هل يمكنكم رسم عمل رأى التلاميذ يسوع يفعله وهم ما زالوا يتعجّبون؟",
+      "إذا سأل صديق عمّا اعتقد التلاميذ أنّه حدث ليسوع، فبأيّ تفصيل تبدأون؟"),
+  },
+  "Hearing good news": {
+    en: {
+      interpretation: "Peter speaks of the risen Jesus and his listeners ask what to do. Paul follows the act of calling on the Lord back to a messenger being sent. Each account leaves room for a response.",
+      family: "How would you put hearing, believing, sending and preaching in order, starting with sending?",
+      group: "What might help a visitor ask a question without feeling expected to make an immediate decision?",
+    },
+    es: lesson("Escuchar la buena noticia",
+      "Hechos recoge una pregunta del público tras las palabras de Pedro. En Romanos, Pablo enlaza varias preguntas sobre escuchar y creer.",
+      "Partan de la reacción del público. ¿Qué pasos de la secuencia de Pablo reconocen en el encuentro con Pedro?",
+      "Pedro habla de Jesús resucitado y sus oyentes preguntan qué hacer. Pablo parte de la invocación al Señor y retrocede hasta el envío de un mensajero. Ambos textos dan espacio a una respuesta.",
+      "¿En qué orden pondrían las palabras escuchar, creer, enviar y anunciar si empiezan por enviar?",
+      "¿Qué ayudaría a un visitante a hacer una pregunta sin sentirse obligado a decidir en ese momento?"),
+    pt: lesson("Ouvir a boa notícia",
+      "Atos registra uma pergunta do público após as palavras de Pedro. Em Romanos, Paulo liga várias perguntas sobre ouvir e crer.",
+      "Comecem pela reação do público. Que etapas da sequência de Paulo aparecem no encontro com Pedro?",
+      "Pedro fala de Jesus ressuscitado e seus ouvintes perguntam o que fazer. Paulo parte do ato de invocar o Senhor e volta até o envio de um mensageiro. Os dois textos dão espaço a uma resposta.",
+      "Em que ordem colocariam os verbos ouvir, crer, enviar e anunciar, começando por enviar?",
+      "O que ajudaria uma visita a fazer perguntas sem se sentir obrigada a decidir na hora?"),
+    fr: lesson("Entendre la Bonne Nouvelle",
+      "Les Actes rapportent une question de la foule après les paroles de Pierre. Dans la lettre aux Romains, Paul enchaîne les questions sur l’écoute et la foi.",
+      "Partez de la réaction de la foule. Quelles étapes du raisonnement de Paul retrouvez-vous dans la rencontre avec Pierre ?",
+      "Pierre parle de Jésus ressuscité et ses auditeurs demandent quoi faire. Paul remonte de l’appel au Seigneur jusqu’à l’envoi d’un messager. Les deux textes laissent place à une réponse.",
+      "Dans quel ordre placeriez-vous les verbes entendre, croire, envoyer et annoncer en commençant par envoyer ?",
+      "Comment aider une personne de passage à poser une question sans se sentir obligée de se décider sur-le-champ ?"),
+    sw: lesson("Kusikia Habari Njema",
+      "Kitabu cha Matendo kinarekodi swali la umati baada ya maneno ya Petro. Katika Warumi, Paulo anafuatisha maswali kuhusu kusikia na kuamini.",
+      "Anzeni na jinsi umati ulivyoitikia. Ni hatua zipi anazotaja Paulo mnazoziona katika mazungumzo na Petro?",
+      "Petro anasema Yesu amefufuka na wasikilizaji wanauliza wafanye nini. Paulo anaanza na kumwita Bwana kisha anarudi nyuma hadi kutumwa kwa mjumbe. Kila kifungu kinatoa nafasi ya kuitikia.",
+      "Mnaweza kupangaje maneno kusikia, kuamini, kutuma na kutangaza mkianza na kutuma?",
+      "Ni nini kingemsaidia mgeni kuuliza swali bila kuhisi kuwa lazima aamue papo hapo?"),
+    ar: lesson("سماع البشارة",
+      "ينقل سفر الأعمال سؤال الجمع بعد كلام بطرس. وفي رسالة رومية يطرح بولس أسئلة متتابعة عن السماع والإيمان.",
+      "ابدأوا بردّ فعل الجمع. أيّ مراحل من تسلسل بولس تجدونها في اللقاء مع بطرس؟",
+      "يتحدّث بطرس عن قيامة يسوع فيسأل السامعون ماذا يفعلون. ويبدأ بولس بدعاء الربّ ويعود خطوة خطوة إلى إرسال من يبشّر. يترك النصّان مجالًا للاستجابة.",
+      "كيف ترتّبون كلمات السماع والإيمان والإرسال والتبشير إذا بدأتم بالإرسال؟",
+      "ما الذي يساعد زائرًا على طرح سؤال دون الشعور بأنّ عليه اتّخاذ قرار فوريّ؟"),
+  },
+  "Opening a home": {
+    en: {
+      interpretation: "In Philippi, Lydia persuades the visitors to stay. Paul’s greeting names Prisca and Aquila as co-workers and mentions a church in their home. Only the greeting explicitly mentions a church meeting in the house.",
+      family: "What could you do to welcome a visitor if you met in a park?",
+      group: "How could people offer hospitality together without expecting anyone to open their home?",
+    },
+    es: lesson("Abrir las puertas de casa",
+      "Lidia invita a los viajeros a quedarse en su casa. Pablo saluda a dos colaboradores y a la iglesia que se reúne en su hogar.",
+      "¿Qué cuenta cada texto sobre estos hogares? ¿Qué detalles de su hospitalidad podríamos estar dando por supuestos?",
+      "En Filipos, Lidia convence a los visitantes de que se queden. Pablo saluda a Priscila y Aquila, sus colaboradores. Solo el saludo menciona expresamente una iglesia que se reúne en casa.",
+      "¿Cómo podrían dar la bienvenida a alguien si se encontraran en un parque?",
+      "¿Cómo ofrecer hospitalidad juntos sin dar por hecho que alguien deba abrir su casa?"),
+    pt: lesson("Abrir as portas de casa",
+      "Lídia convida os viajantes a ficar em sua casa. Paulo saúda dois colaboradores e a igreja que se reúne na casa deles.",
+      "O que cada texto conta sobre essas casas? Que detalhes da hospitalidade deles talvez estejamos supondo?",
+      "Em Filipos, Lídia convence os visitantes a ficar. Paulo saúda Priscila e Áquila, seus colaboradores. Só a saudação menciona expressamente uma igreja que se reúne em casa.",
+      "Como poderiam acolher uma visita se o encontro fosse em um parque?",
+      "Como oferecer hospitalidade em conjunto sem esperar que alguém abra sua casa?"),
+    fr: lesson("Ouvrir sa maison",
+      "Lydie invite les voyageurs à loger chez elle. Paul salue des collaborateurs et l’Église qui se réunit dans leur maison.",
+      "Que dit chaque texte de ces foyers ? Quels détails de leur hospitalité risquons-nous de supposer ?",
+      "À Philippes, Lydie persuade ses visiteurs de rester. Paul salue Prisca et Aquilas, ses collaborateurs. Seule la salutation mentionne explicitement une Église réunie dans une maison.",
+      "Comment pourriez-vous accueillir une personne si vous vous retrouviez dans un parc ?",
+      "Comment offrir l’hospitalité ensemble sans attendre de quelqu’un qu’il ouvre sa maison ?"),
+    sw: lesson("Kufungua nyumba kwa wageni",
+      "Lidia anawaalika wasafiri wakae nyumbani kwake. Paulo anawasalimu wafanyakazi wenzake na kanisa linalokutana nyumbani kwao.",
+      "Kila kifungu kinatuambia nini kuhusu nyumba hizi? Ni mambo gani kuhusu ukarimu wao tunayoweza kudhani bila kuambiwa?",
+      "Huko Filipi, Lidia anawashawishi wageni wabaki. Paulo anawasalimu Priska na Akila, wafanyakazi wenzake. Ni salamu pekee zinazotaja wazi kanisa linalokutana nyumbani.",
+      "Mnawezaje kumkaribisha mgeni kama mkikutana bustanini?",
+      "Tunawezaje kuwakaribisha watu pamoja bila kutarajia mtu afungue nyumba yake?"),
+    ar: lesson("فتح أبواب البيت",
+      "تدعو ليدية المسافرين إلى الإقامة في بيتها. ويرسل بولس تحيّاته إلى شريكين في الخدمة وإلى الكنيسة التي تجتمع في بيتهما.",
+      "ماذا يقول كلّ نصّ عن هذين البيتين؟ وما الذي قد نفترضه عن ضيافتهم دون أن يذكره النصّ؟",
+      "في فيلبّي تقنع ليدية الزوّار بالبقاء. ويحيّي بولس بريسكلا وأكيلا شريكَيه في الخدمة. التحيّة وحدها تذكر صراحةً كنيسة تجتمع في البيت.",
+      "كيف ترحّبون بزائر لو كان اللقاء في حديقة؟",
+      "كيف نتشارك الضيافة دون أن نتوقّع من أحد أن يفتح بيته؟"),
+  },
+  "Belonging to one body": {
+    en: {
+      interpretation: "The foot doubts it belongs and the eye imagines it can manage alone. Paul insists that even the parts that seem weaker are needed. Romans pictures different gifts at work together.",
+      family: "Which different parts of your body work together when you draw a picture?",
+      group: "Which tasks often go unnoticed in a gathering? How could the people doing them help shape decisions?",
+    },
+    es: lesson("Un solo cuerpo",
+      "En Corintios, Pablo imagina que las partes del cuerpo hablan de su propio valor y del de las demás. En Romanos, la imagen del cuerpo introduce distintos dones.",
+      "¿Cómo podría una práctica de Romanos responder a quien en Corintios cree que no tiene lugar o que no necesita a los demás?",
+      "El pie duda que sea parte del cuerpo y el ojo se imagina autosuficiente. Pablo insiste en que incluso las partes que parecen más débiles son necesarias. Romanos muestra los dones en acción conjunta.",
+      "¿Qué partes de tu cuerpo colaboran cuando haces un dibujo?",
+      "¿Qué tareas suelen pasar inadvertidas en una reunión? ¿Cómo podrían participar en las decisiones quienes las realizan?"),
+    pt: lesson("Um só corpo",
+      "Em Coríntios, Paulo imagina as partes do corpo falando do próprio valor e do valor das outras. Em Romanos, a imagem do corpo apresenta diferentes dons.",
+      "Como uma prática de Romanos poderia responder a quem em Coríntios pensa que não tem lugar ou que não precisa dos outros?",
+      "O pé duvida que faça parte do corpo e o olho se imagina autossuficiente. Paulo insiste que até as partes que parecem mais fracas são necessárias. Romanos mostra os dons atuando em conjunto.",
+      "Que partes do seu corpo trabalham juntas quando você faz um desenho?",
+      "Que tarefas costumam passar despercebidas em uma reunião? Como quem cuida delas poderia participar das decisões?"),
+    fr: lesson("Faire partie d’un même corps",
+      "Dans la lettre aux Corinthiens, Paul fait parler les parties du corps de leur valeur et de celle des autres. Dans la lettre aux Romains, cette image introduit différents dons.",
+      "Quelle pratique de la lettre aux Romains répondrait à une voix qui pense ne pas avoir sa place ou ne pas avoir besoin des autres ?",
+      "Le pied doute de sa place et l’œil se croit autonome. Paul insiste sur la nécessité des membres qui paraissent les plus faibles. La lettre aux Romains montre différents dons à l’œuvre ensemble.",
+      "Quelles parties du corps travaillent ensemble quand vous dessinez ?",
+      "Quelles tâches passent souvent inaperçues lors d’une rencontre ? Comment associer aux décisions les personnes qui s’en chargent ?"),
+    sw: lesson("Kuwa sehemu ya mwili mmoja",
+      "Katika Wakorintho Paulo anavipa viungo vya mwili sauti ya kueleza thamani yao na ya vingine. Katika Warumi anatumia picha ya mwili kutaja karama mbalimbali.",
+      "Ni tendo gani katika Warumi lingeweza kumjibu anayefikiri hana nafasi au hahitaji wengine katika mfano wa Wakorintho?",
+      "Mguu una shaka kama ni sehemu ya mwili na jicho linadhani linaweza kujitegemea. Paulo anasisitiza kwamba hata viungo vinavyoonekana dhaifu vinahitajika. Waraka kwa Warumi unaonyesha karama mbalimbali zikifanya kazi pamoja.",
+      "Ni viungo gani vya mwili vinavyoshirikiana unapochora picha?",
+      "Ni kazi gani hazionekani mara nyingi mkutanoni? Wanaozifanya wanawezaje kushiriki katika maamuzi?"),
+    ar: lesson("الانتماء إلى جسد واحد",
+      "في رسالة كورنثوس يتخيّل بولس أعضاء الجسد تتكلّم عن قيمتها وقيمة غيرها. وفي رسالة رومية يستخدم صورة الجسد ليعرض المواهب المختلفة.",
+      "أيّ ممارسة في رسالة رومية قد تجيب من يظنّ في مثال كورنثوس أنّه بلا مكان أو أنّه لا يحتاج إلى غيره؟",
+      "تشكّ القدم في انتمائها وتظنّ العين أنّها تستغني عن غيرها. يؤكّد بولس أنّ الأعضاء التي تبدو أضعف ضروريّة أيضًا. وتبيّن رسالة رومية كيف تتعاون المواهب المختلفة.",
+      "أيّ أعضاء من جسدك تتعاون حين ترسم صورة؟",
+      "ما المهامّ التي تمرّ دون أن نلاحظها في لقاء؟ وكيف يمكن لمن يقومون بها المشاركة في القرارات؟"),
+  },
+  "Gifts in action": {
+    en: {
+      interpretation: "Peter describes gifts as God’s grace entrusted to people for one another. John tests our words against what we do when we see a need. Love can include speaking up when someone is being harmed.",
+      family: "How could you use your time to welcome a guest without spending money?",
+      group: "How could someone ask for practical help without the whole group needing to know the reason?",
+    },
+    es: lesson("Dones en acción",
+      "Pedro habla de hospitalidad, palabras y servicio. Juan pregunta qué ocurre cuando alguien con recursos ve a una persona necesitada.",
+      "¿Qué hace visible el amor en cada carta? ¿Qué detalle encuentran sobre quien da y sobre quien recibe ayuda?",
+      "Pedro presenta los dones como gracia que Dios nos confía para servirnos mutuamente. Juan contrasta lo que decimos con lo que hacemos ante una necesidad. Amar puede incluir denunciar un daño.",
+      "¿Qué podrían ofrecer a una visita que requiera tiempo en lugar de dinero?",
+      "¿Cómo podría alguien pedir ayuda práctica sin tener que explicar la razón a todo el grupo?"),
+    pt: lesson("Dons em ação",
+      "Pedro fala de hospitalidade, palavras e serviço. João pergunta o que acontece quando alguém com recursos vê uma pessoa necessitada.",
+      "O que torna o amor visível em cada carta? Que detalhe aparece sobre quem oferece ajuda e quem a recebe?",
+      "Pedro apresenta os dons como graça que Deus nos confia para servir uns aos outros. João compara nossas palavras com o que fazemos diante de uma necessidade. Amar pode incluir denunciar uma agressão.",
+      "O que poderiam oferecer a uma visita que exigisse tempo em vez de dinheiro?",
+      "Como alguém poderia pedir ajuda prática sem precisar explicar o motivo ao grupo inteiro?"),
+    fr: lesson("Les dons en action",
+      "Pierre évoque l’hospitalité, la parole et le service. Jean demande ce qui se passe quand une personne qui a des ressources voit quelqu’un dans le besoin.",
+      "Qu’est-ce qui rend l’amour visible dans chaque lettre ? Que remarquez-vous à propos de la personne qui aide et de celle qui reçoit ?",
+      "Pierre présente les dons comme une grâce que Dieu nous confie pour nous servir les uns les autres. Jean compare nos paroles à nos actes face au besoin. Aimer peut aussi amener à signaler des violences.",
+      "Que pourriez-vous offrir à un invité qui demande du temps plutôt que de l’argent ?",
+      "Comment demander de l’aide concrète sans avoir à en expliquer les raisons à tout le groupe ?"),
+    sw: lesson("Karama katika matendo",
+      "Petro anataja ukarimu, kusema na kutumikia. Yohana anauliza kinachotokea mwenye mali anapomwona mtu mwenye uhitaji.",
+      "Upendo unaonekanaje katika kila waraka? Mnaona jambo gani kuhusu anayetoa msaada na anayepokea?",
+      "Petro anaeleza karama kuwa neema ambayo Mungu ametukabidhi ili tutumikiane. Yohana analinganisha maneno yetu na matendo yetu tunapoona hitaji. Upendo unaweza kutusukuma kusema mtu anapodhurika.",
+      "Mngeweza kumpa mgeni nini ambacho kinahitaji muda badala ya pesa?",
+      "Mtu anawezaje kuomba msaada wa vitendo bila kulazimika kueleza sababu kwa kikundi kizima?"),
+    ar: lesson("المواهب في العمل",
+      "يذكر بطرس الضيافة والكلام والخدمة. ويسأل يوحنّا عمّا يحدث حين يرى صاحب المال شخصًا محتاجًا.",
+      "ما الذي يجعل المحبّة ظاهرة في كلّ رسالة؟ وماذا تلاحظون في شأن من يقدّم المساعدة ومن يتلقّاها؟",
+      "يصف بطرس المواهب بأنّها نعمة ائتمننا الله عليها لنخدم بعضنا بعضًا. ويقارن يوحنّا كلامنا بما نفعله حين نرى حاجة. وقد تدعونا المحبّة إلى الكلام حين يتعرّض شخص للأذى.",
+      "ما الذي تستطيعون تقديمه لضيف ويحتاج إلى وقت بدلًا من المال؟",
+      "كيف يمكن لشخص طلب مساعدة عمليّة دون أن يشرح السبب للمجموعة كلّها؟"),
+  },
 };
 
 export function connectionFor(left: string, right: string, language: GuideLanguage = "en"): Connection | undefined {
@@ -546,7 +918,7 @@ export function connectionFor(left: string, right: string, language: GuideLangua
     (pair.left === left && pair.right === right) || (pair.right === left && pair.left === right)
   );
   if (!match) return;
-  const versions = guides[match.left];
+  const versions = guides[match.title];
   if (language !== "en") return versions[language];
   const { title, context, question } = match;
   return { title, context, question, ...versions.en };

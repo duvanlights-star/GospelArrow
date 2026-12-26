@@ -1,0 +1,46 @@
+// Five-minute readings show only devotionVerse(). A reader can answer
+// each of these from that excerpt before opening the whole passage.
+export const shortQuestions: Record<string, string> = {
+  "devotion:an-afternoon-with-jesus": "How do the visitors spend the day after the invitation to come and see?",
+  "devotion:a-seat-at-the-table": "Who needs a physician in Jesus’ example, and whom does He call?",
+  "devotion:the-voice-by-the-road": "What does Jesus ask the man, and what does the man want?",
+  "devotion:tears-for-a-friend": "What do these two words tell us Jesus did?",
+  "devotion:a-prayer-from-the-cross": "When does Jesus say the man will be with Him, and where?",
+  "devotion:when-mary-hears-her-name": "Whom does Mary tell about seeing the Lord?",
+  "devotion:after-breakfast": "What does Jesus ask Peter to do after Peter speaks of his love?",
+  "devotion:through-the-valley": "What brings the speaker comfort in the valley?",
+  "devotion:a-long-wait": "What does the singer trust in, and what brings joy?",
+  "devotion:a-closed-door": "Where does Jesus suggest praying, and who sees what happens there?",
+  "devotion:words-to-carry": "Where has the writer kept God’s word, and why?",
+  "devotion:the-busy-house": "Where does Mary sit, and what does she do there?",
+  "devotion:before-the-day-fills-up": "What do you notice about the time and place Jesus chooses for prayer?",
+  "devotion:close-to-the-vine": "In the picture of the vine and branches, what leads to fruit?",
+  "devotion:a-gift-before-the-work": "What has God prepared for those He created in Christ Jesus?",
+  "devotion:when-someone-else-succeeds": "Which two actions does Paul link with the Spirit?",
+  "devotion:after-the-mirror": "What does James ask people to do as well as hear the word?",
+  "devotion:before-you-press-send": "What difference can a gentle answer and a harsh word each make?",
+  "devotion:putting-things-right": "What does Zacchaeus give to the poor, and what does he offer to repay if he has overcharged someone?",
+  "devotion:your-part-in-peace": "Which words show that living at peace has limits beyond one person’s control?",
+  "devotion:justice-in-small-decisions": "How does Micah describe what to do, what to love and how to walk?",
+  "devotion:bread-to-share": "Which needs could be met with bread, shelter or clothing in this verse?",
+  "devotion:the-guest-list": "What does Jesus say about the guests’ ability to repay their host?",
+  "devotion:the-best-seat": "In what way does James say people who are poor can be rich?",
+  "devotion:a-body-with-many-parts": "Who gives each member a place in the body?",
+  "devotion:what-you-can-offer": "What does Peter ask each person to do with the gift they have received?",
+  "devotion:the-clothes-tabitha-made": "Which two kinds of action stand out in this introduction to Tabitha?",
+  "devotion:comfort-to-pass-on": "What two experiences does Paul connect with Christ?",
+  "devotion:on-the-mountain": "What two responses appear together when the group sees Jesus?",
+  "devotion:a-future-with-god": "What happens to the tears, and which things does the voice say will end?",
+};
+
+// Each alternative can stand on its own when a group reads the plan aloud.
+export const gentleAlternatives: Partial<Record<string, string>> = {
+  "devotion:a-seat-at-the-table": "You can keep this private or simply consider how a good doctor welcomes someone who needs care. No one needs to share anything personal.",
+  "devotion:a-prayer-from-the-cross": "You can pray silently or rest for a moment in Jesus’ promise to be with the man. There is no need to name a regret aloud.",
+  "devotion:tears-for-a-friend": "You can let these two words stand on their own and pause quietly. You are welcome to pass without explaining why.",
+  "devotion:through-the-valley": "If thinking about a difficult moment feels too much, picture the shepherd walking alongside someone in the valley.",
+  "devotion:a-long-wait": "If you prefer, borrow the psalmist’s words for a silent prayer. You can leave your own questions unwritten.",
+  "devotion:putting-things-right": "You can use an imaginary example of returning a borrowed item. You need not share your own story or contact anyone.",
+  "devotion:your-part-in-peace": "You can think about an imaginary disagreement instead. Making peace can include keeping a safe distance and asking for support.",
+  "devotion:after-the-mirror": "If a conversation would feel unsafe, try listening to a short reading and retelling one detail in your own words.",
+};

@@ -6,7 +6,7 @@ import { loadModule, moduleUrl } from "./load-module.mjs";
 const data = await readFile(new URL("../lib/learn/web-readings.json", import.meta.url), "utf8");
 const source = JSON.parse(data);
 const pairsModule = await moduleUrl("../lib/study/pairs.ts");
-const { pairs, studyPairs, testamentPairs, connections, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
+const { pairs, studyPairs, testamentPairs, testamentConnections, connections, comparisonFor, comparisonPath, passageKey } = await import(pairsModule);
 const { connectionFor } = await loadModule("../lib/study/connections.ts", { "./pairs": pairsModule });
 const { localeIds } = await loadModule("../lib/gospel/languages.ts");
 const care = await moduleUrl("../lib/explore/care.ts");
@@ -19,6 +19,82 @@ const { books, library, concordance, compareSelection, matchPattern, searchVerse
   });
 const search = (term, book = "", whole = true) => searchVerses(matchPattern(term, whole), book);
 const { courses } = await loadModule("../lib/courses/curriculum.ts");
+
+test("each five-minute question can be answered from the excerpt alone", async () => {
+  const { shortQuestions, gentleAlternatives } = await loadModule("../lib/learning/short-questions.ts");
+  const { devotions } = await loadModule("../lib/learn/devotions.ts");
+  const { devotionVerse } = await loadModule("../lib/learn/readings.ts", {
+    "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + data).toString("base64"),
+  });
+  // Evidence for each answer must be visible even when the chapter is closed.
+  const evidence = {
+    "an-afternoon-with-jesus": ["stayed with him"],
+    "a-seat-at-the-table": ["sick", "sinners to repentance"],
+    "the-voice-by-the-road": ["what do you want", "see again"],
+    "tears-for-a-friend": ["Jesus wept"],
+    "a-prayer-from-the-cross": ["today", "Paradise"],
+    "when-mary-hears-her-name": ["disciples"],
+    "after-breakfast": ["Feed my lambs"],
+    "through-the-valley": ["rod", "staff"],
+    "a-long-wait": ["loving kindness", "salvation"],
+    "a-closed-door": ["inner room", "Father"],
+    "words-to-carry": ["heart", "might not sin"],
+    "the-busy-house": ["Jesus’ feet", "heard his word"],
+    "before-the-day-fills-up": ["still dark", "deserted place"],
+    "close-to-the-vine": ["remains in me", "fruit"],
+    "a-gift-before-the-work": ["good works"],
+    "when-someone-else-succeeds": ["live by the Spirit", "walk by the Spirit"],
+    "after-the-mirror": ["doers of the word"],
+    "before-you-press-send": ["turns away wrath", "stirs up anger"],
+    "putting-things-right": ["half of my goods", "four times"],
+    "your-part-in-peace": ["if it is possible", "up to you"],
+    "justice-in-small-decisions": ["act justly", "love mercy", "walk humbly"],
+    "bread-to-share": ["hungry", "cast out", "naked"],
+    "the-guest-list": ["resources to repay"],
+    "the-best-seat": ["rich in faith"],
+    "a-body-with-many-parts": ["God has set"],
+    "what-you-can-offer": ["serving one another"],
+    "the-clothes-tabitha-made": ["good works", "acts of mercy"],
+    "comfort-to-pass-on": ["sufferings", "comfort"],
+    "on-the-mountain": ["bowed down", "doubted"],
+    "a-future-with-god": ["every tear", "Death will be no more"],
+  };
+  assert.equal(devotions.length, 30);
+  assert.deepEqual(Object.keys(shortQuestions).sort(), devotions.map(d => "devotion:" + d.slug).sort());
+  assert.equal(new Set(Object.values(shortQuestions)).size, devotions.length);
+  for (const devotion of devotions) {
+    const { text } = devotionVerse(devotion);
+    const question = shortQuestions["devotion:" + devotion.slug];
+    assert.match(question, /^[^?]{15,120}\?$/);
+    for (const answer of evidence[devotion.slug]) {
+      assert.ok(text.toLowerCase().includes(answer.toLowerCase()), devotion.slug + " · " + answer);
+    }
+  }
+  assert.doesNotMatch(shortQuestions["devotion:before-the-day-fills-up"], /town|preach/i);
+  assert.doesNotMatch(shortQuestions["devotion:after-the-mirror"], /mirror/i);
+  assert.doesNotMatch(shortQuestions["devotion:the-clothes-tabitha-made"], /clothes|Peter/i);
+  for (const key of Object.keys(gentleAlternatives)) assert.ok(shortQuestions[key], key);
+  assert.match(gentleAlternatives["devotion:a-seat-at-the-table"], /private.*[Nn]o one needs to share/);
+  assert.match(gentleAlternatives["devotion:a-prayer-from-the-cross"], /silently.*no need to name/);
+  assert.match(gentleAlternatives["devotion:your-part-in-peace"], /safe distance/);
+});
+
+test("the hope comparison distinguishes the two speakers in the displayed WEB text of Revelation 21", async () => {
+  const { sevenDayPlans } = await loadModule("../lib/learning/paths.ts", {
+    "@/lib/explore/care": care,
+    "@/lib/learn/guidance": await moduleUrl("../lib/learn/guidance.ts"),
+    "@/lib/learn/devotions": await moduleUrl("../lib/learn/devotions.ts"),
+    "@/lib/learn/readings": await moduleUrl("../lib/learn/readings.ts", {
+      "@/lib/learn/web-readings.json": "data:text/javascript;base64," + Buffer.from("export default " + data).toString("base64"),
+    }),
+  });
+  const session = sevenDayPlans.find(plan => plan.id === "hope").sessions[5];
+  assert.equal(session.passage, "Revelation 21:1–5");
+  assert.match(session.lines[2].text, /voice out of heaven/);
+  assert.match(session.lines[3].text, /Death will be no more/);
+  assert.match(session.lines[4].text, /sits on the throne.*making all things new/);
+  assert.match(session.compare, /voice from heaven.*21:3–4.*one on the throne.*verse 5/);
+});
 
 test("the initial comparison ships only two passages, book names and the reference catalogue", () => {
   for (const pair of studyPairs) {
@@ -80,12 +156,16 @@ test("numbered books stay separate even for identical chapter and verse numbers"
   assert.equal(refs("2 Samuel 11:27").length, 1);
 });
 
-test("twelve additional and two course comparisons connect twenty-eight distinct guided studies", async () => {
+test("twenty-four comparisons include all fourteen original cross-Testament connections", async () => {
   const { studies } = await loadModule("../lib/explore/checks.ts");
   assert.equal(testamentPairs.length, 12);
   assert.equal(new Set(studyPairs.map(pair => pair.title)).size, 24);
-  assert.equal(connections.length, 14);
-  assert.equal(new Set(connections.flatMap(p => [p.left, p.right])).size, 28);
+  assert.equal(testamentConnections.length, 14);
+  assert.equal(new Set(testamentConnections.flatMap(p => [p.left, p.right])).size, 28);
+  assert.equal(connections.length, 24);
+  assert.equal(new Set(connections.flatMap(p => [p.left, p.right])).size, 43);
+  assert.deepEqual(new Set(connections), new Set(studyPairs));
+  assert.deepEqual(connections.slice(0, 14), testamentConnections);
   for (const pair of connections) {
     const { left, right, question, context } = pair;
     assert.ok(studyPairs.includes(pair));
@@ -96,26 +176,36 @@ test("twelve additional and two course comparisons connect twenty-eight distinct
 
 test("each comparison keeps its own WEB setting and all six guides when the readings swap sides", () => {
   const cues = {
-    "Leviticus 19:15–18": ["favoritism to the great", "gold ring"],
-    "Psalm 13:1–6": ["How long", "Spirit himself makes intercession"],
-    "Isaiah 58:6–10": ["every yoke", "world’s goods"],
-    "Deuteronomy 6:4–9": ["teach them diligently", "Samaritan"],
-    "Proverbs 15:1–4": ["wrath", "mirror"],
-    "Genesis 9:8–17": ["rainbow", "every tear"],
-    "Psalm 23:1–6": ["my shepherd", "Feed my sheep"],
-    "Exodus 3:1–12": ["heard their cry", "Bartimaeus"],
-    "Micah 6:6–8": ["humbly", "four times"],
-    "Ruth 1:1–18": ["Orpah", "Jesus wept"],
-    "Psalm 119:9–16": ["my lips", "Jesus’ feet"],
-    "Genesis 15:1–6": ["stars", "Holy Spirit"],
-    "Genesis 12:1–9": ["families of the earth", "all nations"],
-    "Genesis 21:1–7": ["laugh with me", "Weep with those"],
+    "Who gets a good seat?": ["favoritism to the great", "gold ring"],
+    "When prayer is hard": ["How long", "Spirit himself makes intercession"],
+    "Love at the door": ["every yoke", "world’s goods"],
+    "Learning to love a neighbour": ["teach them diligently", "Samaritan"],
+    "Time to listen": ["wrath", "mirror"],
+    "A promise for creation": ["rainbow", "every tear"],
+    "Whose sheep are they?": ["my shepherd", "Feed my sheep"],
+    "A cry that gets heard": ["heard their cry", "Bartimaeus"],
+    "Making things right": ["humbly", "four times"],
+    "Company in grief": ["Orpah", "Jesus wept"],
+    "Making room to listen": ["my lips", "Jesus’ feet"],
+    "Trust under the stars": ["stars", "Holy Spirit"],
+    "Blessing beyond home": ["families of the earth", "all nations"],
+    "Joy worth sharing": ["laugh with me", "Weep with those"],
+    "Leading by serving": ["right hand", "form of a servant"],
+    "Faith with questions": ["heir", "How long"],
+    "Promises across generations": ["father of a multitude", "every living creature"],
+    "A place at the table": ["tax collectors", "repay you"],
+    "Receiving mercy": ["remember me", "gift of God"],
+    "Witnesses of the resurrection": ["hands and my feet", "appeared to Cephas"],
+    "Hearing good news": ["what shall we do", "without a preacher"],
+    "Opening a home": ["my house and stay", "assembly that is in their house"],
+    "Belonging to one body": ["weaker are necessary", "gifts differing"],
+    "Gifts in action": ["received a gift", "in deed and truth"],
   };
-  assert.deepEqual(Object.keys(cues).sort(), connections.map(pair => pair.left).sort());
+  assert.deepEqual(Object.keys(cues).sort(), connections.map(pair => pair.title).sort());
   const prompts = new Set();
   for (const { left, right, title, context, question } of connections) {
     for (const [i, passage] of [left, right].entries()) {
-      assert.ok(source[passage].some(line => line.text.toLowerCase().includes(cues[left][i].toLowerCase())), passage);
+      assert.ok(source[passage].some(line => line.text.toLowerCase().includes(cues[title][i].toLowerCase())), passage);
     }
     const english = connectionFor(left, right);
     assert.equal(english.title, title);
@@ -141,7 +231,12 @@ test("each comparison keeps its own WEB setting and all six guides when the read
   }
   assert.equal(connectionFor("Psalm 13:1–6", "James 2:1–5"), undefined);
   assert.equal(connectionFor("constructor", "Romans 8:26–27"), undefined);
-  assert.equal(connectionFor(pairs[0].left, pairs[0].right), undefined);
+  assert.equal(prompts.size, 24 * 6 * 3);
+  for (const locale of localeIds) {
+    const abramAndPsalm = connectionFor("Genesis 15:1–6", "Psalm 13:1–6", locale);
+    const abramAndRomans = connectionFor("Genesis 15:1–6", "Romans 5:1–5", locale);
+    assert.notEqual(abramAndPsalm.interpretation, abramAndRomans.interpretation);
+  }
 });
 
 test("the questions distinguish the law’s powerful party from clothing, and our uncertainty from the Spirit’s groans", () => {

@@ -120,7 +120,7 @@ export function LearningPath({ paths, continueReading = false }: { paths: Path[]
     <nav aria-label="Practise together" className="mt-5 flex flex-wrap gap-x-6 text-sm">
       <Link prefetch={false} href="/today" className={link}>My Day with God</Link>
       <Link prefetch={false} href="/learn/journey" className={link}>My discipleship journey</Link>
-      <Link prefetch={false} href="/learn/plan" className={link}>My seven-day plan</Link>
+      <Link prefetch={false} href={{ pathname: "/learn/plan" }} className={link}>My discipleship plan</Link>
       <Link prefetch={false} href="/learn/reflections" className={link}>Weekly reflections</Link>
       <Link prefetch={false} href="/learn/memorise" className={link}>Memorise Scripture</Link>
       <Link prefetch={false} href="/explore" className={link}>Scripture explorer</Link>
