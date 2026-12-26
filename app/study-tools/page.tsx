@@ -37,6 +37,8 @@ export default async function StudyTools({ searchParams }: { searchParams: Promi
       </header>
       <StudyDesk initial={{ left, right }} key={JSON.stringify([left, right])} origin={siteUrl} />
       <nav className="mt-7 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4" aria-label="More ways to study">
+        <Link href="/explore" prefetch={false}>Scripture explorer</Link>
+        <Link href="/learn/memorise" prefetch={false}>Memorise Scripture</Link>
         <Link href="/courses" prefetch={false}>Deeper Bible courses</Link>
         <Link href="/family" prefetch={false}>Family Bible time</Link>
         <Link href="/churches/leadership" prefetch={false}>Church leadership development</Link>

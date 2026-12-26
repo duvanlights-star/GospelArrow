@@ -119,6 +119,9 @@ export function LearnSections(props: LearnProps) {
           <Link className="inline-flex min-h-11 items-center rounded-xl border border-[var(--teal)]/30 bg-[var(--teal-glow)] px-4 py-2 text-sm font-bold text-[var(--teal)] hover:border-current" href="/learn/week" prefetch={false}>
             Read, pray and serve with this week’s guide →
           </Link>
+          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/learn/path" prefetch={false}>My learning path</Link>
+          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/explore" prefetch={false}>Scripture explorer</Link>
+          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/learn/memorise" prefetch={false}>Memorise Scripture</Link>
           <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/gospel" prefetch={false}>Read the Gospel in six languages</Link>
           <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/discipleship" prefetch={false}>Study together in two languages</Link>
           <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/courses" prefetch={false}>Deeper Bible courses</Link>

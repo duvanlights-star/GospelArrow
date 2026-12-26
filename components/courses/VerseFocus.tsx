@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { passageKey } from "@/lib/study/pairs";
+
 import { useState } from "react";
 import { CopyText } from "./CopyText";
 
@@ -29,7 +32,10 @@ export function VerseFocus({ passage, verses, url }: Props) {
       </p>}</div>
       {focus && <>
         <p className="mb-3 text-sm leading-6 text-[var(--text-secondary)]">Read it alongside the surrounding verses. What would be easy to miss if you read this one alone?</p>
-        <CopyText label="Copy verse and link" text={focus.text + "\n" + chapter + ":" + number + " · World English Bible\n" + url + "#verse-" + number} />
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          <CopyText label="Copy verse and link" text={focus.text + "\n" + chapter + ":" + number + " · World English Bible\n" + url + "#verse-" + number} />
+          <Link className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4" href={`/learn/memorise?verse=${passageKey(chapter + ":" + number)}`} prefetch={false}>Memorise {chapter}:{number}</Link>
+        </div>
       </>}
     </div>
   </div>;

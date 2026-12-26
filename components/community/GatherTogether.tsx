@@ -32,6 +32,10 @@ export function GatherTogether({ compact = false }: { compact?: boolean }) {
         )}
       </div>
       <div className={compact ? "mt-2 grid grid-cols-2 gap-x-4 text-sm @3xl:grid-cols-4" : "mt-4 grid grid-cols-2 items-center gap-x-5 @3xl:grid-cols-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-3 text-sm"}>
+        <Link href="/learn/path" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">My learning path</Link>
+        <Link href="/explore" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Scripture explorer</Link>
+        <Link href="/learn/memorise" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Memorise Scripture</Link>
+        <Link href="/churches/support" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Church community support</Link>
         <Link href="/discipleship" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Bible study in six languages</Link>
         <Link href="/courses" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Deeper Bible courses</Link>
         <Link href="/study-tools" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Bible study tools</Link>

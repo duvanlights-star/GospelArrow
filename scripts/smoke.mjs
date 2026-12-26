@@ -988,3 +988,87 @@ test("advanced Bible courses return 404 for missing languages, lessons and downl
     await response.body?.cancel();
   }
 });
+
+const { passageKey: scriptureKey } = await loadModule("../lib/study/pairs.ts");
+
+test("phase13 readers can find the four new destinations from public hubs and the sitemap", async () => {
+  const hubs = ["/learn/path", "/learn/memorise", "/explore", "/churches/support"];
+  const xml = new XMLParser().parse(await publicContent("/sitemap.xml"));
+  const listed = xml.urlset.url.map(item => new URL(item.loc));
+  for (const hub of hubs) assert.equal(listed.filter(url => url.pathname === hub && !url.search).length, 1, hub);
+  for (const page of ["/", "/community", "/discover", "/faq", "/learn", "/churches"]) {
+    const html = await courseHtml(page);
+    const links = page === "/churches" ? hubs.slice(-1) : page === "/learn" ? hubs.slice(0, 3) : hubs;
+    for (const path of links) assert.ok(html.includes('href="' + path + '"'), page + " links to " + path);
+  }
+});
+
+test("phase13 all twelve courses open the right guided reading, lesson and memory verse", async () => {
+  for (const id of deeperIds) {
+    for (const [n, lesson] of deeperCourses[id].lessons.entries()) {
+      const course = translatedPath("en", id, n + 1);
+      const path = "/explore?passage=" + scriptureKey(lesson.passage);
+      assert.ok((await courseHtml(course)).includes('href="' + path + '"'), course);
+      const html = await courseHtml(path);
+      for (const value of ["Guided sections", "Trace a word", "Look closely", 'href="' + course + '"',
+        "/learn/memorise?verse=" + scriptureKey(lesson.passage.split(":")[0] + ":" + studyText[lesson.passage][0].number)]) {
+        assert.ok(html.includes(value), path + " " + value);
+      }
+    }
+  }
+});
+
+test("phase13 memory practice matches the WEB and opens the full reading for overlapping and multichapter references", async () => {
+  for (const [passage, number] of [["Mark 10:35–45", "45"], ["John 11:32–36", "35"], ["Psalm 119:105", "105"], ["2 Samuel 11–12", "12:1"]]) {
+    const reference = number.includes(":") ? "2 Samuel " + number : passage.split(":")[0] + ":" + number;
+    const html = await courseHtml("/learn/memorise?verse=" + scriptureKey(reference));
+    for (const value of [reference, "Hide words", "Type from memory", "Save verse", "/explore?passage=" + scriptureKey(passage),
+      ...studyText[passage].map(line => line.text)]) assert.ok(html.includes(value), reference + " " + value.slice(0, 32));
+  }
+});
+
+test("phase13 learning paths carry public readings into the right devotional, exploration and practice pages", async () => {
+  const html = await courseHtml("/learn/path?name=private-example");
+  const [doc] = textDownloads(html);
+  assert.ok(doc?.includes("John 1:39") && doc.includes("John 21:15") && !doc.includes("private-example"));
+  for (const { text } of studyText["John 1:35–42"]) assert.ok(html.includes(text) && doc.includes(text));
+  for (const value of ["Reading focus", "Time per reading", "Mark reading complete", "John 1:39",
+    "/explore?passage=john-1-35-42", "/learn/memorise?verse=john-1-39", "/learn?section=plans&plan=follow-jesus&day=1"]) {
+    assert.ok(html.includes(value), value);
+  }
+  const first = await courseHtml("/learn?section=plans&plan=follow-jesus&day=1");
+  assert.ok(first.includes("/explore?passage=john-1-35-42") && first.includes("/learn/memorise?verse=john-1-39"));
+  const library = await courseHtml("/learn?section=library");
+  assert.ok(library.includes('href="/learn/path"') && library.includes('href="/learn/memorise"'));
+});
+
+test("phase13 nine church support choices give private messages and an offline plan", async () => {
+  assert.ok((await courseHtml("/community/groups")).includes("/churches/support?role=seek&need=prayer"));
+  assert.ok((await courseHtml("/community/outreach")).includes("/churches/support?role=help&need=practical"));
+  const headings = new Set();
+  for (const role of ["seek", "help", "organise"]) for (const need of ["company", "practical", "prayer"]) {
+    const path = "/churches/support?role=" + role + "&need=" + need;
+    const html = await courseHtml(path + "&name=private-example");
+    for (const text of ["Private message", "Copy message", "World English Bible", "gospelarrow-support-plan.txt", "/explore?passage="]) {
+      assert.ok(html.includes(text), path + " " + text);
+    }
+    const title = html.match(/<h2 id="first-step"[^>]*>([^<]+)<\/h2>/)?.[1];
+    assert.ok(title);
+    headings.add(title);
+    const [plan] = textDownloads(html);
+    assert.ok(plan.includes("BEFORE YOU START") && !plan.includes("private-example"));
+    assert.equal(plan.includes("Week 4"), role === "organise");
+  }
+  assert.equal(headings.size, 9);
+});
+
+test("phase13 unknown and repeated selections fall back without echoing input", async () => {
+  for (const [path, warning] of [
+    ["/learn/memorise?verse=private-example&verse=mark-10-45", "isn’t in these readings"],
+    ["/explore?passage=private-example", "couldn’t find that passage"],
+    ["/churches/support?role=private-example&need=prayer&need=company", "unavailable choice"],
+  ]) {
+    const html = await courseHtml(path);
+    assert.ok(html.includes(warning) && !html.includes("private-example"), path);
+  }
+});

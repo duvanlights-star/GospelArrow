@@ -139,6 +139,7 @@ export default async function LeadershipPage({ searchParams }: { searchParams: P
           </section>
         </section>
         <nav className="mt-6 flex flex-wrap items-center justify-between gap-x-6 border-t border-[var(--border-subtle)] pt-3" aria-label="Continue learning">
+          <Link className={link} prefetch={false} href="/churches/support?role=organise">Plan church support →</Link>
           <Link className={link} prefetch={false} href={{ pathname: "/family" }}>Explore Bible study as a family →</Link>
           {next ? (
             <Link className={link} prefetch={false} href={{ pathname: path, query: { module: next.slug }, hash: "module" }}>Next module · {next.title} →</Link>

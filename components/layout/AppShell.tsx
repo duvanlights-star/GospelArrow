@@ -28,6 +28,8 @@ function NavigationIcon({ name }: { name: (typeof platformLinks)[number][0] }) {
 
 function isNavigationActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
+  if (href === "/learn" && ["/explore", "/study-tools"].includes(pathname)) return true;
+  if (href === "/community" && pathname === "/churches/support") return true;
   const sections = href === "/discover" ? ["/discover", "/talents", "/testimonies", "/news"] : [href];
   return sections.some((section) => pathname === section || pathname.startsWith(`${section}/`));
 }

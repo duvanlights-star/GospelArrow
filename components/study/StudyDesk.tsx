@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { CopyText } from "@/components/courses/CopyText";
-import { comparisonPath, pairs } from "@/lib/study/pairs";
+import { comparisonPath, pairs, passageKey } from "@/lib/study/pairs";
 import {
   books, compareSelection, concordance, library, matchPattern, searchVerses, studySheet,
   type CompareQuery, type Reading, type Result, type Verse,
@@ -79,6 +79,7 @@ function Sheet({ saved, toggle }: { saved: Verse[]; toggle: (verse: Verse) => vo
       {saved.map(verse => <li key={verse.reference} className="py-3">
         <div className="flex flex-wrap items-center justify-between gap-x-3">
           <strong className="text-[var(--accent-hover)]">{verse.reference}</strong>
+          <a className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline" href={`/learn/memorise?verse=${passageKey(verse.reference)}`} target="_blank" rel="noopener noreferrer">Memorise<span className="sr-only"> {verse.reference} in a new tab</span> ↗</a>
           <button className="min-h-11 text-sm font-bold text-[var(--teal)] underline" onClick={() => toggle(verse)}>Remove<span className="sr-only"> {verse.reference}</span></button>
         </div>
         <p className="font-serif text-lg leading-8">{verse.text}</p>
@@ -165,6 +166,7 @@ export function StudyDesk({ initial, origin }: { initial: CompareQuery; origin: 
               </select>
             </label>
             <h3 className="mt-5 font-semibold text-[var(--accent-hover)]">{reading.reference}</h3>
+            <a className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline" href={`/explore?passage=${passageKey(reading.reference)}`} target="_blank" rel="noopener noreferrer">Explore this passage<span className="sr-only"> {reading.reference} in a new tab</span> ↗</a>
             <div className="mt-3 space-y-2">
               {reading.verses.map(verse => {
                 const active = saved.some(row => row.reference === verse.reference);

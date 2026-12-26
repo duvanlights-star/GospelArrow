@@ -101,6 +101,7 @@ export default async function OutreachPage({ searchParams }: Props) {
         {guide ? <OutreachGuide key={guide.slug} action={guide} /> : <Directory invalid={action !== undefined} />}
         <div className="mt-6 flex flex-wrap gap-x-6 border-t border-white/10 pt-3">
           {guide && <Link className={link} href={{ pathname: "/community/outreach" }}>← Browse all actions</Link>}
+          <Link className={link} href="/churches/support?role=help&need=practical" prefetch={false}>Offer practical help at church →</Link>
           <Link className={link} href="/community/groups">Prayer groups →</Link>
           <Link className={link} href="/community">Fellowship Chat →</Link>
         </div>

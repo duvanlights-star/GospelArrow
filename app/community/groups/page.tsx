@@ -146,6 +146,7 @@ export default async function GroupsPage({ searchParams }: Props) {
         {slot ? <Group slot={slot} event={events.find(item => item.group === slot.group)!} /> :
           <Directory invalid={group !== undefined} events={events} />}
         <div className="mt-6 flex flex-wrap gap-x-6 border-t border-white/10 pt-3">
+          <Link href="/churches/support?role=seek&need=prayer" prefetch={false} className={link}>Prepare a private prayer request →</Link>
           <Link href="/learn/journeys" className={link}>Spiritual growth journeys →</Link>
           <Link href="/community" className={link}>Fellowship Chat →</Link>
         </div>

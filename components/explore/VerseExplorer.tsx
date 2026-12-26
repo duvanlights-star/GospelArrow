@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { Fragment, useMemo, useState } from "react";
+import type { Discovery } from "@/lib/explore/discoveries";
+import { parts, traceWords, wordKey } from "@/lib/explore/words";
+import { passageKey } from "@/lib/study/pairs";
+import type { Reading } from "@/lib/study/readings";
+
+const lenses = [
+  { title: "People", question: "Who speaks, acts or receives something here?",
+    action: "Look for names and pronouns. Separate what the verse tells you from what you would need more context to know." },
+  { title: "Actions", question: "Which words describe something happening or being asked?",
+    action: "Read the line slowly. Name the action, who is involved and what changes, if anything." },
+  { title: "Language", question: "What word or image would you miss most if it disappeared from this line?",
+    action: "Put the thought in your own words, then read the original again. What did your version leave out?" },
+];
+
+const muted = "text-[var(--text-secondary)]";
+const quiet = "min-h-11 rounded-xl border border-[var(--border-subtle)] px-3 py-2 text-sm font-semibold hover:bg-white/5";
+const pill = "min-h-10 rounded-xl border px-3 py-1.5 text-sm font-semibold ";
+const active = "border-[var(--teal)] bg-[var(--teal-glow)] text-[var(--teal)]";
+const inactive = "border-[var(--border-subtle)] text-[var(--text-secondary)] hover:border-[var(--teal)]";
+
+function range(section: Discovery) {
+  return section.first === section.last ? "Verse " + section.first : "Verses " + section.first + "–" + section.last;
+}
+
+function Line({ text, trace }: { text: string; trace: string }) {
+  if (!trace) return text;
+  return parts(text).map((part, i) => i % 2 && wordKey(part) === trace
+    ? <mark className="rounded-sm bg-[var(--accent-hover)] text-black" key={i}>{part}</mark> : part);
+}
+
+export function VerseExplorer({ reading, sections, theme }: { reading: Reading; sections?: Discovery[]; theme?: string }) {
+  const { verses } = reading;
+  const [index, setIndex] = useState(0);
+  const [trace, setTrace] = useState("");
+  const [lens, setLens] = useState(0);
+  const [plain, setPlain] = useState(false);
+  const { rows, words } = useMemo(() => traceWords(verses), [verses]);
+  const verse = verses[index];
+  const matches = words.get(trace);
+  const contains = (part: Discovery, number: string) => Number(number) >= part.first && Number(number) <= part.last;
+  const step = sections?.findIndex(part => contains(part, verse.number)) ?? -1;
+  const section = sections?.[step];
+  const choices = rows[index];
+  const mainWords = choices.slice(0, 5);
+  if (matches && !mainWords.includes(matches)) mainWords.push(matches);
+
+  function choose(next: number) {
+    if (next < 0 || next >= verses.length) return;
+    if (!matches?.lines.includes(next)) setTrace("");
+    setIndex(next);
+    // On narrow screens the panel moves with the verse. Keep the chosen line
+    // in view when a panel earlier in the passage is removed.
+    requestAnimationFrame(() => {
+      const line = document.getElementById("passage-line-" + next);
+      line?.focus({ preventScroll: true });
+      line?.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  const panel = <aside aria-label={"Look closely at " + verse.reference}
+    style={{ gridRow: "1 / span " + (verses.length + 1) }}
+    className="ga-surface my-3 min-w-0 rounded-2xl p-4 @lg:p-5 @3xl:sticky @3xl:top-24 @3xl:col-start-2 @3xl:my-0 @3xl:max-h-[calc(100dvh-7rem)] @3xl:self-start @3xl:overflow-auto">
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-bold text-[var(--teal)]">
+      <h3>Look closely</h3>
+      <span>{section ? range(section) : verse.reference}</span>
+    </div>
+    {section ? <div key={section.first}>
+      <h4 className="ga-display mt-2 text-2xl leading-tight text-[var(--cream)]">{section.title}</h4>
+      <p className="mt-2 leading-7">{section.question}</p>
+      <details className="mt-2">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold text-[var(--accent-hover)]">Reveal a discovery</summary>
+        <p className={"leading-7 " + muted}>{section.insight}</p>
+        <p className="mt-3 border-l-2 border-[var(--teal)] pl-3 leading-6">{section.action}</p>
+      </details>
+    </div> : <div>
+      <div role="group" aria-label="What to notice" className="mt-3 flex flex-wrap gap-2">
+        {lenses.map(({ title }, i) => <button key={title} aria-pressed={i === lens} onClick={() => setLens(i)}
+          className={pill + (i === lens ? active : inactive)}>{title}</button>)}
+      </div>
+      <div aria-live="polite">
+        <p className="mt-3 font-semibold leading-7">{lenses[lens].question}</p>
+        <p className={"mt-2 text-sm leading-6 " + muted}>{lenses[lens].action}</p>
+      </div>
+    </div>}
+    <div className="mt-3 border-t border-[var(--border-subtle)] pt-4">
+      <h4 className="font-bold text-[var(--cream)]">Trace a word</h4>
+      <p className={"mt-1 text-sm leading-6 " + muted}>Choose a word from verse {verse.number} to mark each occurrence in this passage.</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {mainWords.map(word => <button key={word.key} aria-pressed={word.key === trace}
+          className={pill + (word.key === trace ? active : inactive)}
+          onClick={() => setTrace(trace === word.key ? "" : word.key)}>
+          {word.label} <span className="text-xs tabular-nums">×{word.count}</span>
+        </button>)}
+        {choices.length > 5 && <select aria-label={"All words in " + verse.reference}
+          className="ga-control min-h-10 min-w-0 max-w-full px-2 text-sm" value={trace} onChange={event => setTrace(event.target.value)}>
+          <option value="">All words</option>
+          {choices.map(word => <option key={word.key} value={word.key}>{word.label} ×{word.count}</option>)}
+        </select>}
+      </div>
+      <p role="status" className="sr-only">{matches && matches.label + " occurs " + matches.count + (matches.count === 1 ? " time." : " times.")}</p>
+      {matches && <div className="mt-2">
+        <div className="flex flex-wrap items-center justify-between gap-x-2">
+          <p className="text-sm text-[var(--accent-hover)]">{matches.count} {matches.count === 1 ? "use" : "uses"} in {matches.lines.length} {matches.lines.length === 1 ? "verse" : "verses"}</p>
+          <button className="min-h-11 text-sm font-bold underline underline-offset-4" onClick={() => setTrace("")}>Clear word</button>
+        </div>
+        {matches.lines.length > 1 && <div role="group" aria-label="Verses using this word" className="flex flex-wrap gap-1">
+          {matches.lines.map(i => <button key={i} className={pill + (i === index ? active : inactive)}
+            aria-label={"Go to " + verses[i].reference} aria-current={i === index ? "true" : undefined} onClick={() => choose(i)}>
+            {verses[i].number}
+          </button>)}
+        </div>}
+      </div>}
+    </div>
+    <Link prefetch={false} href={{ pathname: "/learn/memorise", query: { verse: passageKey(verse.reference) } }}
+      className="mt-3 inline-flex min-h-11 items-center gap-2 font-bold text-[var(--teal)] underline underline-offset-4">
+      Memorise {verse.reference} <span aria-hidden="true">→</span>
+    </Link>
+  </aside>;
+
+  return <section aria-labelledby="selected-passage" className="mt-7">
+    <header className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <p className="text-sm font-bold text-[var(--teal)]">{theme ?? "Open reading"} · {verses.length} {verses.length === 1 ? "verse" : "verses"}</p>
+        <h2 id="selected-passage" className="ga-display mt-1 text-3xl text-[var(--cream)] @xl:text-4xl">{reading.reference}</h2>
+      </div>
+      <button className={quiet} onClick={() => setPlain(!plain)}>{plain ? "Show study prompts" : "Read without prompts"}</button>
+    </header>
+    {!plain && sections && <div role="group" aria-label="Guided sections" className="mt-4 grid grid-cols-3 gap-1.5 @md:gap-3">
+      {sections.map((part, i) => <button key={part.first} aria-pressed={i === step}
+        onClick={() => choose(verses.findIndex(item => Number(item.number) === part.first))}
+        className={"min-h-12 rounded-xl border p-2 text-center @md:p-3 @md:text-left " + (i === step ? active : inactive)}>
+        <span className="block text-xs font-bold tracking-wide @md:text-sm">{range(part)}</span>
+        <span className="mt-1 hidden font-medium leading-tight text-[var(--text-primary)] @lg:block">{part.title}</span>
+      </button>)}
+    </div>}
+    {!plain && <p className="sr-only" role="status">{verse.reference} selected. {section?.question ?? lenses[lens].question}</p>}
+    <div className={plain ? "mx-auto mt-5 max-w-3xl" : "mt-5 @3xl:grid @3xl:grid-cols-[minmax(0,1.55fr)_minmax(19rem,1fr)] @3xl:gap-x-6"}
+      style={{ gridTemplateRows: "repeat(" + verses.length + ", max-content) 1fr" }}>
+      {verses.map((item, i) => {
+        const selected = index === i;
+        const connected = section && contains(section, item.number);
+        const line = <><span className={"pt-1 text-center font-sans text-sm font-bold tabular-nums " +
+          (selected && !plain ? "text-[var(--accent-hover)]" : "text-[var(--teal)]")}>{item.number}</span>
+          <span className="ga-reading-copy font-serif text-lg leading-8 @lg:text-xl @lg:leading-9">{plain ? item.text : <Line text={item.text} trace={trace} />}</span></>;
+        const textStyle = "grid grid-cols-[2rem_minmax(0,1fr)] items-start gap-2 rounded-xl py-3 pr-3";
+        if (plain) return <p className={textStyle} key={item.reference}>{line}</p>;
+        return <Fragment key={item.reference}>
+          <button id={"passage-line-" + i} aria-pressed={selected} onClick={() => choose(i)}
+            className={textStyle + " my-0.5 w-full scroll-mt-24 scroll-mb-44 border-l-[3px] text-left @3xl:col-start-1 @3xl:scroll-mb-24 " +
+              (selected ? "border-[var(--accent)] bg-[var(--accent-glow)]" :
+                connected ? "border-[var(--teal)] bg-[var(--teal-glow)] hover:bg-white/10" : "border-transparent hover:bg-white/5")}>
+            {line}
+          </button>
+          {selected && panel}
+        </Fragment>;
+      })}
+    </div>
+    <p className={"mt-5 text-sm " + muted}>World English Bible · Public domain</p>
+  </section>;
+}

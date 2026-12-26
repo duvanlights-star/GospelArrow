@@ -11,6 +11,10 @@ export const metadata: Metadata = {
 const places = [
   { title: "The Gospel in six languages", href: "/gospel", description: "Meet Jesus through five Bible readings. Listen, save a text copy or read with a friend.", Icon: Globe },
   { title: "Follow Jesus together", href: "/discipleship", description: "Explore four Bible studies in six languages with a friend or at your own pace.", Icon: BookIcon },
+  { title: "My learning path", href: "/learn/path", description: "Choose your focus and time for six readings on your own, with family or in church.", Icon: BookIcon },
+  { title: "Scripture explorer", href: "/explore", description: "Select a verse, follow a repeated word and see how a passage fits together.", Icon: BookIcon },
+  { title: "Memorise Scripture", href: "/learn/memorise", description: "Practise a verse from memory and choose when to review it.", Icon: HeartIcon },
+  { title: "Church community support", href: "/churches/support", description: "Ask for company, offer practical help or plan a rota with your church.", Icon: CommunityIcon },
   { title: "Deeper Bible courses", href: "/courses", description: "Explore Genesis, the Gospels and the early church through twelve lessons in six languages.", Icon: BookIcon },
   { title: "Bible study tools", href: "/study-tools", description: "Search the readings, compare passages and make a study sheet.", Icon: BookIcon },
   { title: "Family Bible time", href: "/family", description: "Try a short Bible activity at home with questions for different ages.", Icon: HeartIcon },

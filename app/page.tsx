@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { Suspense } from "react";
 import Link from "next/link";
+import { passageKey } from "@/lib/study/pairs";
 import { AppShell } from "@/components/layout/AppShell";
 import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
@@ -120,6 +121,9 @@ function TodayInScripture({ now }: { now: Date }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-bold [&_a:focus-visible]:ring-2 [&_a:focus-visible]:ring-[#283e2c] [&_a:focus-visible]:ring-offset-2 [&_a:focus-visible]:ring-offset-[#faf4df]">
         <Link href="/learn?section=daily" className="group inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#283e2c] px-4 py-3 text-[#fff9e6] transition-colors hover:bg-[#39573f] @max-[22rem]:w-full">
           Read today’s devotional <Arrow />
+        </Link>
+        <Link prefetch={false} href={`/learn/memorise?verse=${passageKey(devotion.passage.split(":")[0] + ":" + devotion.verse)}`} className="inline-flex min-h-11 items-center justify-center text-[#273e2b] underline decoration-[#273e2b]/50 underline-offset-[5px] hover:decoration-current @max-[22rem]:w-full">
+          Memorise {devotion.passage.split(":")[0]}:{devotion.verse}
         </Link>
         <Link href="/learn?section=library" className="inline-flex min-h-11 items-center justify-center text-[#273e2b] underline decoration-[#273e2b]/50 underline-offset-[5px] hover:decoration-current @max-[22rem]:w-full">
           My library

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { passageKey } from "@/lib/study/pairs";
 import { BookIcon } from "@/components/ui/Icons";
 import { PassageLink, ReferenceList, type ReferenceListProps } from "@/components/learn/ReferenceList";
 import { featuredVerses, scriptureHref } from "@/lib/learn/scripture";
@@ -34,6 +36,7 @@ export function FeaturedScripture({ reference, excerpt }: { reference: string; e
   const key = reference.trim().replace(/[-—]/g, "–");
   const quote = excerpt ?? (Object.hasOwn(featuredVerses, key) ? featuredVerses[key] : undefined);
   if (!key) return null;
+  const firstVerse = quote?.verse.split("–")[0];
   return (
     <div className="rounded-r-xl border-l-2 border-[var(--accent)] bg-gradient-to-r from-[var(--accent)]/10 to-[var(--accent)]/[0.025] px-5 py-2 sm:px-7">
       {quote && (
@@ -47,6 +50,10 @@ export function FeaturedScripture({ reference, excerpt }: { reference: string; e
         </figure>
       )}
       <Passage reference={reference} primary />
+      {firstVerse && <div className="flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)] [&>a]:inline-flex [&>a]:min-h-11 [&>a]:items-center [&>a]:underline [&>a]:underline-offset-4">
+        <Link prefetch={false} href={`/explore?passage=${passageKey(key)}`}>Explore {key}</Link>
+        <Link prefetch={false} href={`/learn/memorise?verse=${passageKey(firstVerse)}`}>Memorise {firstVerse}</Link>
+      </div>}
     </div>
   );
 }

@@ -89,7 +89,7 @@ function ClearLibrary() {
   const [confirm, setConfirm] = useState(false);
   return confirm ? (
     <div className="rounded-xl border border-[var(--coral)]/40 p-4">
-      <p className={note}>Clear saved readings, weekly guides, community bookmarks, events and outreach actions, all progress, achievements and preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone. Your journal and group memberships are unchanged.</p>
+      <p className={note}>Clear saved readings, weekly guides, community bookmarks, events and outreach actions, library progress, achievements and reading preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone. Your journal, group memberships, saved verses, course marks and local path settings are unchanged.</p>
       <div className="mt-2 flex gap-5">
         <button type="button" className={`${link} min-h-11`} onClick={() => setConfirm(false)}>Cancel</button>
         <button type="button" className="min-h-11 text-sm font-bold text-[var(--coral)]" disabled={busy} onClick={() => { setConfirm(false); reset(); }}>Yes, clear library</button>
@@ -129,6 +129,10 @@ export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edite
             </>}
         </p>}
       </div>
+      <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+        <Link href="/learn/path" prefetch={false} className={link}>My learning path</Link> uses your reading focus and completion marks.{" "}
+        <Link href="/learn/memorise" prefetch={false} className={link}>Review saved verses</Link> in this browser.
+      </p>
       <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
         <Link href="/courses" prefetch={false} className={link}>Resume a deeper Bible course</Link> or review a lesson. Course marks are kept separately in this browser.
       </p>

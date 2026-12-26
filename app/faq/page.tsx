@@ -38,6 +38,18 @@ const sections: { id: string; title: string; questions: { id: string; question: 
         answer: <><p>Choose one of three <Link href="/courses" className={answerLink}>deeper Bible courses</Link> in six languages. Change language at the top of a lesson to stay with the same passage. The shorter translated guides include questions, teaching and a prayer. Read the World English Bible here or follow a Bible.com link to read in another language. The English lesson also has a verse selector and expanded commentary.</p><p className="mt-2">Mark a lesson complete to pick it up again a week later. When you mark it reviewed, the next suggested review is 30 days later. The marks stay in this browser. You can also <Link href="/courses#schedule" className={answerLink}>plan your weeks</Link> and download a calendar file. Import it only once.</p></>,
       },
       {
+        id: "learning-path", question: "Can I fit a reading around my day?",
+        answer: <p>In <Link href="/learn/path" className={answerLink}>My learning path</Link>, pick a focus, choose five, ten or twenty minutes and say who’s reading. Your six readings use completion marks from My library. A new focus is a preview until you choose to use it in My library. You can download the plan for offline use.</p>,
+      },
+      {
+        id: "memorise", question: "How do I practise a verse in context?",
+        answer: <p>Choose a passage in the <Link href="/explore" className={answerLink}>Scripture explorer</Link>, follow a word and select a verse. In <Link href="/learn/memorise" className={answerLink}>Memorise Scripture</Link>, hide words or type what you remember. Save a verse and rate your recall to set a review date in this browser. Come back here to review it.</p>,
+      },
+      {
+        id: "church-support", question: "How can I ask my church for help or offer support?",
+        answer: <p>Choose a role and a need in <Link href="/churches/support" className={answerLink}>Church community support</Link>. Copy a suggested message for someone you trust or download a plan for meeting regularly. Arrange the details privately with their agreement. GospelArrow doesn’t contact anyone.</p>,
+      },
+      {
         id: "study-tools", question: "Can I search and compare Bible passages?",
         answer: <p>Open <Link href="/study-tools" className={answerLink}>Bible study tools</Link> to search our selected World English Bible readings. Type a phrase or a reference, then open a match in either column. Choose a guided comparison or pick two readings yourself. Add verses with the plus button and download your study sheet before leaving. The notes disappear when you leave or reload.</p>,
       },
