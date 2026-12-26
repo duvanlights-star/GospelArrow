@@ -54,6 +54,18 @@ const sections: { id: string; title: string; questions: { id: string; question: 
   {
     id: "chat-and-help", title: "Chat and help", questions: [
       {
+        id: "personal-prayer", question: "Can I keep a private prayer journal?",
+        answer: <p>Sign in before writing in your <Link prefetch={false} href="/journal" className={answerLink}>prayer journal</Link> to return to prayers, mark answers or delete entries. A guest prayer disappears when you leave, reload or sign in. Leave out sensitive details. For a starting point, read <Link href="/learn/encouragement" className={answerLink}>today’s encouragement</Link>.</p>,
+      },
+      {
+        id: "study-groups", question: "Can I study without joining a group?",
+        answer: <p>Yes. Choose a <Link href="/community/studies" className={answerLink}>Bible study</Link> and read any session. Save your progress by marking sessions complete. If you choose to join, all three sessions share one conversation. Current and future group members and moderators can read messages. Leaving keeps your earlier messages in the group.</p>,
+      },
+      {
+        id: "outreach", question: "How do outreach and achievements work?",
+        answer: <p>Choose an <Link href="/community/outreach" className={answerLink}>outreach action</Link>. Adapt an example in your own words and ask what would help. Nothing is sent automatically. Mark activities complete to see them in <Link href="/learn/achievements" className={answerLink}>My achievements</Link>. Undoing progress updates badges. Prayers, messages and quiz scores never count.</p>,
+      },
+      {
         id: "prayer-groups", question: "Who can see a prayer group?",
         answer: <><p>Anyone can read the prayer and Scripture. To see the conversation, visit <Link href="/community/groups" className={answerLink}>Prayer groups</Link>, choose a group, sign in and select Join this prayer group. Any active member can join. Other members of that group, including those who join later, and moderators can read messages.</p><p className="mt-2">Use Reply to respond to a message in that conversation. Select Send when you’re ready. Leave names and private details out. To leave, choose Leave group and confirm. Messages stay there unless you delete them before leaving.</p></>,
       },
@@ -67,7 +79,7 @@ const sections: { id: string; title: string; questions: { id: string; question: 
       },
       {
         id: "fellowship-chat", question: "How do I join Fellowship Chat?",
-        answer: <p>Open the <Link href="/community" className={answerLink}>Community Forum</Link> and sign in with Google. You can read and join the conversation right here on GospelArrow. Choose Discuss in Fellowship Chat on a reading to open its question. You can also choose Prayer or Encouragement. Use question adds the prompt to an empty draft for you to edit. Select Send to post. Enter also sends a new Fellowship Chat message. For replies and prayer group messages, use the Send button. Shift+Enter adds a new line. Other members can read what you share, so keep private details out of chat.</p>,
+        answer: <p>Open the <Link href="/community" className={answerLink}>Community Forum</Link> and sign in with Google. You can read and join the conversation right here on GospelArrow. Choose Discuss in Fellowship Chat on a reading to open its question. You can also choose Prayer or Encouragement. Use question adds the prompt to an empty draft for you to edit. Select Send to post. Enter also sends a new Fellowship Chat message. For replies, prayer groups and Bible study groups, use the Send button. Shift+Enter adds a new line. Other members can read what you share, so keep private details out of chat.</p>,
       },
       {
         id: "discord-sign-in", question: "Why does a voice-room link ask me to sign in to Discord?",

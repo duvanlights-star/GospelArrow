@@ -22,7 +22,7 @@ export default async function PrivacyPage() {
       <section className="rounded-2xl border border-[var(--accent)]/25 bg-[var(--accent-glow)] p-5">
         <h2 className={heading}>What other people can see</h2>
         <p>Anyone can read approved talents, testimonies and public comments, even without signing in. Fellowship Chat is a shared conversation. Leave out personal contact details, birthdays and confidential prayer requests.</p>
-        <p className="mt-3">Joining a <Link href="/community/groups" className={linkStyle}>prayer group</Link> saves your choice privately with your account. Any active member can join a group. Group members, including future members, and moderators can read its messages. Replies link to the original message in the same conversation. They are visible to the same audience. Please keep requests general.</p>
+        <p className="mt-3">Joining a <Link href="/community/groups" className={linkStyle}>prayer group</Link> or <Link href="/community/studies" className={linkStyle}>Bible study group</Link> saves your choice privately with your account. Any active member can join a group. Group members, including future members, and moderators can read its messages. Replies link to the original message in the same conversation. They are visible to the same audience. Please keep requests general.</p>
         <p className="mt-3">Leave group removes your membership. It leaves earlier messages in place. Delete your own messages before leaving if you want to remove them. Clearing My library keeps your group memberships.</p>
         <p className="mt-3">To hide your profile, open <Link href="/profile" className={linkStyle}>Edit My Profile</Link>, clear “Show my profile to the community” and save. Your approved posts can still appear publicly. Images shared by direct link may still be accessible.</p>
       </section>
@@ -30,10 +30,16 @@ export default async function PrivacyPage() {
         <h2 className={heading}>Account and profile</h2>
         <p>When you sign in with Google, GospelArrow receives an account identifier and basic profile information. We store the profile details you provide, such as your display name, username, biography, ministry area, growth goal, profile picture and links. These can appear on your public profile.</p>
       </section>
+      <section id="prayer-journal" className="scroll-mt-24">
+        <h2 className={heading}>Prayer journal</h2>
+        <p>As a guest, you can write a temporary prayer. It disappears when you leave the journal, reload or sign in. GospelArrow does not save it to your browser library or send it to Supabase.</p>
+        <p className="mt-2">When signed in, you save entries in Supabase under your own account. They are separate from chats and profiles. Other members cannot read them. People with privileged database access may be able to read them. Leave out sensitive details about yourself and others.</p>
+        <p className="mt-2">You can edit or delete individual prayers in your <Link href="/journal" prefetch={false} className={linkStyle}>journal</Link>. Clearing your library leaves the journal intact. Deleted entries can remain in GospelArrow’s protected daily database snapshots until they rotate out after seven calendar days.</p>
+      </section>
       <section>
         <h2 className={heading}>Saved readings and preferences</h2>
-        <p>While signed out, saved readings and prayer times, journey and reading progress, quiz and challenge completions, reading focus and text size stay in this browser. Anyone using the same browser while signed out can see them. Signing in opens a separate library stored with your account in Supabase. Guest choices are not copied to your account.</p>
-        <p className="mt-2">Quiz answers and scores stay on the quiz page. If you mark a quiz or challenge step complete, your library records which one you finished. Copied invitations contain a public link without your progress or draft message.</p>
+        <p>While signed out, saved readings, prayer times and outreach actions, study, journey and reading progress, quiz and challenge completions, reading focus and text size stay in this browser. Anyone using the same browser while signed out can see them. Signing in opens a separate library stored with your account in Supabase. Guest choices are not copied to your account.</p>
+        <p className="mt-2">Quiz answers and scores stay on the quiz page. If you mark a quiz or challenge step complete, your library records which one you finished. Achievements reflect the activities you mark complete. They stay off your public profile. Outreach examples are yours to edit and are never sent automatically. Copied invitations contain a public link without your progress or draft message.</p>
         <p className="mt-2">Your library is separate from your public profile. In <Link href="/learn?section=library" className={linkStyle}>My library</Link>, choose Clear library to remove saves, progress and preferences from the current library. Clearing the account library resets it on all your devices. Saving a prayer time does not publish an RSVP. Downloading a calendar file puts a separate copy on your device. Opening a discussion passes the reading link to Fellowship Chat. Only messages you send appear in the conversation.</p>
       </section>
       <section>

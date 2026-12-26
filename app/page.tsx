@@ -6,6 +6,7 @@ import { AppShell } from "@/components/layout/AppShell";
 import { dailyReading } from "@/lib/learn/reading-schedule";
 import { devotionVerse } from "@/lib/learn/readings";
 import { StoryArtwork } from "@/components/learn/StoryArtwork";
+import { DailyEncouragement } from "@/components/learn/EncouragementCard";
 import { GatherTogether } from "@/components/community/GatherTogether";
 import { CommunityPostCard } from "@/components/posts/CommunityPostCard";
 import { PostActivity } from "@/components/posts/PostCardStats";
@@ -87,8 +88,8 @@ function Welcome() {
   );
 }
 
-function TodayInScripture() {
-  const { devotion, date, dateLabel } = dailyReading();
+function TodayInScripture({ now }: { now: Date }) {
+  const { devotion, date, dateLabel } = dailyReading(now);
   const verse = devotionVerse(devotion);
   return (
     <section className="ga-light-panel relative isolate flex min-w-0 flex-col overflow-hidden rounded-2xl p-5 @min-[26rem]:p-7 @min-[64rem]:p-8" aria-labelledby="daily-reading">
@@ -149,15 +150,17 @@ function StartingPoints() {
 }
 
 export default function HomePage() {
+  const now = new Date();
   return (
     <AppShell>
       <div className="@container">
         <Welcome />
         <div className="mt-5 grid items-stretch gap-5 @min-[52rem]:grid-cols-[1.05fr_1fr] @min-[64rem]:mt-6 @min-[64rem]:gap-6">
-          <TodayInScripture />
+          <TodayInScripture now={now} />
           <StartingPoints />
         </div>
 
+        <DailyEncouragement date={now} />
         <GatherTogether />
         <Suspense fallback={<p role="status" className="py-8 text-sm text-[var(--text-secondary)]">Loading gifts and testimonies…</p>}>
           <HomePosts />

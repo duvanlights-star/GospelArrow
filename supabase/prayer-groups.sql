@@ -12,14 +12,14 @@ grant update (prayer_groups) on public.reading_library to authenticated;
 -- Signed-out visitors use only the public guide. Deny direct chat access
 -- at the grant layer as well as through the existing row-level policies.
 revoke all on public.community_messages, public.community_message_reports from anon;
-do $
+do $$
 begin
   if has_table_privilege('anon','public.community_messages','select')
     or has_table_privilege('anon','public.community_message_reports','select')
     or not has_table_privilege('authenticated','public.community_messages','select')
     or not has_table_privilege('authenticated','public.community_message_reports','insert')
     then raise exception 'Unexpected community grants'; end if;
-end $;
+end $$;
 
 create function public.set_prayer_group(p_owner uuid, p_channel text, p_join boolean)
 returns text[] language plpgsql security invoker set search_path = '' as $$

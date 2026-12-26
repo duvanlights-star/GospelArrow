@@ -6,8 +6,8 @@ import type { FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import { DiscussionPrompt } from "@/components/community/DiscussionPrompt";
 import { conversationPrompt, starterDraft, type Starter } from "@/lib/community/conversation";
-import { chatError, chatInsert, prayerChannel, replyTarget, roomMessages, watchRoom,
-  type ChatChannel, type ChatMessage, type ChatProfile, type PrayerChannel } from "@/lib/community/chat";
+import { chatError, chatInsert, groupChannel, replyTarget, roomMessages, watchRoom,
+  type ChatChannel, type ChatMessage, type ChatProfile, type GroupChannel, type GroupKind } from "@/lib/community/chat";
 import type { ReadingDiscussion } from "@/lib/learn/discussion";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ReportIcon, TrashIcon } from "@/components/ui/Icons";
@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Room =
   | { channel: "fellowship"; title: string; discussion: ReadingDiscussion; choice: Starter; onChoice: (choice: Starter) => void }
-  | { channel: PrayerChannel; title: string; prompt: string };
+  | { channel: GroupChannel; title: string; prompt: string };
 
 type AccountProfile = {
   role: "member" | "moderator" | "admin";
@@ -57,9 +57,9 @@ export function CommunityChat({ discussion, initialStarter }: { discussion: Read
   }} />;
 }
 
-export function PrayerGroupChat({ group, title, prompt }: { group: string; title: string; prompt: string }) {
-  const channel = prayerChannel(group);
-  if (!channel) return <p role="status">This prayer group is unavailable.</p>;
+export function GroupChat({ group, title, prompt, kind }: { group: string; title: string; prompt: string; kind: GroupKind }) {
+  const channel = groupChannel(group, kind);
+  if (!channel) return <p role="status">This group is unavailable.</p>;
   return <RoomChat room={{ channel, title, prompt }} />;
 }
 
@@ -339,7 +339,7 @@ function ChatSession({ owner, supabase, room }: {
     <div className="border-b border-white/[0.07] bg-gradient-to-r from-[var(--teal-glow)] to-transparent px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">{channel === "fellowship" ? "Community conversation" : "Prayer group conversation"}</p>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--text-muted)]">{channel === "fellowship" ? "Community conversation" : channel.startsWith("study-") ? "Bible study conversation" : "Prayer group conversation"}</p>
           <h2 id={headingId} className="mt-1 text-xl font-bold tracking-tight">{title}</h2>
         </div>
         {live && !readError ? <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)]"><span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />Live updates</span>
@@ -347,7 +347,7 @@ function ChatSession({ owner, supabase, room }: {
       </div>
       <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">{channel === "fellowship" ? "Share encouragement or pray together." : "Group members and moderators can read this chat."} Leave names and private details out of prayer requests.</p>
       {room.channel !== "fellowship" && (
-        <aside aria-label="Prayer group question" className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--teal)]/20 bg-[var(--teal)]/[0.055] p-4">
+        <aside aria-label={channel.startsWith("study-") ? "Bible study question" : "Prayer group question"} className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--teal)]/20 bg-[var(--teal)]/[0.055] p-4">
           <p id={channel + "-question"} className="min-w-0 flex-[1_1_18rem] font-serif text-lg leading-7 text-[var(--cream)]">{room.prompt}</p>
           {canUseQuestion && <div>
             <button type="button" aria-controls={inputId} aria-describedby={channel + "-question " + channel + "-draft-help"}

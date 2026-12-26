@@ -33,6 +33,10 @@ with required_columns(table_name, column_name) as (
     ('community_message_reports', 'status'),
     ('reading_library', 'user_id'),
     ('reading_library', 'prayer_groups'),
+    ('reading_library', 'study_groups'),
+    ('prayer_entries', 'user_id'),
+    ('prayer_entries', 'answered'),
+    ('prayer_entries', 'revision'),
     ('reading_library', 'saved'),
     ('reading_library', 'completed'),
     ('reading_library', 'focus'),
@@ -106,3 +110,12 @@ order by id;
 select to_regclass('gospelarrow_recovery.snapshots') is not null as recovery_table_present,
   to_regprocedure('public.gospelarrow_operations()') is not null as status_function_present,
   exists(select 1 from pg_extension where extname = 'pg_cron') as cron_installed;
+
+select c.relrowsecurity as journal_rls,
+  not has_table_privilege('anon', c.oid, 'select') as anonymous_reads_blocked,
+  not has_table_privilege('service_role', c.oid, 'select') as server_reads_blocked,
+  exists (select 1 from pg_catalog.pg_policy p where p.polrelid = c.oid
+    and p.polname = 'Readers manage their own prayer entries') as owner_policy_present,
+  to_regprocedure('public.set_study_group(uuid,text,boolean)') is not null as study_membership_function
+from pg_catalog.pg_class c
+where c.oid = to_regclass('public.prayer_entries');

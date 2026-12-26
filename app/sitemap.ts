@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { quizzes, challenges } from "@/lib/learn/practice";
+import { studies } from "@/lib/community/studies";
+import { outreachActions, outreachPath } from "@/lib/community/outreach";
 import { prayerSchedule } from "@/lib/community/events";
 import { readingPlans } from "@/lib/learn/devotions";
 import { absoluteUrl } from "@/lib/seo";
 
-const staticRoutes = ["/", "/discover", "/talents", "/testimonies", "/learn", "/community", "/community/groups", "/community/events", "/learn/journeys", "/news", "/about", "/contact", "/faq", "/posting-guide", "/community-guidelines", "/privacy", "/terms"];
+const staticRoutes = ["/", "/discover", "/talents", "/testimonies", "/learn", "/community", "/community/groups", "/community/events", "/community/studies", "/community/outreach", "/learn/journeys", "/news", "/about", "/contact", "/faq", "/posting-guide", "/community-guidelines", "/privacy", "/terms"];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
@@ -16,6 +18,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: absoluteUrl("/learn?section=daily"), changeFrequency: "daily" },
     ...["plans", "figures", "messengers", "quizzes", "challenges"].map(section => ({ url: absoluteUrl(`/learn?section=${section}`) })),
     // This Next.js version inserts the URL directly into <loc> without XML escaping.
+    { url: absoluteUrl("/learn/encouragement"), changeFrequency: "daily" },
+    ...studies.map(item => ({ url: absoluteUrl("/community/studies?group=" + item.slug) })),
+    ...outreachActions.map(item => ({ url: absoluteUrl(outreachPath(item.slug)) })),
     ...prayerSchedule.flatMap(({ group }) => [
       { url: absoluteUrl(`/community/groups?group=${group}`) },
       { url: absoluteUrl(`/learn/journeys?journey=${group}`) },

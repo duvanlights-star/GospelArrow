@@ -1,5 +1,8 @@
 "use client";
 
+import type { AchievementCatalogue } from "@/lib/learn/achievement-catalogue";
+import { AchievementSummary, StudyLibrary } from "@/components/learn/Achievements";
+import { OutreachLibrary } from "@/components/community/OutreachLibrary";
 import Link from "next/link";
 import { JourneyLibrary } from "@/components/learn/JourneyLibrary";
 import { SavedEvents } from "@/components/community/GroupPreferences";
@@ -13,7 +16,7 @@ import { readingFocuses } from "@/lib/learn/guidance";
 import { recommendations, type ReadingItem } from "@/lib/learn/library";
 
 type ReadingPath = { title: string; ids: string[]; unit: "day" | "chapter"; plan?: string };
-type LibraryProps = { items: ReadingItem[]; paths: ReadingPath[]; edited: string[]; lessonsUnavailable: boolean; challenges: PracticePath[]; quizzes: { title: string; slug: string }[] };
+type LibraryProps = { catalogueData: AchievementCatalogue; items: ReadingItem[]; paths: ReadingPath[]; edited: string[]; lessonsUnavailable: boolean; challenges: PracticePath[]; quizzes: { title: string; slug: string }[] };
 
 const heading = "ga-display text-2xl text-[var(--cream)]";
 const link = "text-sm font-semibold text-[var(--accent-hover)] underline-offset-4 hover:underline";
@@ -83,7 +86,7 @@ function ClearLibrary() {
   const [confirm, setConfirm] = useState(false);
   return confirm ? (
     <div className="rounded-xl border border-[var(--coral)]/40 p-4">
-      <p className={note}>Clear saved readings and events, reading and journey progress, quiz and challenge completions and preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone. Your prayer groups are unchanged.</p>
+      <p className={note}>Clear saved readings, events and outreach actions, all progress, achievements and preferences {scope === "account" ? "from your account on every device" : scope === "session" ? "for this visit" : "from this browser"}? This cannot be undone. Your journal and group memberships are unchanged.</p>
       <div className="mt-2 flex gap-5">
         <button type="button" className={`${link} min-h-11`} onClick={() => setConfirm(false)}>Cancel</button>
         <button type="button" className="min-h-11 text-sm font-bold text-[var(--coral)]" disabled={busy} onClick={() => { setConfirm(false); reset(); }}>Yes, clear library</button>
@@ -96,10 +99,10 @@ function ClearLibrary() {
   );
 }
 
-export function ReadingLibrary({ items, paths, edited, lessonsUnavailable, challenges, quizzes }: LibraryProps) {
+export function ReadingLibrary({ catalogueData, items, paths, edited, lessonsUnavailable, challenges, quizzes }: LibraryProps) {
   const { state, scope, ready, busy, setFocus, setLargeText } = useReading();
   const { focus, largeText } = state;
-  const saved = state.saved.filter(id => !id.startsWith("event:"));
+  const saved = state.saved.filter(id => !id.startsWith("event:") && !id.startsWith("outreach:"));
   const completed = state.completed.filter(id => id.startsWith("devotion:") || id.startsWith("lesson:"));
   const catalogue = new Map(items.map(item => [item.id, item]));
   const selected = readingFocuses.find(option => option.id === focus)!;
@@ -114,7 +117,7 @@ export function ReadingLibrary({ items, paths, edited, lessonsUnavailable, chall
         <ReadingStatus announce errorsOnly={ready} />
         {ready && <p className={note}>
           {scope === "account" ? "Your library syncs across devices on this account. It stays off your public profile." :
-            scope === "session" ? "Browser storage is unavailable. Changes last only while you stay in Learn." :
+            scope === "session" ? "Browser storage is unavailable. Changes last only while you stay in this section." :
             <>
               Guest choices stay in this browser. Anyone using it while signed out can see them.
               <Link className={`${link} mt-2 flex min-h-11 w-fit items-center gap-2 rounded-lg border border-[var(--accent)]/35 px-3 py-2 hover:bg-[var(--accent-glow)]`} href="/login?next=%2Flearn%3Fsection%3Dlibrary">
@@ -123,6 +126,7 @@ export function ReadingLibrary({ items, paths, edited, lessonsUnavailable, chall
             </>}
         </p>}
       </div>
+      {ready && <AchievementSummary catalogue={catalogueData} />}
       {ready && <div className="mt-6 grid items-start gap-7 @4xl:grid-cols-[1.25fr_1fr] @5xl:gap-10">
         <div className="min-w-0 space-y-7">
           <section className="ga-surface rounded-2xl p-5 @lg:p-6">
@@ -138,6 +142,8 @@ export function ReadingLibrary({ items, paths, edited, lessonsUnavailable, chall
               <p className={`${note} mt-2`}>Choose Save on a <Link className={link} href="/learn">Gospel lesson</Link> or <Link className={link} href="/learn?section=daily">daily devotional</Link> to keep it here.</p>}
           </section>
           <JourneyLibrary />
+          <StudyLibrary catalogue={catalogueData} />
+          <OutreachLibrary />
           <SavedEvents />
           <LibraryPractice challenges={challenges} quizzes={quizzes} />
           {completed.length > 0 && (

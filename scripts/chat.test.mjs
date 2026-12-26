@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { createClient } from '@supabase/supabase-js';
 import { loadModule } from './load-module.mjs';
 
-const { chatError, chatInsert, prayerChannel, replyTarget, roomMessages, watchRoom } = await loadModule('../lib/community/chat.ts');
-const channels = ['fellowship', 'prayer-peace', 'prayer-gratitude', 'prayer-neighbours'];
+const { chatError, chatInsert, groupChannel, prayerChannel, replyTarget, roomMessages, watchRoom } = await loadModule('../lib/community/chat.ts');
+const channels = ['fellowship', 'prayer-peace', 'prayer-gratitude', 'prayer-neighbours','study-mark','study-psalms','study-letters'];
 
 function fakeRoom(respond) {
   const reads = [];
@@ -27,7 +27,11 @@ function message(channel, id, author, status = 'active') {
 }
 
 test('only published group slugs can open a prayer room', () => {
-  assert.deepEqual(['peace', 'gratitude', 'neighbours'].map(prayerChannel), channels.slice(1));
+  assert.deepEqual(['peace', 'gratitude', 'neighbours'].map(prayerChannel), channels.slice(1,4));
+  assert.deepEqual(['mark','psalms','letters'].map(slug => groupChannel(slug, 'study')), channels.slice(4));
+  assert.equal(groupChannel('mark', 'prayer'), null);
+  assert.equal(groupChannel('peace', 'study'), null);
+  assert.equal(groupChannel('fellowship', 'study'), null);
   for (const slug of [null, undefined, 'fellowship', 'peace,gratitude', 'prayer-peace', 'unknown', ['peace']]) {
     assert.equal(prayerChannel(slug), null);
   }

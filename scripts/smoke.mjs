@@ -1,5 +1,5 @@
 import test from "node:test";
-import { loadModule } from "./load-module.mjs";
+import { loadModule, moduleUrl } from "./load-module.mjs";
 import { XMLParser, XMLValidator } from "fast-xml-parser";
 import assert from "node:assert/strict";
 
@@ -378,4 +378,94 @@ test("invalid rooms, stages and calendar invitations recover with a public alter
     assert.ok(html.includes(expected), "Missing fallback on " + path);
     assert.ok(!html.includes("<textarea"));
   }
+});
+
+const { studies } = await loadModule("../lib/community/studies.ts");
+const { outreachActions } = await loadModule("../lib/community/outreach.ts");
+const devotionsUrl = await moduleUrl("../lib/learn/devotions.ts");
+const { encouragements } = await loadModule("../lib/learn/encouragement.ts", {
+  "@/lib/learn/devotions": devotionsUrl,
+  "@/lib/learn/reading-schedule": await moduleUrl("../lib/learn/reading-schedule.ts", { "@/lib/learn/devotions": devotionsUrl }),
+});
+
+test("Phase 7 discovery, private pages and public sitemap destinations", async () => {
+  const links = ["/community/studies", "/community/outreach", "/journal"];
+  for (const page of ["/", "/community", "/discover"]) {
+    const html = await publicContent(page);
+    for (const target of links) assert.ok(html.includes('href="' + target + '"'), page + " missing " + target);
+    if (page === "/discover") for (const target of ["/learn/achievements", "/learn/encouragement"]) assert.ok(html.includes('href="' + target + '"'));
+    if (page === "/") {
+      const reading = html.match(/href="\/learn\/encouragement\?reading=([\w-]+)"/)?.[1];
+      assert.ok(reading && visible(html).includes(encouragements[reading].message));
+      const day = sourceDays.find(day => day.slug === reading);
+      const reference = day.passage.split(":")[0] + ":" + day.verse + (day.endVerse && day.endVerse !== day.verse ? "–" + day.endVerse : "");
+      assert.ok(visible(html).includes(">" + reference + "</span>"), reference);
+    }
+  }
+  const sitemap = new XMLParser().parse(await publicContent("/sitemap.xml"));
+  const paths = sitemap.urlset.url.map(item => new URL(item.loc)).map(url => url.pathname + url.search);
+  for (const target of ["/learn/encouragement", ...links.slice(0,2),
+    ...studies.map(item => "/community/studies?group=" + item.slug),
+    ...outreachActions.map(item => "/community/outreach?action=" + item.slug)]) assert.ok(paths.includes(target), target);
+  for (const [path, title] of [["/journal","Prayer journal"], ["/learn/achievements","My achievements"]]) {
+    const html = await publicContent(path);
+    assert.ok(!paths.some(item => item.startsWith(path)));
+    assert.ok(html.includes(title) && /name="robots" content="noindex/.test(html), path);
+    assert.doesNotMatch(html, /of 8 earned|Your prayers|prayer_entries/);
+  }
+  for (const [path, title] of [["/journal", "Sign in to your prayer journal"], ["/community/studies?group=mark&session=3", "Sign in to visit a Bible study group"]]) {
+    const page = visible(await publicContent("/login?next=" + encodeURIComponent(path)));
+    assert.ok(page.includes(title) && page.includes('href="' + path + '"'), path);
+  }
+});
+
+test("all 30 encouragement links preserve their reading, prayer, practice and clean journal link", async () => {
+  for (let i=0; i<sourceDays.length; i+=3) {
+    await Promise.all(sourceDays.slice(i,i+3).map(async day => {
+      const path = "/learn/encouragement?reading=" + day.slug;
+      const item = encouragements[day.slug];
+      const page = visible(await publicContent(path));
+      for (const text of [item.title, item.message, item.prayer, item.practice, day.passage, "World English Bible", "Copy encouragement link", 'href="/journal"'])
+        assert.ok(page.includes(text), path + " missing " + text);
+      assert.equal((page.match(/<h1\b/g) ?? []).length, 1);
+    }));
+  }
+});
+
+test("each of nine study sessions shows Scripture and the right discussion without exposing chat", async () => {
+  const directory = visible(await publicContent("/community/studies"));
+  for (const group of studies) {
+    assert.ok(directory.includes(group.title));
+    for (const [i,session] of group.sessions.entries()) {
+      const day = sourceDays.find(day => day.slug === session.devotion);
+      const path = "/community/studies?group=" + group.slug + "&session=" + (i+1);
+      const page = visible(await publicContent(path));
+      for (const text of [session.title, session.observe, session.reflection, session.question, session.practice, session.prayer,
+        day.passage, "World English Bible", "Copy session link", "Study with the group", "Mark complete"])
+        assert.ok(page.includes(text), path + " missing " + text);
+      assert.doesNotMatch(page, /<textarea|Leave group/);
+      assert.equal((page.match(/<h1\b/g) ?? []).length, 1);
+    }
+  }
+});
+
+test("all outreach guides link to Scripture and provide independent saving and completion", async () => {
+  const directory = visible(await publicContent("/community/outreach"));
+  for (const item of outreachActions) {
+    const path = "/community/outreach?action=" + item.slug;
+    assert.ok(directory.includes('href="' + path + '"') && directory.includes(item.title));
+    const page = visible(await publicContent(path));
+    for (const text of [item.title, item.passage, "World English Bible", "Save action", "Mark done", "Copy invitation", "Give it a try"])
+      assert.ok(page.includes(text), path + " missing " + text);
+    assert.equal((page.match(/<h1\b/g) ?? []).length, 1);
+  }
+});
+
+test("invalid and duplicate Phase 7 selections fall back with visible guidance", async () => {
+  for (const [path, text] of [
+    ["/community/studies?group=mark&session=4", "That session is unavailable"],
+    ["/community/studies?group=mark&session=2&session=1", "That session is unavailable"],
+    ["/community/outreach?action=listen&action=make-room", "That action is unavailable"],
+    ["/learn/encouragement?reading=unknown", "That reading is unavailable"],
+  ]) assert.ok(visible(await publicContent(path)).includes(text), path);
 });

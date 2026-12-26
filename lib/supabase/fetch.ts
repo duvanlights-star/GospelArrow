@@ -10,7 +10,9 @@ export const fetchWithTimeout: typeof fetch = (input, init) => {
     else init.signal.addEventListener("abort", forwardAbort, { once: true });
   }
 
-  return fetch(input, { ...init, signal: controller.signal }).finally(() => {
+  const url = input instanceof Request ? input.url : String(input);
+  const privateEntry = /\/rest\/v1\/prayer_entries(?:[/?]|$)/.test(url);
+  return fetch(input, { ...init, ...(privateEntry && { cache: "no-store" }), signal: controller.signal }).finally(() => {
     clearTimeout(timeout);
     init?.signal?.removeEventListener("abort", forwardAbort);
   });

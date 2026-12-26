@@ -1,3 +1,4 @@
+import { achievementCatalogue } from "@/lib/learn/achievement-catalogue";
 import Link from "next/link";
 import { Suspense } from "react";
 import { QuizLibrary, ChallengeLibrary } from "@/components/learn/Practice";
@@ -70,7 +71,7 @@ async function LearnContent({ activeSection, lessonSlug, plan, day, quiz, challe
       })),
     ];
     const edited = lessons.filter(item => !matchesOriginalLesson(item)).map(item => `lesson:${item.slug}`);
-    return <ReadingLibrary items={items} paths={paths} edited={edited} lessonsUnavailable={published === null}
+    return <ReadingLibrary catalogueData={achievementCatalogue} items={items} paths={paths} edited={edited} lessonsUnavailable={published === null}
       challenges={challenges.map(challengePath)} quizzes={quizzes.map(({ slug, title }) => ({ slug, title }))} />;
   }
 

@@ -30,6 +30,19 @@ function loginIntent(next: string): LoginIntent {
         back: { href: "/talents", label: "Back to the talent showcase" },
       };
     }
+    case "/journal":
+      return {
+        title: "Sign in to your prayer journal",
+        description: "Save prayers in your account and return to them on another device. Temporary prayers disappear when you leave the journal.",
+        back: { href: "/journal", label: "Back to prayer journal" },
+      };
+    case "/community/studies":
+      return {
+        title: "Sign in to visit a Bible study group",
+        description: "Return to this session and decide whether to join the group discussion.",
+        back: { href: next as Route, label: "Back to Bible study" },
+      };
+    case "/learn/achievements":
     case "/learn":
       return {
         title: "Sign in to your reading library",

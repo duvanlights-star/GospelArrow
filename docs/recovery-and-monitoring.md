@@ -10,6 +10,8 @@ The workflow checks five public endpoints every 15 minutes, on main pushes and o
 
 ## Daily database snapshots
 
+After `journals-and-studies.sql`, the protected database snapshot includes 19 application tables. The Windows export deliberately stays at 18. It cannot read or restore personal prayer entries. Keep the journal out of workstation backups and diagnostic output. Both copies include study memberships on the private library row. Snapshots taken before this upgrade have no journal data or study memberships.
+
 The named Supabase Cron job runs at 02:15 UTC. The first snapshot is taken when `supabase/operations.sql` is installed. It keeps seven calendar days of application snapshots in an access-restricted schema in the same project. It skips duplicate dates. Each run verifies a round trip through the real table types before rotating. A failed transaction preserves existing copies. A snapshot above 16 MiB of JSON requires a capacity review. A database owner can check the schedule and last runs in Supabase Cron, or run these separate read-only checks in the SQL editor.
 
 ```sql

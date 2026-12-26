@@ -26,10 +26,11 @@ export const emptyLibrary: ReadingState = { saved: [], completed: [], focus: "ex
 const validId = /^(lesson|devotion):[a-z0-9-]{1,80}$/;
 // Practice uses the same private completion list, never the saved-reading
 // list. A completion carries no score, answers, dates or shared profile data.
+const outreachId = /^outreach:(?:listen|lend-a-hand|make-room|encourage|thank-a-creator|pray-together)$/;
 const eventId = /^event:(?:peace|gratitude|neighbours):[1-9]\d{3}-\d{2}-\d{2}$/;
-const practiceId = /^(?:journey:(?:peace|gratitude|neighbours):[1-5]|quiz:[a-z0-9-]{1,60}|step:[a-z0-9-]{1,60}:[1-9][0-9]?)$/;
+const practiceId = /^(?:study:(?:mark|psalms|letters):[1-3]|journey:(?:peace|gratitude|neighbours):[1-5]|quiz:[a-z0-9-]{1,60}|step:[a-z0-9-]{1,60}:[1-9][0-9]?)$/;
 function validEntry(id: unknown, practice: boolean): id is string {
-  return typeof id === "string" && (validId.test(id) || (practice ? practiceId.test(id) : eventId.test(id)));
+  return typeof id === "string" && (validId.test(id) || outreachId.test(id) || (practice ? practiceId.test(id) : eventId.test(id)));
 }
 const limit = 256;
 

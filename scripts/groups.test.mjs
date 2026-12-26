@@ -84,3 +84,24 @@ test('prayer group invitations retain only an approved room, removing drafts and
   assert.equal(invitationPath('/community/groups?group=unknown'), '/community/groups');
   assert.equal(invitationPath('/community/events?event=peace&date=2026-02-31&token=secret'), '/community/events');
 });
+
+test('study access uses only study memberships and refuses mismatched room results', async () => {
+  const client = {
+    from(table) { assert.equal(table, 'reading_library'); return this; },
+    select(field) { assert.equal(field, 'study_groups'); return this; },
+    eq(key,value) { assert.equal(key, 'user_id'); assert.equal(value, owner); return this; },
+    maybeSingle() { return this; },
+    retry(flag) { assert.equal(flag, false); return { data: { study_groups: ['study-mark'] } }; },
+    rpc(fn, params) {
+      assert.equal(fn, 'set_study_group');
+      assert.deepEqual(params, { p_owner: owner, p_channel: 'study-letters', p_join: params.p_join });
+      return { data: params.p_join ? ['study-mark','study-letters'] : ['study-mark'] };
+    },
+  };
+  assert.deepEqual(await readGroups(client, owner, 'study'), ['study-mark']);
+  assert.deepEqual(await setGroup(client, owner, 'letters', true, 'study'), ['study-mark','study-letters']);
+  assert.deepEqual(await setGroup(client, owner, 'letters', false, 'study'), ['study-mark']);
+  await assert.rejects(setGroup(client, owner, 'peace', true, 'study'), /Invalid group/);
+  client.rpc = () => ({ data: ['prayer-peace'] });
+  await assert.rejects(setGroup(client, owner, 'mark', true, 'study'), /verify membership/);
+});

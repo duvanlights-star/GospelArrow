@@ -1,7 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 export type PrayerChannel = "prayer-peace" | "prayer-gratitude" | "prayer-neighbours";
-export type ChatChannel = "fellowship" | PrayerChannel;
+export type StudyChannel = "study-mark" | "study-psalms" | "study-letters";
+export type GroupChannel = PrayerChannel | StudyChannel;
+export type ChatChannel = "fellowship" | GroupChannel;
+export type GroupKind = "prayer" | "study";
+
+export function groupChannel(group: string, kind: GroupKind): GroupChannel | null {
+  if (kind === "prayer") return prayerChannel(group);
+  if (kind !== "study") return null;
+  switch (group) {
+    case "mark": return "study-mark";
+    case "psalms": return "study-psalms";
+    case "letters": return "study-letters";
+    default: return null;
+  }
+}
 
 export function prayerChannel(group: string): PrayerChannel | null {
   switch (group) {
