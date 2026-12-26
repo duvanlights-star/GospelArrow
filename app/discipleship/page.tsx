@@ -70,6 +70,14 @@ export default function DiscipleshipPage() {
           <Link className="inline-flex min-h-11 items-center font-bold text-[var(--teal)] underline underline-offset-4" href="/churches" prefetch={false}>Plan a church partnership</Link>
         </aside>
       </div>
+      <section className="mt-8 border-t border-[var(--border-subtle)] pt-6">
+        <h2 className="ga-display text-2xl text-[var(--cream)]">After the four sessions</h2>
+        <p className="mt-3 max-w-2xl leading-7 text-[var(--text-secondary)]">Continue in English with twelve deeper readings from Genesis to the early church. Work at your own pace or invite a trusted adult to read with you.</p>
+        <div className="mt-2 flex flex-wrap gap-x-6 text-sm font-bold text-[var(--teal)]">
+          <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/courses" prefetch={false}>Deeper Bible courses</Link>
+          <Link className="inline-flex min-h-11 items-center underline underline-offset-4" href="/mentorship" prefetch={false}>Christian mentorship</Link>
+        </div>
+      </section>
     </article>
   </AppShell>;
 }

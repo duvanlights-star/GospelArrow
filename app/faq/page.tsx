@@ -34,6 +34,18 @@ const sections: { id: string; title: string; questions: { id: string; question: 
         answer: <p>Ask a group you know if they’d like to take part. Open <Link href="/churches" className={answerLink}>Church partnerships</Link>, choose the session and both languages, then build your meeting kit. Review the invitation before sharing it yourself. Arrange any date and contact details privately. GospelArrow does not send invitations or register either church.</p>,
       },
       {
+        id: "courses", question: "Can I follow a longer Bible course?",
+        answer: <><p>Choose one of three <Link href="/courses" className={answerLink}>deeper Bible courses</Link> in English. Read the passage, consider the question, then open A closer look to compare your observations. Use the verse selector to copy one verse and a link back to its context.</p><p className="mt-2">Mark a lesson complete to pick it up again a week later. When you mark it reviewed, the next suggested review is 30 days later. The marks stay in this browser. You can also <Link href="/courses#schedule" className={answerLink}>plan your weeks</Link> and download a calendar file. Import it only once.</p></>,
+      },
+      {
+        id: "mentoring", question: "Will GospelArrow introduce me to a mentor?",
+        answer: <p>The <Link href="/mentorship" className={answerLink}>mentoring guide</Link> is for adults who already know one another. We do not match or vet mentors. Ask a trusted Christian or a church leader you know. Anyone can decline or stop meeting. For young people, use your church’s supervised youth programme.</p>,
+      },
+      {
+        id: "leader-resources", question: "What can I take to a group study?",
+        answer: <p>Open <Link href="/churches/leaders" className={answerLink}>Church leader resources</Link>. Choose a reading and meeting length. Print or download the leader guide for preparation and the participant handout for the group. You can use these without an account.</p>,
+      },
+      {
         id: "accessibility", question: "How do I make reading more comfortable?",
         answer: <p>Open the Aa accessibility settings to enlarge text, increase contrast or reduce animation. Reset settings returns to your device preferences. In a Gospel guide, Listen reads the introduction, five reflections, prayer and next step aloud if your browser offers an on-device voice for that language. You can also use your screen reader or save the text.</p>,
       },

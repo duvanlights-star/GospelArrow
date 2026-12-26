@@ -771,3 +771,89 @@ test("unknown and repeated church choices fall back to a safe meeting", async ()
   assert.ok(page.includes("We replaced an unavailable choice") && page.includes("45-minute agenda"));
   assert.ok(page.includes('href="/discipleship/en/follow"'));
 });
+
+const { courseIds: deeperIds, courses: deeperCourses } = await loadModule("../lib/courses/curriculum.ts");
+const courseHtml = async path => visible(await publicContent(path)).replaceAll("&quot;", '"');
+const textDownloads = page => Array.from(page.matchAll(/href="data:text\/plain;charset=utf-8,([^"]+)"/ig), match => decodeURIComponent(match[1]));
+
+test("deeper courses, mentors and leaders can be found from the main site and sitemap", async () => {
+  const hubs = ["/courses", "/mentorship", "/churches/leaders"];
+  const [sitemap, courses] = await Promise.all(["/sitemap.xml", "/courses"].map(courseHtml));
+  for (const hub of hubs) assert.ok(sitemap.includes(hub + "</loc>"), hub);
+  assert.ok(courses.includes("Deeper Bible courses") && courses.includes('id="schedule"'));
+  for (const id of deeperIds) {
+    assert.ok(courses.includes('href="/courses/' + id + '/study.txt"'));
+    for (const index of deeperCourses[id].lessons.keys()) {
+      const path = "/courses/" + id + "/" + (index + 1);
+      assert.ok(sitemap.includes(path + "</loc>") && courses.includes('href="' + path + '"'), path);
+    }
+  }
+  for (const path of ["/", "/community", "/faq", "/discover", "/churches", "/discipleship"]) {
+    const html = await courseHtml(path);
+    const main = html.match(/<main\b[^>]*\bid="main-content"[^>]*>([\s\S]*?)<\/main>/)?.[1];
+    const expected = path === "/churches" ? hubs.slice(1) : path === "/discipleship" ? hubs.slice(0, 2) : hubs;
+    for (const hub of expected) assert.ok(main?.includes('href="' + hub + '"'), path + " should lead to " + hub);
+  }
+});
+
+for (const id of deeperIds) {
+  test("deeper Bible course " + id + " has four complete lessons, matched resources and an offline file", async () => {
+    const path = "/courses/" + id;
+    const download = await fetch(new URL(path + "/study.txt?draft=private-example", baseUrl));
+    assert.equal(download.status, 200);
+    assert.equal(download.headers.get("content-disposition"), 'attachment; filename="GospelArrow-' + id + '-study.txt"');
+    assert.match(download.headers.get("content-type"), /^text\/plain;\s*charset=utf-8/i);
+    const offline = await download.text();
+    assert.ok(!offline.includes("private-example"));
+    for (const [index, study] of deeperCourses[id].lessons.entries()) {
+      const n = index + 1;
+      const link = path + "/" + n;
+      const query = "?course=" + id + "&lesson=" + n;
+      const duration = [30, 45, 60, 30][index];
+      const mentor = "/mentorship" + query;
+      const leader = "/churches/leaders" + query;
+      const [lesson, meeting, guide] = await Promise.all([
+        link + "?draft=private-example", mentor + "&draft=private-example", leader + "&duration=" + duration + "&draft=private-example",
+      ].map(courseHtml));
+      for (const page of [lesson, meeting, guide]) {
+        assert.equal(page.match(/<h1\b/g)?.length, 1);
+        assert.ok(page.includes(study.passage) && page.includes(study.title), link);
+      }
+      const canonical = new URL(lesson.match(/<link rel="canonical" href="([^"]+)"/)?.[1]);
+      assert.equal(canonical.href, canonical.origin + link);
+      for (const href of [mentor, leader, path + "/study.txt"]) assert.ok(lesson.includes('href="' + href + '"'), href);
+      for (const key of ["context", "observe", "explore", "discuss", "practice", "prayer", "mentor"]) {
+        assert.ok(lesson.includes(study[key]) && offline.includes(study[key]), link + " " + key);
+      }
+      assert.ok(meeting.includes(study.mentor) && meeting.includes('href="' + leader + '"'));
+      assert.ok(guide.includes(study.leader) && guide.includes('href="' + mentor + '"'));
+      assert.ok(guide.includes('download="gospelarrow-leader-' + id + "-" + n + "-" + duration + 'min.txt"'));
+      assert.ok(guide.includes('download="gospelarrow-participant-' + id + "-" + n + '.txt"'));
+      const series = textDownloads(meeting);
+      const handouts = textDownloads(guide);
+      assert.equal(series.length, 1);
+      assert.equal(handouts.length, 2);
+      for (const doc of [...series, ...handouts]) {
+        assert.ok(doc.includes(study.passage) && doc.includes(canonical.href) && doc.includes(study.practice), link);
+        assert.ok(!doc.includes("private-example"));
+      }
+      for (const item of deeperCourses[id].lessons) assert.ok(series[0].includes(item.mentor));
+      const notes = handouts.filter(doc => doc.includes(study.leader));
+      assert.equal(notes.length, 1, "Leader notes must stay out of the participant handout");
+      assert.ok(notes[0].includes("Timed discussion · " + duration + " minutes"));
+    }
+  });
+}
+
+test("deeper course paths reject unknown lessons and planners explain invalid selections", async () => {
+  for (const path of ["/courses/unknown/1", "/courses/jesus/5", "/courses/unknown/study.txt"]) {
+    const response = await fetch(new URL(path, baseUrl));
+    assert.equal(response.status, 404, path);
+    await response.body?.cancel();
+  }
+  for (const path of ["/mentorship", "/churches/leaders"]) {
+    const html = await courseHtml(path + "?course=unknown&lesson=3&lesson=4&duration=22");
+    assert.ok(html.includes("unavailable") && html.includes('href="/courses/promise/1"'));
+    assert.ok(textDownloads(html).every(doc => !doc.includes("course=unknown")));
+  }
+});

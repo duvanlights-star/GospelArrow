@@ -11,6 +11,9 @@ export const metadata: Metadata = {
 const places = [
   { title: "The Gospel in six languages", href: "/gospel", description: "Meet Jesus through five Bible readings. Listen, save a text copy or read with a friend.", Icon: Globe },
   { title: "Follow Jesus together", href: "/discipleship", description: "Explore four Bible studies in six languages with a friend or at your own pace.", Icon: BookIcon },
+  { title: "Deeper Bible courses", href: "/courses", description: "Follow twelve readings through Genesis, the Gospels and life in the early church.", Icon: BookIcon },
+  { title: "Christian mentorship", href: "/mentorship", description: "Prepare four conversations with an adult you know and trust.", Icon: HeartIcon },
+  { title: "Church leader resources", href: "/churches/leaders", description: "Prepare a group study with a timed guide and a participant handout.", Icon: ListIcon },
   { title: "Church partnerships", href: "/churches", description: "Plan a shared study for two groups and prepare an invitation in the guest language.", Icon: CommunityIcon },
   { title: "This week’s Bible guide", href: "/learn/week", description: "Explore a passage through reading, prayer and one act of love. Return at your own pace.", Icon: BookIcon },
   { title: "Encourage someone", href: "/community/encourage", description: "Explore a testimony or gift and find words for a thoughtful reply.", Icon: HeartIcon },

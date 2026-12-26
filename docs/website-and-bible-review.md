@@ -113,3 +113,13 @@ Use fictional drafts to test the encouragement page. Never post a test comment t
 - The course includes the existing World English Bible on screen and in each text pack. The five other editions are links to Bible.com. Check the language, edition, book and range when editing `lib/discipleship/scripture.ts`. Preserve the distinction between Scripture and original summaries.
 - Choose a second language. Check the paired readings on phone and desktop, including Arabic direction. Advance to another session and check the same two languages appear. Mark one complete, switch languages and check progress. Cancel a reset before confirming one. These marks apply only to this browser.
 - In [Church partnerships](https://gospel-arrow.vercel.app/churches), test a shared-language plan and a bilingual one. Check the passage, guest invitation, printable plan, text download, five-step agenda and follow-up. Invitations should contain only the selected public study and planner URLs. Choose partners through existing trusted relationships. The planner neither registers churches nor sends messages.
+
+## Deeper courses, Christian mentorship and leader resources
+
+The three English courses start at [/courses](https://gospel-arrow.vercel.app/courses). Keep their twelve passages aligned with the local World English Bible. Check each observation against the passage before opening the commentary. Review the interpretation, optional prayer, practice, mentoring question and leader note together. Preserve course keys and lesson order when editing so saved progress and calendar links still point to the right lesson.
+
+[Christian mentorship](https://gospel-arrow.vercel.app/mentorship) supports adults who already know one another. Keep the invitation optional and easy to decline. Keep youth work with a supervised church programme. Do not collect contact details or private meeting notes. Verify the four conversations in each download and the selected reading in all three invitation styles.
+
+At [Church leader resources](https://gospel-arrow.vercel.app/churches/leaders), check the 30, 45 and 60 minute schedules. Switch between the two print options. Both should include the complete passage and the lesson link. Only the leader guide should contain facilitation notes. Check a multi-page passage for clipping and legibility.
+
+Completion dates stay in this browser even after sign-in. Test a reload, a first review after seven local days, a return 30 days after review, storage denied and a cancelled reset. Check both weekly and fortnightly calendar files across a change of clocks. Importing the optional all-day entries is a separate choice from marking a lesson complete.

@@ -129,6 +129,9 @@ export function ReadingLibrary({ returnPaths, catalogueData, items, paths, edite
             </>}
         </p>}
       </div>
+      <p className="mt-3 text-sm leading-6 text-[var(--text-secondary)]">
+        <Link href="/courses" prefetch={false} className={link}>Resume a deeper Bible course</Link> or review a lesson. Course marks are kept separately in this browser.
+      </p>
       {ready && <div className="mt-4 overflow-hidden rounded-xl bg-[var(--teal-glow)]"><NextActivity paths={returnPaths} /></div>}
       {ready && <AchievementSummary catalogue={catalogueData} />}
       {ready && <div className="mt-6 grid items-start gap-7 @4xl:grid-cols-[1.25fr_1fr] @5xl:gap-10">

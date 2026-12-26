@@ -129,6 +129,8 @@ export default async function ChurchesPage({ searchParams }: { searchParams: Pro
       <article className={styles.hub + " @container mx-auto max-w-5xl [overflow-wrap:anywhere]"}>
         <nav aria-label="Related guides" className="mb-4 flex flex-wrap justify-between gap-x-4 print:hidden">
           <Link href="/discipleship" className={link}>← Discipleship guides</Link>
+          <Link href="/churches/leaders" className={link} prefetch={false}>Church leader resources</Link>
+          <Link href="/mentorship" className={link} prefetch={false}>Christian mentorship</Link>
           <Link href="/gospel" className={link}>Gospel in 6 languages →</Link>
         </nav>
         <header className="flex flex-col-reverse items-start gap-3 @2xl:flex-row @2xl:items-center @2xl:gap-5">

@@ -121,6 +121,7 @@ export function LearnSections(props: LearnProps) {
           </Link>
           <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/gospel" prefetch={false}>Read the Gospel in six languages</Link>
           <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--teal)] underline underline-offset-4" href="/discipleship" prefetch={false}>Study together in two languages</Link>
+          <Link className="inline-flex min-h-11 items-center text-sm font-bold text-[var(--accent-hover)] underline underline-offset-4" href="/courses" prefetch={false}>Deeper Bible courses</Link>
         </div>}
         <Suspense fallback={<Spinner label={`Loading ${sections[activeSection].label}`} className="mt-6 text-[var(--accent)]" />}>
           <LearnContent {...props} />

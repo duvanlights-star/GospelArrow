@@ -31,10 +31,12 @@ export function GatherTogether({ compact = false }: { compact?: boolean }) {
           </Link>
         )}
       </div>
-      <div className={compact ? "mt-2 flex flex-wrap gap-x-5 text-sm" : "mt-4 flex flex-wrap items-center gap-x-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-3"}>
-        {!compact && <span className="me-auto font-bold text-[var(--cream)]">Read Scripture across languages</span>}
+      <div className={compact ? "mt-2 flex flex-wrap gap-x-5 text-sm" : "mt-4 flex flex-wrap items-center justify-between gap-x-5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-secondary)] px-5 py-3 text-sm"}>
         <Link href="/discipleship" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Bible study in six languages</Link>
+        <Link href="/courses" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Deeper Bible courses</Link>
+        <Link href="/mentorship" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--teal)] underline underline-offset-4 hover:text-white">Christian mentorship</Link>
         <Link href="/churches" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-hover)] underline underline-offset-4 hover:text-white">Church partnerships</Link>
+        <Link href="/churches/leaders" prefetch={false} className="inline-flex min-h-11 items-center font-semibold text-[var(--accent-hover)] underline underline-offset-4 hover:text-white">Church leader resources</Link>
       </div>
     </nav>
   );

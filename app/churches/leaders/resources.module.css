@@ -1,0 +1,53 @@
+.desk [data-resource] {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 1.5rem;
+}
+
+.ruled {
+  margin-top: 1rem;
+  padding-bottom: 1.8rem;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+@media screen and (scripting: none) {
+  .desk button { display: none; }
+  .desk [data-resource][hidden] { display: block !important; margin-block-start: 2rem; }
+}
+
+@media print {
+  body:has(.desk),
+  :global(.ga-app-shell):has(.desk) {
+    display: block !important;
+    background: white;
+    color: #000;
+    color-scheme: light;
+  }
+  :global(.ga-app-shell):has(.desk) > :not(div),
+  :global(.ga-app-shell):has(.desk) > div > :not(main),
+  .desk :is(button, nav, [hidden], :global(.print\:hidden)) {
+    display: none !important;
+  }
+  :global(.ga-app-shell):has(.desk) main { padding: 0; }
+  .desk, .desk * {
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    color: #000 !important;
+    font-size: 11pt;
+    line-height: 1.4;
+  }
+  .desk :is(header, :global(.grid), :global(.flex)) { display: block; }
+  .desk :is(header, div, section, li, ol, ul, h1, h2, h3, h4, p) { padding: 0; margin: 0; }
+  .desk :is(h1, h2, h3, h4) { margin-top: 8pt; break-after: avoid; }
+  .desk h1 { font-size: 13pt; }
+  .desk h2 { font-size: 18pt; }
+  .desk h3 { font-size: 15pt; }
+  .desk h4 { font-size: 12pt; }
+  .desk :is(p, li) { margin-top: 4pt; break-inside: avoid; }
+  .desk ul { padding-inline-start: 14pt; }
+  .desk li strong { margin-inline-start: 6pt; }
+  .desk sup { font-size: 8pt; }
+  .desk [id="reading"] { break-inside: avoid; }
+  .desk p.ruled { padding-bottom: 2em; border-bottom: 1px solid #444 !important; }
+}
